@@ -16,7 +16,7 @@
 <p align="center">
   <a href="https://github.com/mithulpranav24012008/peered/actions/workflows/ci.yml"><img src="https://github.com/mithulpranav24012008/peered/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI status" /></a>
   <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-0047AB" alt="License: MIT" /></a>
-  <img src="https://img.shields.io/badge/languages-English_·_हिन्दी_·_தமிழ்-0047AB" alt="Languages: English, Hindi and Tamil" />
+  <img src="https://img.shields.io/badge/languages-English,_Hindi,_Tamil-0047AB" alt="Languages: English, Hindi and Tamil" />
 </p>
 
 <p align="center">
@@ -34,12 +34,10 @@ A chatbot can write all that, but it makes up facts and cites nothing. **PeerED 
 ## See it work
 
 <p align="center">
-  <img src="./docs/images/screen-kit.webp" alt="A teaching kit on refraction of light, showing two common misconceptions beside the correct idea, each with a source number" width="49%" />
-  <img src="./docs/images/screen-plan.webp" alt="A 40-minute class plan on Ohm's law, with a strip showing hook, explain, practice and wrap-up to scale" width="49%" />
-</p>
-<p align="center">
-  <img src="./docs/images/screen-test.webp" alt="A 10-mark test paper on light, with the answer shown under the first question" width="49%" />
-  <img src="./docs/images/screen-questions.webp" alt="A textbook question about 176 ohm resistors, with its answer, three worked steps, and a note that it matches the book" width="49%" />
+  <img src="./docs/images/screen-kit.webp" alt="A teaching kit on refraction of light, showing two common misconceptions beside the correct idea, each with a source number" width="410" />
+  <img src="./docs/images/screen-plan.webp" alt="A 40-minute class plan on Ohm's law, with a strip showing hook, explain, practice and wrap-up to scale" width="410" />
+  <img src="./docs/images/screen-test.webp" alt="A 10-mark test paper on light, with the answer shown under the first question" width="410" />
+  <img src="./docs/images/screen-questions.webp" alt="A textbook question about 176 ohm resistors, with its answer, three worked steps, and a note that it matches the book" width="410" />
 </p>
 
 <p align="center"><sub>Real results from the live site, 28 December 2026.</sub></p>
@@ -54,14 +52,14 @@ A kit takes about 15 seconds. The live site uses Gemini's free daily limit; when
 
 ## What you get
 
-| &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; | Tool | What it does |
-|:---:|:---|:---|
-| <img src="./docs/icons/steps/kit.svg" width="22" height="22" align="absmiddle" alt="" /> | **Teaching&nbsp;kit** | Up to ten sections: a simple and a step-by-step explanation, a hook, examples, stories, mnemonics, key terms, misconceptions, an activity and exam practice. A focused question gets only the parts it needs. |
-| <img src="./docs/icons/steps/plan.svg" width="22" height="22" align="absmiddle" alt="" /> | **Class&nbsp;planner** | A minute-by-minute plan for 10 to 180 minutes and up to five topics, using what you have: only a blackboard, everyday things, or a lab. It can then write homework for the same topics. |
-| <img src="./docs/icons/steps/test.svg" width="22" height="22" align="absmiddle" alt="" /> | **Test&nbsp;generator** | A paper in the CBSE pattern with exactly the questions, marks and difficulty you set, plus an answer key, marking points and a blueprint. |
-| <img src="./docs/icons/steps/questions.svg" width="22" height="22" align="absmiddle" alt="" /> | **Book&nbsp;questions** | 4,614 exercise questions and worked examples from the textbooks, searchable, each with a step-by-step answer. |
-| <img src="./docs/icons/steps/reader.svg" width="22" height="22" align="absmiddle" alt="" /> | **Syllabus** | Every chapter of your subjects, readable page by page, with a button to make a kit for it. |
-| <img src="./docs/icons/steps/save.svg" width="22" height="22" align="absmiddle" alt="" /> | **History&nbsp;and&nbsp;notes** | Everything you make is saved. Notes can be typed, dictated or recorded. |
+| Tool | What it does |
+|:---|:---|
+| <img src="./docs/icons/steps/kit.svg" width="22" height="22" align="absmiddle" alt="" /><br />**Teaching kit** | Up to ten sections: a simple and a step-by-step explanation, a hook, examples, stories, mnemonics, key terms, misconceptions, an activity and exam practice. A focused question gets only the parts it needs. |
+| <img src="./docs/icons/steps/plan.svg" width="22" height="22" align="absmiddle" alt="" /><br />**Class planner** | A minute-by-minute plan for 10 to 180 minutes and up to five topics, using what you have: only a blackboard, everyday things, or a lab. It can then write homework for the same topics. |
+| <img src="./docs/icons/steps/test.svg" width="22" height="22" align="absmiddle" alt="" /><br />**Test generator** | A paper in the CBSE pattern with exactly the questions, marks and difficulty you set, plus an answer key, marking points and a blueprint. |
+| <img src="./docs/icons/steps/questions.svg" width="22" height="22" align="absmiddle" alt="" /><br />**Book questions** | 4,614 exercise questions and worked examples from the textbooks, searchable, each with a step-by-step answer. |
+| <img src="./docs/icons/steps/reader.svg" width="22" height="22" align="absmiddle" alt="" /><br />**Syllabus** | Every chapter of your subjects, readable page by page, with a button to make a kit for it. |
+| <img src="./docs/icons/steps/save.svg" width="22" height="22" align="absmiddle" alt="" /><br />**History and notes** | Everything you make is saved. Notes can be typed, dictated or recorded. |
 
 Kits, plans, homework and tests come in **English, Hindi or Tamil**, and print cleanly. There is no NCERT edition in Tamil, so Tamil is written from the English pages.
 
@@ -76,13 +74,13 @@ Kits, plans, homework and tests come in **English, Hindi or Tamil**, and print c
 
 Behind that screen, each question goes through five steps:
 
-| &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; | Step | What happens |
-|:---:|:---|:---|
-| <img src="./docs/icons/steps/ask.svg" width="22" height="22" align="absmiddle" alt="" /> | **1.&nbsp;Understand** | Rules stop unsafe requests, attempts to misuse the AI, and questions outside the Class 10 and 12 books, before any AI is called. If a short question fits several chapters, you are asked which one. |
-| <img src="./docs/icons/steps/search.svg" width="22" height="22" align="absmiddle" alt="" /> | **2.&nbsp;Search** | 18,976 textbook passages are searched by keyword and by meaning. Misspelt words are corrected against the books' own vocabulary. |
-| <img src="./docs/icons/steps/write.svg" width="22" height="22" align="absmiddle" alt="" /> | **3.&nbsp;Write** | Gemini writes only the sections the question needs, and must name the passages behind every fact. |
-| <img src="./docs/icons/steps/check.svg" width="22" height="22" align="absmiddle" alt="" /> | **4.&nbsp;Check** | A second AI pass compares each claim with its passages. If too many fall short, the kit is rewritten once. |
-| <img src="./docs/icons/steps/cite.svg" width="22" height="22" align="absmiddle" alt="" /> | **5.&nbsp;Cite** | Facts get numbered links to the exact page. Anything still not supported is shown to you as a warning. |
+| Step | What happens |
+|:---|:---|
+| <img src="./docs/icons/steps/ask.svg" width="22" height="22" align="absmiddle" alt="" /><br />**1. Understand** | Rules stop unsafe requests, attempts to misuse the AI, and questions outside the Class 10 and 12 books, before any AI is called. If a short question fits several chapters, you are asked which one. |
+| <img src="./docs/icons/steps/search.svg" width="22" height="22" align="absmiddle" alt="" /><br />**2. Search** | 18,976 textbook passages are searched by keyword and by meaning. Misspelt words are corrected against the books' own vocabulary. |
+| <img src="./docs/icons/steps/write.svg" width="22" height="22" align="absmiddle" alt="" /><br />**3. Write** | Gemini writes only the sections the question needs, and must name the passages behind every fact. |
+| <img src="./docs/icons/steps/check.svg" width="22" height="22" align="absmiddle" alt="" /><br />**4. Check** | A second AI pass compares each claim with its passages. If too many fall short, the kit is rewritten once. |
+| <img src="./docs/icons/steps/cite.svg" width="22" height="22" align="absmiddle" alt="" /><br />**5. Cite** | Facts get numbered links to the exact page. Anything still not supported is shown to you as a warning. |
 
 The library is 94 books: English, Hindi and Sanskrit medium, plus CBSE's Class 10 French book.
 
