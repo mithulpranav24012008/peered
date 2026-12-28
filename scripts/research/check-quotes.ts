@@ -10,7 +10,7 @@
 import { FINDINGS } from "../../src/lib/pedagogy/research-library";
 import { REFERENCES, type ReferenceKey } from "../../src/lib/pedagogy/references";
 
-const HEADERS = { "User-Agent": "panda-teacher-companion-ref-check/1.0" };
+const HEADERS = { "User-Agent": "reference-check/1.0" };
 
 /** Same text, ignoring case, spacing, dash and quote-mark variants. */
 export function normaliseForQuote(s: string): string {

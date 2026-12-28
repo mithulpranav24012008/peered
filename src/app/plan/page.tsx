@@ -5,7 +5,7 @@ import { PageShell } from "@/components/page-shell";
 import { Planner } from "@/components/planner";
 import { plannerDefaults, teacherLang, teacherChapterGroups } from "@/lib/profile";
 
-export const metadata: Metadata = { title: "Class planner · Panda Teacher Companion" };
+export const metadata: Metadata = { title: "Class planner · PeerED" };
 
 /** Reads the session cookie before rendering (to redirect signed-out visitors), so this route renders per request. */
 export const instant = false;

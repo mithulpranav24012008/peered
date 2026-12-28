@@ -6,7 +6,7 @@ import { pick } from "@/lib/ui-text";
 import { editionMedium } from "@/lib/syllabus/editions";
 import type { PlanResponse } from "@/agent/planner";
 import type { HomeworkResponse } from "@/agent/assess";
-import { Stepper } from "./assess-forms";
+import { Stepper } from "./ui/stepper";
 import { HomeworkView } from "./assess-view";
 
 type State = { state: "idle" } | { state: "loading" } | { state: "done"; res: HomeworkResponse } | { state: "message"; text: string };
@@ -19,13 +19,10 @@ type State = { state: "idle" } | { state: "loading" } | { state: "done"; res: Ho
 export function PlanHomework({
   plan,
   language,
-  inline = false,
   onResult,
 }: {
   plan: PlanResponse;
   language: "en" | "hi" | "ta";
-  /** Inside the planner's own card (no card of its own). */
-  inline?: boolean;
   /** When given, the homework sheet is handed to the parent to show (e.g. below the plan) instead of here. */
   onResult?: (res: HomeworkResponse) => void;
 }) {
@@ -72,39 +69,36 @@ export function PlanHomework({
 
   return (
     <>
-      <section
-        aria-label={L("Homework for this lesson", "इस पाठ का गृहकार्य")}
-        className={`flex flex-col gap-4 print:hidden ${inline ? "mt-6 border-t border-line pt-6" : "rounded-card border border-card-border bg-card p-5 shadow-card sm:p-6"}`}
-      >
+      <section aria-label={L("Homework for this lesson", "इस पाठ का गृहकार्य")} className="card arrive flex flex-col gap-5 p-5 print:hidden sm:p-7">
         <div>
-          <h2 className="font-display text-xl font-extrabold">{L("Homework for this lesson", "इस पाठ का गृहकार्य")}</h2>
-          <p className="mt-1 text-sm text-muted">
-            {L("Questions on the topics this plan covers", "इस योजना के विषयों पर प्रश्न")}: <span className="font-semibold text-ink">{plan.meta.topics.join(", ")}</span>
+          <h2 className="title-md">{L("Homework for this lesson", "इस पाठ का गृहकार्य")}</h2>
+          <p className="mt-1 text-[0.9375rem] text-muted">
+            {L("Questions on the topics this plan covers", "इस योजना के विषयों पर प्रश्न")}: <span className="font-medium text-ink">{plan.meta.topics.join(", ")}</span>
           </p>
         </div>
-        <div className="flex flex-wrap items-end gap-6">
-          <div className="flex flex-col gap-1 text-sm font-semibold">
-            <span>{L("Number of questions", "प्रश्नों की संख्या")}</span>
+        <div className="flex flex-wrap items-end gap-x-8 gap-y-4">
+          <div className="flex flex-col gap-1.5">
+            <span className="label">{L("Number of questions", "प्रश्नों की संख्या")}</span>
             <Stepper value={count} min={2} max={20} label={L("Homework questions", "गृहकार्य प्रश्न")} onChange={setTotal} />
           </div>
-          <div className="flex flex-col gap-1 text-sm font-semibold">
-            <span>{L("Easy", "आसान")}</span>
+          <div className="flex flex-col gap-1.5">
+            <span className="label">{L("Easy", "आसान")}</span>
             <Stepper value={easy} min={0} max={count - hard} label={L("Easy homework questions", "आसान गृहकार्य प्रश्न")} onChange={setEasy} />
           </div>
-          <div className="flex flex-col gap-1 text-sm font-semibold">
-            <span>{L("Challenging", "कठिन")}</span>
+          <div className="flex flex-col gap-1.5">
+            <span className="label">{L("Medium (the rest)", "मध्यम (बाकी)")}</span>
+            <span className="num flex h-10 min-w-14 items-center justify-center font-semibold text-ink">{count - easy - hard}</span>
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <span className="label">{L("Challenging", "कठिन")}</span>
             <Stepper value={hard} min={0} max={count - easy} label={L("Challenging homework questions", "कठिन गृहकार्य प्रश्न")} onChange={setHard} />
           </div>
-          <div className="flex flex-col gap-1 text-sm font-semibold">
-            <span>{L("Medium (the rest)", "मध्यम (बाकी)")}</span>
-            <span className="inline-block w-12 rounded-pill bg-brand-tint py-1.5 text-center tabular-nums text-brand">{count - easy - hard}</span>
-          </div>
-          <button type="button" onClick={generate} disabled={hw.state === "loading"} className="btn-primary rounded-pill px-6 py-3 font-bold disabled:opacity-50">
+          <button type="button" onClick={generate} disabled={hw.state === "loading"} className="btn btn-primary w-full sm:ml-auto sm:w-auto">
             {hw.state === "loading" ? L("Generating homework…", "गृहकार्य बन रहा है…") : L("Generate homework", "गृहकार्य बनाइए")}
           </button>
         </div>
         {hw.state === "done" && onResult && (
-          <p role="status" className="text-sm text-success">
+          <p role="status" className="text-sm font-medium text-success">
             {L("Homework ready: it is below the plan.", "गृहकार्य तैयार है: योजना के नीचे देखें।")}
           </p>
         )}

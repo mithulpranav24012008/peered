@@ -4,9 +4,10 @@ import { connection } from "next/server";
 import { requireTeacher } from "@/lib/auth/current";
 import { listKits } from "@/lib/history";
 import { PageShell } from "@/components/page-shell";
+import { Icon } from "@/components/ui/icon";
 import { teacherLang } from "@/lib/profile";
 
-export const metadata: Metadata = { title: "History · Panda Teacher Companion" };
+export const metadata: Metadata = { title: "History · PeerED" };
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
@@ -25,40 +26,37 @@ export default async function HistoryPage({ searchParams }: { searchParams: Sear
 
   return (
     <PageShell lang={await teacherLang(teacher.id)} teacher={teacher.name} title="History" titleHi="इतिहास" introHi="आपकी बनाई हर टीचिंग किट यहाँ सहेजी जाती है, ताकि आप उसे कक्षा में फिर खोल सकें।" intro="Every teaching kit you make is saved here, so you can open it again in class.">
-      <form role="search" className="flex flex-wrap gap-2">
-        <label htmlFor="history-search" className="sr-only">Search your kits</label>
-        <input
-          id="history-search"
-          name="q"
-          defaultValue={q}
-          placeholder="Search by topic, question or chapter"
-          className="min-w-0 flex-1 rounded-pill border border-line bg-card px-4 py-2.5"
-        />
-        <button type="submit" className="rounded-pill border border-line bg-card px-5 py-2.5 font-semibold hover:border-brand">Search</button>
+      <form role="search" className="flex gap-2">
+        <div className="relative min-w-0 flex-1">
+          <Icon name="search" className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted" />
+          <input id="history-search" name="q" type="search" aria-label="Search your kits" defaultValue={q} placeholder="Search by topic, question or chapter" className="field min-h-12 rounded-full pl-12" />
+        </div>
+        <button type="submit" className="btn btn-gray min-h-12">Search</button>
       </form>
 
       {items.length === 0 ? (
-        <div className="rounded-card border border-card-border bg-card p-6 text-center shadow-card">
-          <p className="font-semibold text-ink">{q ? `No saved kits match "${q}".` : "No kits yet."}</p>
-          <p className="mt-1 text-muted">{q ? "Try another word." : "Make your first teaching kit in the workspace."}</p>
-          <Link href="/" className="mt-4 inline-block rounded-pill bg-brand px-5 py-2 font-semibold text-on-brand">Open the workspace</Link>
+        <div className="card flex flex-col items-start gap-1 p-6 sm:p-8">
+          <p className="title-md">{q ? `No saved kits match “${q}”.` : "No kits yet."}</p>
+          <p className="text-muted">{q ? "Try another word." : "Make your first teaching kit in the workspace."}</p>
+          <Link href="/" className="btn btn-primary mt-4">Open the workspace</Link>
         </div>
       ) : (
-        <ul className="flex flex-col gap-3">
+        <ul className="card divide-y divide-line overflow-hidden">
           {items.map((k) => (
             <li key={k.id}>
-              <Link href={`/history/${k.id}`} className="flex flex-col gap-1 rounded-card border border-card-border bg-card p-4 shadow-card hover:border-brand sm:flex-row sm:items-center sm:justify-between">
-                <span className="min-w-0">
-                  <span className="block font-display text-lg font-bold text-ink">{k.topic}</span>
-                  <span className="block truncate text-sm text-muted">“{k.query}”</span>
+              <Link href={`/history/${k.id}`} className="press flex min-h-18 items-center gap-4 px-5 py-3 no-underline sm:px-7">
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-semibold text-ink">{k.topic}</span>
+                  <span className="block truncate text-[0.9375rem] text-muted">“{k.query}”</span>
+                  <span className="num mt-0.5 block text-sm text-muted sm:hidden">{when(k.created_at)}</span>
                 </span>
-                <span className="shrink-0 text-sm text-muted sm:text-right">
-                  {k.class ? `Class ${k.class} · ` : ""}
-                  {k.subject ?? ""}
-                  <span className="block">
-                    {LANG_LABEL[k.language] ?? k.language} · {new Date(`${k.created_at}Z`).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}
+                <span className="num hidden shrink-0 text-right text-[0.9375rem] text-muted sm:block">
+                  {[k.class ? `Class ${k.class}` : null, k.subject].filter(Boolean).join(" · ")}
+                  <span className="block text-sm">
+                    {LANG_LABEL[k.language] ?? k.language} · {when(k.created_at)}
                   </span>
                 </span>
+                <Icon name="chevron" size={16} className="text-muted" />
               </Link>
             </li>
           ))}
@@ -67,3 +65,5 @@ export default async function HistoryPage({ searchParams }: { searchParams: Sear
     </PageShell>
   );
 }
+
+const when = (t: string) => new Date(`${t}Z`).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" });

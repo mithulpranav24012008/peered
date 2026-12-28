@@ -2,24 +2,33 @@
 
 import { pick, lbl } from "@/lib/ui-text";
 import { uiFor } from "@/lib/lang";
-import { useMemo, useState } from "react";
+import { motion } from "motion/react";
+import { useMemo, useState, type ReactNode } from "react";
 import type { PlanResponse } from "@/agent/planner";
 import type { PlanSegment } from "@/agent/plan-schema";
 import type { Interaction, Phase, ResourceLevel } from "@/lib/pedagogy/levels";
 import { Cites, ResearchBehind, SourceList, WarningList } from "./kit-view";
 import type { UiLang } from "./i18n";
 
-const PHASE: Record<Phase, { en: string; hi: string; color: string }> = {
-  hook: { en: "Hook", hi: "जिज्ञासा", color: "#1f6d00" },
-  recall: { en: "Recall", hi: "स्मरण", color: "#5b8c2a" },
-  explain: { en: "Explain", hi: "व्याख्या", color: "#2a6f97" },
-  demo: { en: "Demo", hi: "प्रदर्शन", color: "#7b4fa0" },
-  activity: { en: "Activity", hi: "गतिविधि", color: "#c2410c" },
-  discussion: { en: "Discussion", hi: "चर्चा", color: "#a16207" },
-  practice: { en: "Practice", hi: "अभ्यास", color: "#0f766e" },
-  check: { en: "Check", hi: "जाँच", color: "#4338ca" },
-  bridge: { en: "Bridge", hi: "जोड़", color: "#64748b" },
-  wrap_up: { en: "Wrap-up", hi: "समापन", color: "#113f04" },
+/**
+ * Phases share four colours by who is working, so the strip reads at a glance: buttercup opens and closes the
+ * lesson, sky checks understanding, cobalt is the teacher showing, slate is the students doing.
+ */
+const OPEN = { bg: "#fdb813", fg: "#2b1d00" };
+const CHECK = { bg: "#82c8e5", fg: "#06222e" };
+const SHOW = { bg: "#0047ab", fg: "#ffffff" };
+const DO = { bg: "#56697c", fg: "#ffffff" };
+const PHASE: Record<Phase, { en: string; hi: string; tone: { bg: string; fg: string } }> = {
+  hook: { en: "Hook", hi: "जिज्ञासा", tone: OPEN },
+  recall: { en: "Recall", hi: "स्मरण", tone: CHECK },
+  explain: { en: "Explain", hi: "व्याख्या", tone: SHOW },
+  demo: { en: "Demo", hi: "प्रदर्शन", tone: SHOW },
+  activity: { en: "Activity", hi: "गतिविधि", tone: DO },
+  discussion: { en: "Discussion", hi: "चर्चा", tone: DO },
+  practice: { en: "Practice", hi: "अभ्यास", tone: DO },
+  check: { en: "Check", hi: "जाँच", tone: CHECK },
+  bridge: { en: "Bridge", hi: "जोड़", tone: OPEN },
+  wrap_up: { en: "Wrap-up", hi: "समापन", tone: OPEN },
 };
 
 const INTERACTION: Record<Interaction, { en: string; hi: string }> = {
@@ -72,29 +81,33 @@ export function planText(res: PlanResponse): string {
   ].join("\n");
 }
 
+/** The whole class as one strip, to scale. Each part jumps to its details. */
 function Timeline({ segments, total, ui }: { segments: PlanSegment[]; total: number; ui: UiLang }) {
   return (
     <div>
-      <div className="flex h-12 w-full overflow-hidden rounded-2xl border border-line" role="list" aria-label={L(ui, "Class timeline", "कक्षा की समय-रेखा")}>
+      <div className="flex h-16 w-full gap-0.5 overflow-hidden rounded-2xl" role="list" aria-label={L(ui, "Class timeline", "कक्षा की समय-रेखा")}>
         {segments.map((s, i) => {
           const len = s.end_minute - s.start_minute;
           const ph = PHASE[s.phase];
           return (
-            <a
+            <motion.a
               key={i}
               role="listitem"
               href={`#part-${i + 1}`}
               title={`${s.start_minute}–${s.end_minute} min · ${lbl(ph, ui)} · ${s.title}`}
-              className="flex min-w-0 flex-col justify-center border-r border-white/40 px-1.5 text-[0.65rem] font-semibold leading-tight text-white no-underline last:border-r-0 hover:brightness-110"
-              style={{ width: `${(len / total) * 100}%`, backgroundColor: ph.color }}
+              className="flex min-w-0 flex-col justify-center px-2 text-[0.8125rem] font-semibold leading-tight no-underline transition-[filter] hover:brightness-110 active:brightness-90 sm:px-3"
+              style={{ width: `${(len / total) * 100}%`, backgroundColor: ph.tone.bg, color: ph.tone.fg }}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ duration: 0.3, delay: Math.min(i * 0.05, 0.4) }}
             >
               <span className="truncate">{lbl(ph, ui)}</span>
-              <span className="truncate opacity-80">{len}′</span>
-            </a>
+              <span className="num truncate font-medium opacity-90">{len}′</span>
+            </motion.a>
           );
         })}
       </div>
-      <div className="mt-1 flex justify-between text-xs text-muted">
+      <div className="num mt-1.5 flex justify-between text-sm text-muted">
         <span>0′</span>
         <span>{Math.round(total / 2)}′</span>
         <span>{total}′</span>
@@ -106,64 +119,71 @@ function Timeline({ segments, total, ui }: { segments: PlanSegment[]; total: num
 function SegmentCard({ s, n, index, ui }: { s: PlanSegment; n: number; index: Map<string, number>; ui: UiLang }) {
   const ph = PHASE[s.phase];
   return (
-    <li id={`part-${n}`} className="scroll-mt-24 rounded-card border border-card-border bg-card p-5 shadow-card">
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="rounded-pill px-3 py-1 text-xs font-bold text-white" style={{ backgroundColor: ph.color }}>
+    <li id={`part-${n}`} className="card scroll-mt-16 p-5 sm:p-7">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+        <span className="num rounded-full px-3 py-1 text-sm font-semibold" style={{ backgroundColor: ph.tone.bg, color: ph.tone.fg }}>
           {s.start_minute}–{s.end_minute}′ · {lbl(ph, ui)}
         </span>
-        <span className="chip chip-green py-0.5">{(INTERACTION[s.interaction] ? lbl(INTERACTION[s.interaction], ui) : s.interaction)}</span>
-        {s.topic && s.topic !== "all" && <span className="chip py-0.5">{s.topic}</span>}
+        <span className="text-[0.9375rem] text-muted">
+          {INTERACTION[s.interaction] ? lbl(INTERACTION[s.interaction], ui) : s.interaction}
+          {s.topic && s.topic !== "all" ? ` · ${s.topic}` : ""}
+        </span>
       </div>
-      <h3 className="mt-3 font-display text-xl font-bold">{s.title}</h3>
+      <h3 className="title-md mt-3">{s.title}</h3>
       <p className="mt-1 text-muted">{s.goal}</p>
 
-      <div className="mt-4 grid gap-4 md:grid-cols-2">
-        <div>
-          <h4 className="text-xs font-bold uppercase tracking-wide text-muted">{L(ui, "You do", "आप क्या करें")}</h4>
-          <p className="mt-1">{s.teacher_does}</p>
+      <div className="mt-5 grid gap-x-10 gap-y-5 md:grid-cols-2">
+        <div className="flex flex-col gap-5">
+          <Part title={L(ui, "You do", "आप क्या करें")}>
+            <p>{s.teacher_does}</p>
+          </Part>
           {s.say_this.length > 0 && (
-            <>
-              <h4 className="mt-3 text-xs font-bold uppercase tracking-wide text-muted">{L(ui, "Say it like this", "ऐसे कहिए")}</h4>
-              <ul className="mt-1 flex flex-col gap-1.5">
+            <Part title={L(ui, "Say it like this", "ऐसे कहिए")}>
+              <ul className="flex flex-col gap-2">
                 {s.say_this.map((l, i) => (
-                  <li key={i} className="rounded-2xl border border-line bg-surface/60 px-3 py-2">
-                    <span aria-hidden className="mr-1 text-brand">“</span>
-                    {l.text}
+                  <li key={i} className="note bg-inset">
+                    “{l.text}”
                     <Cites ids={l.source_ids} index={index} />
                   </li>
                 ))}
               </ul>
-            </>
+            </Part>
           )}
         </div>
-        <div className="flex flex-col gap-3">
-          <div className="rounded-2xl border border-brand/30 bg-brand-tint p-3">
-            <h4 className="text-xs font-bold uppercase tracking-wide text-brand">{L(ui, "Every student", "हर विद्यार्थी")}</h4>
-            <p className="mt-1">{s.students_do}</p>
-          </div>
+        <div className="flex flex-col gap-5">
+          <Part title={L(ui, "Every student", "हर विद्यार्थी")}>
+            <p>{s.students_do}</p>
+          </Part>
           {s.if_no_materials?.trim() && (
-            <div className="rounded-2xl border border-dashed border-brand/50 p-3">
-              <h4 className="text-xs font-bold uppercase tracking-wide text-brand">{L(ui, "No materials? Do this", "सामग्री नहीं? ऐसे करें")}</h4>
-              <p className="mt-1">{s.if_no_materials}</p>
-            </div>
+            <Part title={L(ui, "No materials? Do this", "सामग्री नहीं? ऐसे करें")}>
+              <p>{s.if_no_materials}</p>
+            </Part>
           )}
-          <div className="rounded-2xl border border-line p-3">
-            <h4 className="text-xs font-bold uppercase tracking-wide text-muted">{L(ui, "Check before moving on", "आगे बढ़ने से पहले जाँचें")}</h4>
-            <p className="mt-1">{s.check}</p>
-          </div>
-          <div className="grid gap-2 sm:grid-cols-2">
-            <div className="rounded-2xl border border-warning/40 bg-warning/5 p-3 text-sm">
-              <h4 className="text-xs font-bold uppercase tracking-wide text-warning">{L(ui, "Attention may slip", "ध्यान भटक सकता है")}</h4>
-              <p className="mt-1">{s.watch_for.risk}</p>
-            </div>
-            <div className="rounded-2xl border border-success/40 bg-success/5 p-3 text-sm">
-              <h4 className="text-xs font-bold uppercase tracking-wide text-success">{L(ui, "Prevent it", "पहले से रोकें")}</h4>
-              <p className="mt-1">{s.watch_for.prevent}</p>
-            </div>
-          </div>
+          <Part title={L(ui, "Check before moving on", "आगे बढ़ने से पहले जाँचें")}>
+            <p>{s.check}</p>
+          </Part>
+        </div>
+      </div>
+      <div className="mt-5 grid gap-2 text-[0.9375rem] md:grid-cols-2">
+        <div className="note note-warn">
+          <h4 className="text-sm font-semibold text-warning">{L(ui, "Attention may slip", "ध्यान भटक सकता है")}</h4>
+          <p className="mt-0.5">{s.watch_for.risk}</p>
+        </div>
+        <div className="note note-ok">
+          <h4 className="text-sm font-semibold text-success">{L(ui, "Prevent it", "पहले से रोकें")}</h4>
+          <p className="mt-0.5">{s.watch_for.prevent}</p>
         </div>
       </div>
     </li>
+  );
+}
+
+function Part({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <div>
+      <h4 className="label mb-1">{title}</h4>
+      {children}
+    </div>
   );
 }
 
@@ -186,44 +206,46 @@ export function PlanView({ res }: { res: PlanResponse }) {
   };
 
   return (
-    <article lang={ui} className="flex flex-col gap-5" aria-label={p.title}>
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div className="min-w-0">
-          <h2 className="font-display text-2xl font-extrabold sm:text-3xl">{p.title}</h2>
-          <p className="mt-1 text-sm text-muted">
+    <article lang={ui} className="arrive flex flex-col gap-6" aria-label={p.title}>
+      <header className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
+        <div className="min-w-0 flex-1 basis-72">
+          <h2 className="title-lg">{p.title}</h2>
+          <p className="num mt-1.5 text-muted">
             {total} {L(ui, "minutes", "मिनट")} · {p.segments.length} {L(ui, "parts", "भाग")} · {res.meta.topics.join(" · ")}
             {res.meta.resources && ` · ${lbl(RESOURCES[res.meta.resources], ui)}`}
           </p>
         </div>
         <div className="flex gap-2 print:hidden">
-          <button type="button" onClick={copy} className="rounded-pill border border-line bg-card px-4 py-2 text-sm font-semibold hover:border-brand">
+          <button type="button" onClick={copy} className="btn btn-gray btn-sm">
             {copied ? L(ui, "Copied", "कॉपी हो गया") : L(ui, "Copy plan", "योजना कॉपी करें")}
           </button>
-          <button type="button" onClick={() => window.print()} className="rounded-pill border border-line bg-card px-4 py-2 text-sm font-semibold hover:border-brand">
+          <button type="button" onClick={() => window.print()} className="btn btn-gray btn-sm">
             {L(ui, "Print", "प्रिंट")}
           </button>
         </div>
       </header>
 
       <WarningList warnings={res.warnings} />
-
       <Timeline segments={p.segments} total={total} ui={ui} />
 
-      <div className="grid gap-4 md:grid-cols-2">
-        <section className="rounded-card border border-card-border bg-card p-5 shadow-card">
-          <h3 className="text-sm font-bold uppercase tracking-wide text-muted">{L(ui, "By the end, students will be able to", "कक्षा के अंत तक विद्यार्थी")}</h3>
-          <ul className="mt-2 list-disc space-y-1 pl-5">{p.learning_outcomes.map((o, i) => <li key={i}>{o}</li>)}</ul>
-        </section>
-        <section className="rounded-card border border-card-border bg-card p-5 shadow-card">
-          <h3 className="text-sm font-bold uppercase tracking-wide text-muted">{L(ui, "Before class", "कक्षा से पहले")}</h3>
+      <section className="card grid gap-x-10 gap-y-6 p-5 sm:p-7 md:grid-cols-2">
+        <div>
+          <h3 className="title-sm">{L(ui, "By the end, students will be able to", "कक्षा के अंत तक विद्यार्थी")}</h3>
+          <ul className="mt-2 list-disc space-y-1.5 pl-5 marker:text-muted">{p.learning_outcomes.map((o, i) => <li key={i}>{o}</li>)}</ul>
+        </div>
+        <div>
+          <h3 className="title-sm">{L(ui, "Before class", "कक्षा से पहले")}</h3>
           {p.materials.length > 0 ? (
-            <ul className="mt-2 flex flex-wrap gap-2">{p.materials.map((m, i) => <li key={i} className="chip">{m}</li>)}</ul>
+            <ul className="mt-2 flex flex-wrap gap-2">{p.materials.map((m, i) => <li key={i} className="tag">{m}</li>)}</ul>
           ) : (
             <p className="mt-2">{L(ui, "Nothing to bring: this plan needs only the blackboard and chalk.", "कुछ लाने की ज़रूरत नहीं: इस योजना के लिए केवल श्यामपट्ट और चॉक चाहिए।")}</p>
           )}
-          <p className="mt-3 text-sm"><strong>{L(ui, "Board: ", "श्यामपट्ट: ")}</strong>{p.board_plan}</p>
-        </section>
-      </div>
+          <p className="mt-3">
+            <strong className="font-semibold text-ink">{L(ui, "Board: ", "श्यामपट्ट: ")}</strong>
+            {p.board_plan}
+          </p>
+        </div>
+      </section>
 
       <ol className="flex flex-col gap-4">
         {p.segments.map((s, i) => (
@@ -231,23 +253,39 @@ export function PlanView({ res }: { res: PlanResponse }) {
         ))}
       </ol>
 
-      <div className="grid gap-4 md:grid-cols-2">
-        <section className="rounded-card border border-card-border bg-card p-5 shadow-card">
-          <h3 className="text-sm font-bold uppercase tracking-wide text-muted">{L(ui, "Keep every student with you", "हर विद्यार्थी को साथ रखें")}</h3>
-          <p className="mt-2"><strong>{L(ui, "If someone falls behind: ", "अगर कोई पीछे रह जाए: ")}</strong>{p.support.struggling}</p>
-          <p className="mt-2"><strong>{L(ui, "Fast finishers: ", "जल्दी पूरा करने वाले: ")}</strong>{p.support.fast_finishers}</p>
-        </section>
-        <section className="rounded-card border border-card-border bg-card p-5 shadow-card">
-          <h3 className="text-sm font-bold uppercase tracking-wide text-muted">{L(ui, "Exit ticket (from memory)", "निकास प्रश्न (याद से)")}</h3>
-          <ol className="mt-2 list-decimal space-y-1 pl-5">{p.exit_ticket.map((q, i) => <li key={i}>{q}</li>)}</ol>
-          <p className="mt-3 text-sm"><strong>{L(ui, "Homework: ", "गृहकार्य: ")}</strong>{p.homework}</p>
-        </section>
-      </div>
-      <p className="rounded-xl border border-brand/30 bg-brand-tint px-4 py-3"><strong>{L(ui, "End on a cliffhanger: ", "अगली कक्षा के लिए जिज्ञासा: ")}</strong>{p.next_class_hook}</p>
+      <section className="card grid gap-x-10 gap-y-6 p-5 sm:p-7 md:grid-cols-2">
+        <div>
+          <h3 className="title-sm">{L(ui, "Keep every student with you", "हर विद्यार्थी को साथ रखें")}</h3>
+          <p className="mt-2">
+            <strong className="font-semibold text-ink">{L(ui, "If someone falls behind: ", "अगर कोई पीछे रह जाए: ")}</strong>
+            {p.support.struggling}
+          </p>
+          <p className="mt-2">
+            <strong className="font-semibold text-ink">{L(ui, "Fast finishers: ", "जल्दी पूरा करने वाले: ")}</strong>
+            {p.support.fast_finishers}
+          </p>
+        </div>
+        <div>
+          <h3 className="title-sm">{L(ui, "Exit ticket (from memory)", "निकास प्रश्न (याद से)")}</h3>
+          <ol className="mt-2 list-decimal space-y-1.5 pl-5 marker:text-muted">{p.exit_ticket.map((q, i) => <li key={i}>{q}</li>)}</ol>
+          <p className="mt-3">
+            <strong className="font-semibold text-ink">{L(ui, "Homework: ", "गृहकार्य: ")}</strong>
+            {p.homework}
+          </p>
+        </div>
+      </section>
+      <p className="note note-gold">
+        <strong className="font-semibold">{L(ui, "End on a cliffhanger: ", "अगली कक्षा के लिए जिज्ञासा: ")}</strong>
+        {p.next_class_hook}
+      </p>
 
-      <ResearchBehind ids={p.research_ids} ui={ui} />
+      {(p.research_ids?.length ?? 0) > 0 && (
+        <div className="card p-2">
+          <ResearchBehind ids={p.research_ids} ui={ui} />
+        </div>
+      )}
       <SourceList sources={res.sources} ui={ui} />
-      <p className="text-xs text-muted">
+      <p className="num text-sm text-muted">
         {L(ui, "For teachers. Review the plan before class.", "शिक्षकों के लिए। कक्षा से पहले योजना जाँच लें।")} · {res.meta.model} · {(res.meta.ms / 1000).toFixed(1)} s
       </p>
     </article>

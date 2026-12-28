@@ -4,6 +4,8 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { apiFetch } from "@/lib/client/api";
 import type { TeacherProfile } from "@/lib/profile-schema";
+import { FormSection } from "./ui/form";
+import { Segmented } from "./ui/segmented";
 
 type Subjects = Record<"10" | "12", string[]>;
 
@@ -65,68 +67,62 @@ export function ProfileForm({ initial, defaultLanguage, subjects, mode, next = "
     }
   };
 
-  const chip = (on: boolean) =>
-    `rounded-pill border px-4 py-2 text-sm font-semibold transition-colors ${on ? "border-brand bg-brand-tint text-brand" : "border-line bg-card hover:border-brand"}`;
+  // Subjects are ticked, so several can be on at once; the chosen ones fill with the tint.
+  const chip = (on: boolean) => `btn ${on ? "btn-primary" : "btn-gray"}`;
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-6 rounded-card border border-card-border bg-card p-6 shadow-card sm:p-8" aria-label={mode === "welcome" ? "Tell us what you teach" : "What you teach"}>
-      <fieldset>
-        <legend className="font-semibold text-ink">Which classes do you teach?</legend>
-        <div className="mt-3 flex gap-2">
+    <form onSubmit={submit} className="flex flex-col gap-4" aria-label={mode === "welcome" ? "Tell us what you teach" : "What you teach"}>
+      <FormSection card title="Which classes do you teach?">
+        <div className="flex gap-2">
           {([10, 12] as const).map((c) => (
             <button key={c} type="button" aria-pressed={classes.includes(c)} onClick={() => toggleClass(c)} className={chip(classes.includes(c))}>
               Class {c}
             </button>
           ))}
         </div>
-      </fieldset>
+      </FormSection>
 
       {classes.map((c) => (
-        <fieldset key={c}>
-          <legend className="font-semibold text-ink">
-            Your Class {c} subjects
-          </legend>
-          <div className="mt-3 flex flex-wrap gap-2">
-            {subjects[String(c) as "10" | "12"].map((s) => {
-              const key = `${c}:${s}`;
-              return (
-                <button key={key} type="button" aria-pressed={picked.has(key)} onClick={() => toggleSubject(key)} className={chip(picked.has(key))}>
-                  {s}
-                </button>
-              );
-            })}
-          </div>
-          {missingFor.includes(c) && <p className="mt-2 text-sm text-muted">Pick at least one subject for Class {c}.</p>}
-        </fieldset>
+        <div key={c} className="arrive">
+          <FormSection card title={`Your Class ${c} subjects`}>
+            <div className="flex flex-wrap gap-2">
+              {subjects[String(c) as "10" | "12"].map((s) => {
+                const key = `${c}:${s}`;
+                return (
+                  <button key={key} type="button" aria-pressed={picked.has(key)} onClick={() => toggleSubject(key)} className={chip(picked.has(key))}>
+                    {s}
+                  </button>
+                );
+              })}
+            </div>
+            {missingFor.includes(c) && <p className="mt-3 text-[0.9375rem] text-muted">Pick at least one subject for Class {c}.</p>}
+          </FormSection>
+        </div>
       ))}
 
-      <fieldset>
-        <legend className="font-semibold text-ink">Languages</legend>
-        <div className="mt-3 flex flex-wrap gap-2" role="radiogroup">
-          {(
-            [
-              ["en", "English"],
-              ["hi", "हिन्दी"],
-              ["ta", "தமிழ்"],
-            ] as const
-          ).map(([v, label]) => (
-            <button key={v} type="button" role="radio" aria-checked={language === v} onClick={() => setLanguage(v)} className={chip(language === v)}>
-              {label}
-            </button>
-          ))}
-        </div>
-      </fieldset>
+      <FormSection card title="Languages">
+        <Segmented
+          label="Languages"
+          options={[
+            { value: "en", label: "English" },
+            { value: "hi", label: "हिन्दी", lang: "hi" },
+            { value: "ta", label: "தமிழ்", lang: "ta" },
+          ]}
+          value={language}
+          onChange={(v) => setLanguage(v as typeof language)}
+        />
+      </FormSection>
 
-      <div className="flex flex-wrap items-center gap-3">
-        <button type="submit" disabled={!canSave} className="btn-primary rounded-pill px-7 py-3 font-bold disabled:opacity-50">
+      <div className="flex flex-wrap items-center gap-4 py-1">
+        <button type="submit" disabled={!canSave} className="btn btn-primary w-full sm:w-auto sm:px-8">
           {mode === "welcome" ? "Save and start" : "Save changes"}
         </button>
-        <span role="status" className="text-sm text-muted">
+        <span role="status" className="text-[0.9375rem] text-muted">
           {state === "saving" ? "Saving…" : state === "saved" ? "Saved ✓ New kits and plans will start from these." : ""}
         </span>
-        {state === "error" && <p role="alert" className="text-sm text-danger">{message}</p>}
+        {state === "error" && <p role="alert" className="text-[0.9375rem] text-danger">{message}</p>}
       </div>
-      <p className="text-xs text-muted">
+      <p className="max-w-[72ch] text-sm text-muted">
         {mode === "welcome"
           ? "We ask this once. It sets the class, subject and language the workspace and planner start with; you can still pick anything each time, and change these later in Settings."
           : "These are only starting points: you can still choose any class, subject and language for each kit or plan."}
@@ -134,4 +130,3 @@ export function ProfileForm({ initial, defaultLanguage, subjects, mode, next = "
     </form>
   );
 }
-

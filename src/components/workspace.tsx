@@ -1,21 +1,24 @@
 "use client";
 
-import { pick, uiOf } from "@/lib/ui-text";
-import { printedChapter } from "@/lib/syllabus/printed-chapter";
-import { apiFetch, postToParent } from "@/lib/client/api";
-import { chapterPlaceholder, chapterTitle, subjectExamples, type Example } from "./subject-examples";
+import { AnimatePresence, motion } from "motion/react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import type { AgentResponse, KitResponse, OutputLanguage, PreviousTurn } from "@/agent/types";
+import { apiFetch } from "@/lib/client/api";
+import { LANG_NAMES } from "@/lib/lang";
 import type { SearchFilters } from "@/lib/search/types";
 import type { Catalog } from "@/lib/syllabus/catalog";
-import { EXAMPLES, t, type UiLang } from "./i18n";
-import { KitView } from "./kit-view";
-import { BrandMark, SiteNav } from "./site-nav";
-import { SiteFooter } from "./site-footer";
-import { KitRatingForm } from "./kit-rating";
-import { LANG_NAMES } from "@/lib/lang";
 import { booksForLanguage } from "@/lib/syllabus/editions";
+import { printedChapter } from "@/lib/syllabus/printed-chapter";
+import { pick, uiOf } from "@/lib/ui-text";
+import { AppShell } from "./app-shell";
+import { EXAMPLES, t, type UiLang } from "./i18n";
+import { KitRatingForm } from "./kit-rating";
+import { KitView } from "./kit-view";
+import { chapterPlaceholder, chapterTitle, subjectExamples, type Example } from "./subject-examples";
+import { Icon } from "./ui/icon";
+import { Segmented } from "./ui/segmented";
 
 type Status =
   | { state: "idle" }
@@ -23,6 +26,7 @@ type Status =
   | { state: "done"; res: AgentResponse }
   | { state: "error"; message: string; retry: () => void };
 
+/** The three stages of making a kit. The bar is an estimate from the usual timing, and never reaches the end. */
 function LoadingSteps({ ui }: { ui: UiLang }) {
   // Counts its own time from mount (the parent remounts it for each question).
   const [ticks, setTicks] = useState(0);
@@ -32,51 +36,89 @@ function LoadingSteps({ ui }: { ui: UiLang }) {
   }, []);
   const elapsed = ticks / 4;
   const current = elapsed < 2 ? 0 : elapsed < 7 ? 1 : 2;
-  const steps = t("steps", ui);
+  const progress = 1 - Math.exp(-elapsed / 9);
   return (
-    <div className="rounded-card border border-card-border bg-card p-6 shadow-card" role="status" aria-live="polite">
-      <ol className="flex flex-col gap-3">
-        {steps.map((s, i) => (
-          <li key={s} className={`flex items-center gap-3 ${i > current ? "text-muted" : "text-ink"}`}>
-            <span
-              className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
-                i < current ? "bg-brand text-on-brand" : i === current ? "animate-pulse bg-brand-tint text-brand" : "border border-line"
-              }`}
-              aria-hidden
-            >
-              {i < current ? "✓" : i + 1}
+    <div className="card p-6 sm:p-8" role="status" aria-live="polite">
+      <ol className="flex flex-col gap-4">
+        {t("steps", ui).map((s, i) => (
+          <li key={s} className={`flex items-center gap-3 text-[1.0625rem] transition-colors duration-300 ${i === current ? "font-semibold text-ink" : "text-muted"}`}>
+            <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${i < current ? "bg-tint text-on-tint" : i === current ? "bg-tint-soft" : "bg-fill"}`} aria-hidden>
+              {i < current ? (
+                <motion.span initial={{ scale: 0.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="flex">
+                  <Icon name="check" size={14} />
+                </motion.span>
+              ) : (
+                i === current && <span className="h-2 w-2 rounded-full bg-tint" />
+              )}
             </span>
-            <span className={i === current ? "font-semibold" : ""}>{s}</span>
+            {s}
           </li>
         ))}
       </ol>
-      <p className="mt-4 text-xs text-muted">{elapsed.toFixed(0)} s</p>
+      <div className="mt-6 h-1.5 overflow-hidden rounded-full bg-fill" aria-hidden>
+        <motion.div className="h-full origin-left rounded-full bg-tint" initial={{ scaleX: 0 }} animate={{ scaleX: progress }} transition={{ duration: 0.4, ease: "linear" }} />
+      </div>
+      <p className="num mt-2 text-sm text-muted">{elapsed.toFixed(0)} s</p>
     </div>
   );
 }
 
-function Welcome({ ui, onPick, examples }: { ui: UiLang; onPick: (e: Example) => void; examples?: Example[] }) {
+/** A saved kit offered again on the start screen. */
+export interface RecentKit {
+  id: string;
+  topic: string;
+  detail: string;
+}
+
+/** The start screen: things to ask about the teacher's own chapters, and what they made last. */
+function Start({ ui, onPick, examples, recent }: { ui: UiLang; onPick: (e: Example) => void; examples?: Example[]; recent: RecentKit[] }) {
   return (
-    <div className="rounded-card border border-card-border bg-card p-6 shadow-card sm:p-8">
-      <h2 className="font-display text-2xl font-extrabold">{t("welcomeTitle", ui)}</h2>
-      <p className="mt-2 max-w-prose text-muted">{t("welcomeBody", ui)}</p>
-      <p className="mt-6 text-sm font-semibold text-ink">{t("tryOne", ui)}</p>
-      <ul className="mt-2 flex flex-wrap gap-2">
-        {(examples?.length ? examples : (EXAMPLES[ui] as Example[])).map((e) => (
-          <li key={e.label}>
-            <button type="button" onClick={() => onPick(e)} className="rounded-pill border border-line bg-surface px-4 py-2 text-left text-sm hover:border-brand">
-              {e.label} <span className="text-muted">· {t("class", ui)} {e.cls}</span>
-            </button>
-          </li>
-        ))}
-      </ul>
+    <div className={`grid gap-x-8 gap-y-8 ${recent.length ? "xl:grid-cols-2" : ""}`}>
+      <section>
+        <h2 className="title-md">{t("tryOne", ui)}</h2>
+        <ul className="card mt-3 divide-y divide-line overflow-hidden">
+          {(examples?.length ? examples : (EXAMPLES[ui] as Example[])).map((e) => (
+            <li key={e.label}>
+              <button type="button" onClick={() => onPick(e)} className="press flex min-h-14 w-full items-center gap-3 px-5 py-3 text-left">
+                <span className="min-w-0 flex-1 text-ink">{e.label}</span>
+                <span className="shrink-0 text-sm text-muted">
+                  {t("class", ui)} {e.cls}
+                </span>
+                <Icon name="up" size={16} className="text-tint" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      </section>
+      {recent.length > 0 && (
+        <section>
+          <div className="flex items-baseline justify-between gap-3">
+            <h2 className="title-md">{pick(ui, "Made recently", "हाल में बनाया गया")}</h2>
+            <Link href="/history" className="link text-[0.9375rem]">
+              {pick(ui, "See all", "सभी देखें")}
+            </Link>
+          </div>
+          <ul className="card mt-3 divide-y divide-line overflow-hidden">
+            {recent.map((k) => (
+              <li key={k.id}>
+                <Link href={`/history/${k.id}`} className="press flex min-h-14 items-center gap-3 px-5 py-2.5 text-ink no-underline">
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-medium">{k.topic}</span>
+                    <span className="block truncate text-sm text-muted">{k.detail}</span>
+                  </span>
+                  <Icon name="chevron" size={16} className="text-muted" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </div>
   );
 }
 
-function MessageCard({ tone, children }: { tone: "info" | "stop" | "error"; children: React.ReactNode }) {
-  const border = tone === "info" ? "border-brand/30" : tone === "stop" ? "border-warning/40" : "border-danger/40";
-  return <div className={`rounded-card border bg-card p-6 shadow-card ${border}`}>{children}</div>;
+function Message({ tone, children }: { tone: "info" | "stop" | "error"; children: ReactNode }) {
+  return <div className={tone === "info" ? "card p-6" : `rounded-card p-6 ${tone === "stop" ? "bg-gold-soft" : "bg-danger-soft"}`}>{children}</div>;
 }
 
 export interface WorkspaceInitial {
@@ -89,7 +131,7 @@ export interface WorkspaceInitial {
   mySubjects?: Record<"10" | "12", string[]>;
 }
 
-export function Workspace({ teacher, initial, embedded = false }: { teacher: string; initial: WorkspaceInitial; embedded?: boolean }) {
+export function Workspace({ teacher, initial, recent = [] }: { teacher: string; initial: WorkspaceInitial; recent?: RecentKit[] }) {
   const router = useRouter();
   const [catalog, setCatalog] = useState<Catalog | null>(null);
   const [catalogError, setCatalogError] = useState(false);
@@ -128,7 +170,7 @@ export function Workspace({ teacher, initial, embedded = false }: { teacher: str
     return books.flatMap((b) => b.chapters.map((c) => ({ key: `${b.book_code}:${c.chapter}`, label: `${printedChapter(b.book_code, c.chapter)}. ${c.title}`, book: b.title, medium: b.medium })));
   }, [subjects, subject, language]);
 
-  // With a profile (Settings), the sidebar shows only a chapter picker built from the teacher's own subjects.
+  // With a profile (Settings), the question box offers only a chapter picker built from the teacher's own subjects.
   const myPairs = useMemo(
     () => (["10", "12"] as const).flatMap((c) => (mine?.[c] ?? []).map((name) => ({ cls: Number(c) as 10 | 12, subject: name }))),
     [mine],
@@ -217,8 +259,6 @@ export function Workspace({ teacher, initial, embedded = false }: { teacher: str
       setStatus({ state: "done", res });
       if (res.kind === "kit") {
         setPrevious(toPrevious(text, res));
-        const first = res.kits.en ?? res.kits.hi;
-        postToParent({ type: "ptc:kit", history_id: (res as { history_id?: string }).history_id, topic: first?.topic ?? text, languages: Object.keys(res.kits) });
       }
     } catch (err) {
       const timedOut = (err as Error)?.name === "TimeoutError";
@@ -241,219 +281,130 @@ export function Workspace({ teacher, initial, embedded = false }: { teacher: str
   };
 
   const loading = status.state === "loading";
+  const kit = status.state === "done" && status.res.kind === "kit" ? status.res : null;
+  const historyId = (kit as { history_id?: string } | null)?.history_id;
+
+  const chapterSelect = profileMode ? (
+    <select
+      id="chapter"
+      aria-label={t("chapter", ui)}
+      value={chapterKey}
+      onChange={(e) => {
+        const key = e.target.value;
+        setChapterKey(key);
+        const hit = myChapters.flatMap((g) => g.options).find((o) => o.key === key);
+        if (hit) {
+          setCls(hit.cls);
+          setSubject(hit.subject);
+        }
+      }}
+      className="field sm:max-w-sm"
+      disabled={!catalog}
+    >
+      <option value="">{pick(ui, "Any chapter in my subjects", "मेरे विषयों का कोई भी अध्याय")}</option>
+      {myChapters.map((g) => (
+        <optgroup key={g.group} label={g.group}>
+          {g.options.map((o) => (
+            <option key={o.key} value={o.key} lang={g.medium}>{o.label}</option>
+          ))}
+        </optgroup>
+      ))}
+    </select>
+  ) : (
+    <>
+      <Segmented
+        label={t("class", ui)}
+        options={([10, 12] as const).map((c) => ({ value: c, label: `${t("class", ui)} ${c}` }))}
+        value={cls}
+        onChange={(c) => {
+          setCls(c);
+          setSubject(mySubjectFor(c));
+          setChapterKey("");
+        }}
+      />
+      <select
+        id="subject"
+        aria-label={t("subject", ui)}
+        value={subject}
+        onChange={(e) => {
+          setSubject(e.target.value);
+          setChapterKey("");
+        }}
+        className="field sm:w-48"
+        disabled={!catalog}
+      >
+        <option value="">{t("anySubject", ui)}</option>
+        {subjects.map((s) => (
+          <option key={s.name} value={s.name}>{s.name}</option>
+        ))}
+      </select>
+      <select id="chapter" aria-label={t("chapter", ui)} value={chapterKey} onChange={(e) => setChapterKey(e.target.value)} className="field sm:w-60" disabled={!subject}>
+        <option value="">{t("anyChapter", ui)}</option>
+        {[...new Set(chapters.map((c) => c.book))].map((book) => (
+          <optgroup key={book} label={book}>
+            {chapters.filter((c) => c.book === book).map((c) => (
+              <option key={c.key} value={c.key} lang={c.medium}>{c.label}</option>
+            ))}
+          </optgroup>
+        ))}
+      </select>
+    </>
+  );
 
   return (
-    <div className="flex min-h-full flex-col">
-      <header className="z-20 bg-surface/70 backdrop-blur-md print:hidden sm:sticky sm:top-0">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
-          {/* Inside LearningPanda (embedded) its own header and navigation are already on screen. */}
-          {embedded ? <span className="font-display text-base font-extrabold text-ink">Panda Teacher Companion</span> : <BrandMark lang={ui} />}
-          {!embedded && <SiteNav teacher={teacher} lang={ui} />}
+    <AppShell teacher={teacher} lang={ui} title={t("askLabel", ui)}>
+      <form onSubmit={onSubmit} className="flex flex-col gap-4 print:hidden">
+        <h1 className={status.state === "idle" ? "title-xl" : "title-lg"}>
+          <label htmlFor="query">{t("askLabel", ui)}</label>
+        </h1>
+        <div className="card overflow-hidden transition-shadow focus-within:shadow-[0_0_0_4px_color-mix(in_srgb,var(--tint)_18%,transparent)]">
+          <textarea
+            id="query"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.shiftKey) {
+                e.preventDefault();
+                if (!loading) onSubmit(e);
+              }
+            }}
+            rows={status.state === "idle" ? 3 : 2}
+            maxLength={500}
+            placeholder={placeholder}
+            className="block w-full resize-none bg-transparent px-5 pt-5 text-lg leading-relaxed text-ink outline-none [field-sizing:content] placeholder:text-muted sm:px-6"
+          />
+          <div className="flex flex-wrap items-center gap-2.5 p-3 sm:px-4 sm:pb-4">
+            {chapterSelect}
+            <button type="submit" disabled={loading || !query.trim()} className="btn btn-primary w-full sm:ml-auto sm:w-auto">
+              {t("make", ui)}
+            </button>
+          </div>
         </div>
-      </header>
-
-      <main className="mx-auto grid w-full max-w-7xl flex-1 gap-6 px-4 py-6 sm:px-6 lg:grid-cols-[19rem_minmax(0,1fr)]">
-        <aside className="print:hidden">
-          <div className="flex flex-col gap-4 rounded-card border border-card-border bg-card p-5 shadow-card lg:sticky lg:top-24">
-            {profileMode ? (
-              <label className="flex flex-col gap-1 text-sm font-semibold text-ink">
-                {t("chapter", ui)}
-                <select
-                  id="chapter"
-                  value={chapterKey}
-                  onChange={(e) => {
-                    const key = e.target.value;
-                    setChapterKey(key);
-                    const hit = myChapters.flatMap((g) => g.options).find((o) => o.key === key);
-                    if (hit) {
-                      setCls(hit.cls);
-                      setSubject(hit.subject);
-                    }
-                  }}
-                  className="rounded-xl border border-line bg-surface px-3 py-2 font-normal"
-                  disabled={!catalog}
-                >
-                  <option value="">{pick(ui, "Any chapter in my subjects", "मेरे विषयों का कोई भी अध्याय")}</option>
-                  {myChapters.map((g) => (
-                    <optgroup key={g.group} label={g.group}>
-                      {g.options.map((o) => (
-                        <option key={o.key} value={o.key} lang={g.medium}>{o.label}</option>
-                      ))}
-                    </optgroup>
-                  ))}
-                </select>
-                <span className="mt-1 text-xs font-normal text-muted">
-                  {myPairs.map((p) => `${t("class", ui)} ${p.cls} ${p.subject}`).join(" · ")}
-                  {" · "}
-                  <span data-kit-language={language}>{language === "both" ? pick(ui, "English + Hindi", "अंग्रेज़ी + हिन्दी") : LANG_NAMES[language]}</span>
-                </span>
-              </label>
-            ) : (
+        <p className="text-sm text-muted">
+          {profileMode && (
             <>
-            <div>
-              <span id="class-label" className="text-sm font-semibold text-ink">{t("class", ui)}</span>
-              <div role="radiogroup" aria-labelledby="class-label" className="mt-2 grid grid-cols-2 gap-2">
-                {([10, 12] as const).map((c) => (
-                  <button
-                    key={c}
-                    type="button"
-                    role="radio"
-                    aria-checked={cls === c}
-                    onClick={() => {
-                      setCls(c);
-                      setSubject(mySubjectFor(c));
-                      setChapterKey("");
-                    }}
-                    className={`rounded-xl border px-3 py-2 font-semibold ${cls === c ? "border-brand bg-brand-tint text-brand" : "border-line hover:border-brand"}`}
-                  >
-                    {c}
-                  </button>
-                ))}
-              </div>
-            </div>
-            <label className="flex flex-col gap-1 text-sm font-semibold text-ink">
-              {t("subject", ui)}
-              <select
-                id="subject"
-                value={subject}
-                onChange={(e) => {
-                  setSubject(e.target.value);
-                  setChapterKey("");
-                }}
-                className="rounded-xl border border-line bg-surface px-3 py-2 font-normal"
-                disabled={!catalog}
-              >
-                <option value="">{t("anySubject", ui)}</option>
-                {subjects.map((s) => (
-                  <option key={s.name} value={s.name}>{s.name}{mine?.[String(cls) as "10" | "12"]?.includes(s.name) ? " ★" : ""}</option>
-                ))}
-              </select>
-            </label>
-            <label className="flex flex-col gap-1 text-sm font-semibold text-ink">
-              {t("chapter", ui)}
-              <select
-                id="chapter"
-                value={chapterKey}
-                onChange={(e) => setChapterKey(e.target.value)}
-                className="rounded-xl border border-line bg-surface px-3 py-2 font-normal"
-                disabled={!subject}
-              >
-                <option value="">{t("anyChapter", ui)}</option>
-                {[...new Set(chapters.map((c) => c.book))].map((book) => (
-                  <optgroup key={book} label={book}>
-                    {chapters.filter((c) => c.book === book).map((c) => (
-                      <option key={c.key} value={c.key} lang={c.medium}>{c.label}</option>
-                    ))}
-                  </optgroup>
-                ))}
-              </select>
-            </label>
+              {myPairs.map((p) => `${t("class", ui)} ${p.cls} ${p.subject}`).join(" · ")} · <span data-kit-language={language}>{language === "both" ? pick(ui, "English + Hindi", "अंग्रेज़ी + हिन्दी") : LANG_NAMES[language]}</span>
+              <br />
             </>
-            )}
-            {catalogError && <p className="text-sm text-danger">The syllabus could not be loaded. Run <code>npm run ingest</code> and refresh.</p>}
-            <p className="text-xs text-muted">{t("review", ui)}</p>
-          </div>
-        </aside>
+          )}
+          {pick(ui, "Ask in English, Hindi, Hinglish or Tamil", "अंग्रेज़ी, हिन्दी, हिंग्लिश या तमिल में पूछें")}
+        </p>
+        {catalogError && <p className="note note-bad text-sm">The syllabus could not be loaded. Run <code>npm run ingest</code> and refresh.</p>}
+      </form>
 
-        <section className="flex min-w-0 flex-col gap-6">
-          <form onSubmit={onSubmit} className="rounded-card border border-card-border bg-card p-5 shadow-card print:hidden">
-            <label htmlFor="query" className="font-display text-lg font-bold text-ink">{t("askLabel", ui)}</label>
-            <textarea
-              id="query"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" && !e.shiftKey) {
-                  e.preventDefault();
-                  if (!loading) onSubmit(e);
-                }
-              }}
-              rows={2}
-              maxLength={500}
-              placeholder={placeholder}
-              className="mt-2 w-full resize-y rounded-xl border border-line bg-surface px-4 py-3 text-base"
-            />
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-              <p className="text-xs text-muted">{pick(ui, "Ask in English, Hindi, Hinglish or Tamil", "अंग्रेज़ी, हिन्दी, हिंग्लिश या तमिल में पूछें")}</p>
-              <button
-                type="submit"
-                disabled={loading || !query.trim()}
-                className="btn-primary rounded-pill px-6 py-2.5 font-bold text-on-brand shadow-card disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                {t("make", ui)}
-              </button>
-            </div>
-          </form>
-
-          <div ref={resultRef} className="scroll-mt-24" aria-live="polite">
-            {status.state === "loading" && <LoadingSteps key={status.id} ui={ui} />}
-            {status.state === "error" && (
-              <MessageCard tone="error">
-                <p className="font-semibold text-ink">{status.message}</p>
-                <button type="button" onClick={status.retry} className="mt-4 rounded-pill border border-line px-4 py-2 text-sm font-semibold hover:border-brand">
-                  {t("tryAgain", ui)}
-                </button>
-              </MessageCard>
-            )}
-            {status.state === "done" && status.res.kind === "clarify" && (
-              <MessageCard tone="info">
-                <p className="font-semibold text-ink">{status.res.message}</p>
-                {status.res.options.length > 0 && (
-                  <ul className="mt-4 flex flex-col gap-2">
-                    {status.res.options.map((o) => (
-                      <li key={o.label}>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            const opt = o;
-                            if (opt.filters.classes?.[0]) setCls(opt.filters.classes[0] as 10 | 12);
-                            ask(opt.query ?? query, { filters: opt.filters });
-                          }}
-                          className="w-full rounded-xl border border-line px-4 py-3 text-left hover:border-brand"
-                        >
-                          {o.label}
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </MessageCard>
-            )}
-            {status.state === "done" && status.res.kind === "refusal" && (
-              <MessageCard tone="stop">
-                <p className="font-semibold text-ink">{status.res.message}</p>
-                {status.res.suggestion && <p className="mt-2 text-muted">{status.res.suggestion}</p>}
-              </MessageCard>
-            )}
-            {status.state === "done" && status.res.kind === "kit" && (
-              <div className="flex flex-col gap-4">
-                <KitView key={status.res.meta.ms} res={status.res} ui={ui} />
-                {(status.res as { history_id?: string }).history_id && (
-                  <KitRatingForm key={(status.res as { history_id?: string }).history_id} historyId={(status.res as { history_id?: string }).history_id!} ui={ui} />
-                )}
-                <div className="flex flex-wrap items-center gap-2 print:hidden">
-                  <span className="text-sm font-semibold text-muted">{t("followUps", ui)}:</span>
-                  {[
-                    { label: t("simpler", ui), q: pick(ui, "Make it simpler", "इसे और सरल बनाइए") },
-                    { label: t("another", ui), q: pick(ui, "Give another example", "एक और उदाहरण दीजिए") },
-                    { label: t("shorter", ui), q: pick(ui, "Make it shorter", "इसे छोटा कीजिए") },
-                  ].map((f) => (
-                    <button key={f.label} type="button" onClick={() => followUp(f.q)} className="rounded-pill border border-line bg-card px-4 py-2 text-sm hover:border-brand">
-                      {f.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
-        </section>
-
-        {/* The welcome card spans both columns (under the sidebar and the question box). */}
-        {status.state === "idle" && (
-          <div className="lg:col-span-2">
-              <Welcome
+      <div ref={resultRef} className="scroll-mt-16" aria-live="polite">
+        <AnimatePresence mode="popLayout" initial={false}>
+          <motion.div
+            key={status.state === "loading" ? `loading-${status.id}` : status.state}
+            initial={{ opacity: 0, y: 14 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, transition: { duration: 0.12 } }}
+          >
+            {status.state === "idle" && (
+              <Start
                 ui={ui}
                 examples={myExamples}
+                recent={recent}
                 onPick={(e) => {
                   setQuery(e.label);
                   setCls(e.cls);
@@ -471,12 +422,74 @@ export function Workspace({ teacher, initial, embedded = false }: { teacher: str
                   }
                 }}
               />
-          </div>
-        )}
-      </main>
-
-      {!embedded && <SiteFooter lang={ui} />}
-    </div>
+            )}
+            {status.state === "loading" && <LoadingSteps ui={ui} />}
+            {status.state === "error" && (
+              <Message tone="error">
+                <p className="font-semibold text-ink">{status.message}</p>
+                <button type="button" onClick={status.retry} className="btn btn-primary mt-4">
+                  {t("tryAgain", ui)}
+                </button>
+              </Message>
+            )}
+            {status.state === "done" && status.res.kind === "clarify" && (
+              <Message tone="info">
+                <p className="title-sm">{status.res.message}</p>
+                {status.res.options.length > 0 && (
+                  <ul className="mt-3 divide-y divide-line">
+                    {status.res.options.map((o) => (
+                      <li key={o.label}>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (o.filters.classes?.[0]) setCls(o.filters.classes[0] as 10 | 12);
+                            ask(o.query ?? query, { filters: o.filters });
+                          }}
+                          className="press flex min-h-13 w-full items-center justify-between gap-3 rounded-lg px-2 py-2.5 text-left text-ink"
+                        >
+                          {o.label}
+                          <Icon name="chevron" size={16} className="text-muted" />
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </Message>
+            )}
+            {status.state === "done" && status.res.kind === "refusal" && (
+              <Message tone="stop">
+                <p className="font-semibold text-ink">{status.res.message}</p>
+                {status.res.suggestion && <p className="mt-2">{status.res.suggestion}</p>}
+              </Message>
+            )}
+            {kit && (
+              <div className="flex flex-col gap-6">
+                <KitView
+                  key={kit.meta.ms}
+                  res={kit}
+                  ui={ui}
+                  actions={
+                    <div className="flex flex-wrap items-center gap-2 print:hidden" role="group" aria-label={t("followUps", ui)}>
+                      {[
+                        { label: t("simpler", ui), q: pick(ui, "Make it simpler", "इसे और सरल बनाइए") },
+                        { label: t("another", ui), q: pick(ui, "Give another example", "एक और उदाहरण दीजिए") },
+                        { label: t("shorter", ui), q: pick(ui, "Make it shorter", "इसे छोटा कीजिए") },
+                      ].map((f) => (
+                        <button key={f.label} type="button" onClick={() => followUp(f.q)} className="btn btn-on btn-sm">
+                          {f.label}
+                        </button>
+                      ))}
+                    </div>
+                  }
+                />
+                {historyId && <KitRatingForm key={historyId} historyId={historyId} ui={ui} />}
+              </div>
+            )}
+          </motion.div>
+        </AnimatePresence>
+      </div>
+      <p className="text-sm text-muted print:hidden">{t("review", ui)}</p>
+    </AppShell>
   );
 }
 

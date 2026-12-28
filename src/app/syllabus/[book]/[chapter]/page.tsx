@@ -10,7 +10,7 @@ import { teacherLang } from "@/lib/profile";
 import { pick } from "@/lib/ui-text";
 import { printedChapter } from "@/lib/syllabus/printed-chapter";
 
-export const metadata: Metadata = { title: "Chapter · Panda Teacher Companion" };
+export const metadata: Metadata = { title: "Chapter · PeerED" };
 
 /** Reads the session cookie before rendering (to redirect signed-out visitors), so this route renders per request. */
 export const instant = false;
@@ -54,31 +54,31 @@ export default async function ChapterReader({ params }: { params: Promise<{ book
       intro={
         <>
           {T("Class", "कक्षा")} {view.cls} · {view.subject}{view.book.title !== view.subject ? ` · ${view.book.title}` : ""} ·{" "}
-          <Link href={`/syllabus?class=${view.cls}`} className="text-brand underline underline-offset-2 hover:decoration-2">{T("All chapters", "सभी अध्याय")}</Link>
+          <Link href={`/syllabus?class=${view.cls}`} className="link">{T("All chapters", "सभी अध्याय")}</Link>
         </>
       }
     >
       <div className="flex flex-wrap gap-2">
-        <Link href={kitHref} className="btn-primary rounded-pill px-5 py-2.5 font-bold text-on-brand shadow-card">
+        <Link href={kitHref} className="btn btn-primary">
           {T("Make a teaching kit for this chapter", "इस अध्याय की टीचिंग किट बनाइए")}
         </Link>
-        <a href={view.pdfUrl} target="_blank" rel="noreferrer" className="rounded-pill border border-line bg-card px-5 py-2.5 font-semibold hover:border-brand">
+        <a href={view.pdfUrl} target="_blank" rel="noreferrer" className="btn btn-gray">
           {pick(ui, `Open the ${view.publisher} PDF ↗`, `${view.publisher} PDF खोलें ↗`)}
         </a>
         {view.pair && (
-          <Link href={`/syllabus/${view.pair.book_code}/${view.chapter}`} className="rounded-pill border border-line bg-card px-5 py-2.5 font-semibold hover:border-brand">
+          <Link href={`/syllabus/${view.pair.book_code}/${view.chapter}`} className="btn btn-gray">
             {view.pair.medium === "hi" ? T("Read in Hindi", "हिन्दी में पढ़ें") : view.pair.medium === "ur" ? T("Read in Urdu", "उर्दू में पढ़ें") : T("Read in English", "अंग्रेज़ी में पढ़ें")}
           </Link>
         )}
       </div>
 
       {view.quality !== "ok" && (
-        <p className="rounded-xl border border-warning/40 bg-warning/5 px-4 py-3 text-sm">
+        <p className="note note-warn text-[0.9375rem]">
           {pick(ui, `This chapter was read from scanned pages (OCR), so the text below may contain recognition errors. The ${view.publisher} PDF has the original.`, `यह अध्याय स्कैन किए गए पृष्ठों (OCR) से पढ़ा गया है, इसलिए नीचे के पाठ में त्रुटियाँ हो सकती हैं। मूल पाठ ${view.publisher} PDF में है।`)}
         </p>
       )}
 
-      <article lang={view.book.medium} dir={view.book.medium === "ur" ? "rtl" : undefined} className="rounded-card border border-card-border bg-card px-5 py-4 shadow-card sm:px-8">
+      <article lang={view.book.medium} dir={view.book.medium === "ur" ? "rtl" : undefined} className="card px-5 py-6 text-[1.0625rem] sm:px-10 sm:py-9 [&>section>*]:max-w-[72ch]">
         {view.passages.length === 0 && <p className="py-6 text-muted">{pick(ui, `No text is available for this chapter. Open the ${view.publisher} PDF instead.`, `इस अध्याय का पाठ उपलब्ध नहीं है। ${view.publisher} PDF खोलें।`)}</p>}
         {view.passages.map((p, i) => {
           const label = labels[i];
@@ -86,9 +86,9 @@ export default async function ChapterReader({ params }: { params: Promise<{ book
           return (
             <section key={i} aria-label={label ?? undefined}>
               {anchors[i].map((n) => (
-                <span key={n} id={`page-${n}`} className="block scroll-mt-24" aria-hidden />
+                <span key={n} id={`page-${n}`} className="block scroll-mt-16" aria-hidden />
               ))}
-              {show && <p className="mt-6 border-t border-line pt-3 text-xs font-bold uppercase tracking-wide text-muted first:mt-2 first:border-0 first:pt-0">{label}</p>}
+              {show && <p className={`num text-sm font-semibold text-tint ${i === 0 ? "" : "mt-8"}`}>{label}</p>}
               <BookText text={p.text} />
             </section>
           );
@@ -97,13 +97,13 @@ export default async function ChapterReader({ params }: { params: Promise<{ book
 
       <nav aria-label="Chapters" className="flex flex-wrap justify-between gap-3">
         {view.prev != null ? (
-          <Link href={`/syllabus/${view.book.book_code}/${view.prev}`} className="rounded-pill border border-line bg-card px-5 py-2.5 font-semibold hover:border-brand">← Chapter {view.prev}</Link>
+          <Link href={`/syllabus/${view.book.book_code}/${view.prev}`} className="btn btn-gray">← Chapter {view.prev}</Link>
         ) : <span />}
         {view.next != null && (
-          <Link href={`/syllabus/${view.book.book_code}/${view.next}`} className="rounded-pill border border-line bg-card px-5 py-2.5 font-semibold hover:border-brand">Chapter {view.next} →</Link>
+          <Link href={`/syllabus/${view.book.book_code}/${view.next}`} className="btn btn-gray">Chapter {view.next} →</Link>
         )}
       </nav>
-      <p className="text-xs text-muted">Text © NCERT, extracted from the official textbook PDFs for teaching use.</p>
+      <p className="text-sm text-muted">Text © NCERT, extracted from the official textbook PDFs for teaching use.</p>
     </PageShell>
   );
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { pick } from "@/lib/ui-text";
-import { apiFetch, postToParent } from "@/lib/client/api";
+import { apiFetch } from "@/lib/client/api";
 import { useState, type FormEvent } from "react";
 import type { PlanResponse } from "@/agent/planner";
 import { PlanView } from "./plan-view";
@@ -11,6 +11,10 @@ import { chosenTopics, useChapterTopics } from "./assess-forms";
 import { PlanHomework } from "./plan-homework";
 import { HomeworkView } from "./assess-view";
 import type { HomeworkResponse } from "@/agent/assess";
+import { FormSection, Working } from "./ui/form";
+import { Icon } from "./ui/icon";
+import { Segmented } from "./ui/segmented";
+import { Stepper } from "./ui/stepper";
 
 /** Quick picks; any other length (10–180 minutes) is typed in the box next to them. */
 const DURATIONS = [30, 45, 60];
@@ -85,9 +89,7 @@ export function Planner({
       const data = await r.json().catch(() => null);
       if (!r.ok) return setStatus({ state: "message", tone: "error", text: data?.message ?? L("Something went wrong. Please try again.", "कुछ गड़बड़ हुई। फिर से कोशिश करें।") });
       if (data?.kind === "plan") {
-        const plan = data as PlanResponse & { history_id?: string };
-        postToParent({ type: "ptc:plan", history_id: plan.history_id, title: plan.plan.title, minutes: plan.meta.minutes, topics: plan.meta.topics });
-        return setStatus({ state: "done", res: plan });
+        return setStatus({ state: "done", res: data as PlanResponse });
       }
       setStatus({ state: "message", tone: "info", text: data?.message ?? L("No plan could be made for these topics.", "इन विषयों के लिए योजना नहीं बन सकी।") });
     } catch {
@@ -95,108 +97,51 @@ export function Planner({
     }
   };
 
-  /**
-   * Homework on what the plan covers: the chapters and topics picked from the list, or else the chapters the
-   * plan's facts came from (in the edition of the teacher's language), at most 4.
-   */
-  const pill = (active: boolean) => `rounded-pill border px-4 py-2 text-sm font-semibold ${active ? "border-brand bg-brand-tint text-brand" : "border-line bg-card hover:border-brand"}`;
-
   return (
     <div className="flex flex-col gap-6">
-      <form onSubmit={submit} className="rounded-card border border-card-border bg-card p-5 shadow-card sm:p-6 print:hidden" aria-label={L("Plan a class", "कक्षा की योजना")}>
-        <div className="grid gap-5 md:grid-cols-2">
+      <form onSubmit={submit} className="flex flex-col gap-4 print:hidden" aria-label={L("Plan a class", "कक्षा की योजना")}>
+        <div className="card flex flex-wrap gap-x-12 gap-y-6 p-5 sm:p-7">
           {/* Only a teacher with both classes in Settings chooses one here; with one class nothing is shown. */}
           {classes.length > 1 && (
-            <fieldset>
-              <legend className="text-sm font-semibold text-ink">{L("Class", "कक्षा")}</legend>
-              <div className="mt-2 flex gap-2" role="radiogroup">
-                {classes.map((c) => (
-                  <button key={c} type="button" role="radio" aria-checked={cls === c} onClick={() => (setCls(c), setChapters([]), setPicked({}))} className={pill(cls === c)}>
-                    {c}
-                  </button>
-                ))}
-              </div>
-            </fieldset>
+            <FormSection title={L("Class", "कक्षा")}>
+              <Segmented
+                label={L("Class", "कक्षा")}
+                options={classes.map((c) => ({ value: c, label: String(c) }))}
+                value={cls}
+                onChange={(c) => {
+                  setCls(c);
+                  setChapters([]);
+                  setPicked({});
+                }}
+              />
+            </FormSection>
           )}
-
-          <fieldset>
-            <legend className="text-sm font-semibold text-ink">{L("How long is the class?", "कक्षा कितनी देर की है?")}</legend>
-            <div className="mt-2 flex flex-wrap items-center gap-2">
-              {DURATIONS.map((d) => (
-                <button key={d} type="button" aria-pressed={minutes === d} onClick={() => setMinutes(d)} className={pill(minutes === d)}>
-                  {d} {L("min", "मिनट")}
-                </button>
-              ))}
-              <label className="flex items-center gap-2 text-sm">
-                <span className="sr-only">{L("Minutes", "मिनट")}</span>
-                <input
-                  type="number"
-                  min={10}
-                  max={180}
-                  value={minutes}
-                  onChange={(e) => setMinutes(Math.round(Number(e.target.value) || 0))}
-                  className="w-20 rounded-pill border border-line bg-surface px-3 py-2 text-center"
-                  aria-label={L("Class length in minutes", "कक्षा की अवधि (मिनट)")}
-                />
+          <FormSection title={L("How long is the class?", "कक्षा कितनी देर की है?")}>
+            <div className="flex flex-wrap items-center gap-3">
+              <Segmented kind="button" label={L("How long is the class?", "कक्षा कितनी देर की है?")} options={DURATIONS.map((d) => ({ value: d, label: `${d} ${L("min", "मिनट")}` }))} value={DURATIONS.includes(minutes) ? minutes : null} onChange={setMinutes} />
+              <span className="flex items-center gap-2 text-muted">
+                <Stepper loose step={5} min={10} max={180} value={minutes} onChange={setMinutes} label={L("Class length in minutes", "कक्षा की अवधि (मिनट)")} />
                 {L("min", "मिनट")}
-              </label>
+              </span>
             </div>
-            {(minutes < 10 || minutes > 180) && <p className="mt-1 text-sm text-danger">{L("Choose between 10 and 180 minutes.", "10 से 180 मिनट के बीच चुनें।")}</p>}
-          </fieldset>
+            {(minutes < 10 || minutes > 180) && <p className="mt-2 text-sm text-danger">{L("Choose between 10 and 180 minutes.", "10 से 180 मिनट के बीच चुनें।")}</p>}
+          </FormSection>
         </div>
 
-        <fieldset className="mt-5">
-          <legend className="text-sm font-semibold text-ink">{L("What do you have in class?", "कक्षा में आपके पास क्या है?")}</legend>
-          <div className="mt-2 grid gap-2 sm:grid-cols-3" role="radiogroup">
-            {(
-              [
-                ["board", L("Only the blackboard", "केवल श्यामपट्ट"), L("Chalk and board. The plan uses no objects: board drawings, acting it out, predictions.", "चॉक और श्यामपट्ट। योजना में कोई वस्तु नहीं: चित्र, अभिनय, अनुमान।")],
-                ["everyday", L("Everyday things", "रोज़ की चीज़ें"), L("Paper, water, coins, a torch… no lab equipment.", "कागज़, पानी, सिक्के, टॉर्च… प्रयोगशाला उपकरण नहीं।")],
-                ["lab", L("Lab equipment", "प्रयोगशाला उपकरण"), L("Apparatus for the NCERT activities.", "NCERT गतिविधियों के उपकरण।")],
-              ] as const
-            ).map(([value, label, hint]) => (
-              <button
-                key={value}
-                type="button"
-                role="radio"
-                aria-checked={resources === value}
-                onClick={() => setResources(value)}
-                className={`rounded-2xl border p-3 text-left ${resources === value ? "border-brand bg-brand-tint" : "border-line bg-card hover:border-brand"}`}
-              >
-                <span className={`block text-sm font-bold ${resources === value ? "text-brand" : "text-ink"}`}>{label}</span>
-                <span className="mt-0.5 block text-xs text-muted">{hint}</span>
-              </button>
-            ))}
-          </div>
-          <label className="mt-2 flex flex-col gap-1 text-sm">
-            <span className="text-muted">{L("Anything else you have? (optional)", "और कुछ है? (वैकल्पिक)")}</span>
-            <input
-              value={resourcesNote}
-              onChange={(e) => setResourcesNote(e.target.value)}
-              maxLength={120}
-              placeholder={L("e.g. a torch and two cells", "जैसे: एक टॉर्च और दो सेल")}
-              className="rounded-pill border border-line bg-surface px-4 py-2.5"
-            />
-          </label>
-        </fieldset>
-
-        <fieldset className="mt-5 min-w-0">
-          <legend className="text-sm font-semibold text-ink">{L("Topics you will teach today", "आज पढ़ाए जाने वाले विषय")}</legend>
-          <p className="mt-1 text-xs text-muted">
+        <FormSection card title={L("Topics you will teach today", "आज पढ़ाए जाने वाले विषय")}>
+          <p className="-mt-1 mb-4 max-w-[75ch] text-[0.9375rem] text-muted">
             {L(
               "Tick chapters, then Choose topics to tick the topics you will teach. A chapter with no topics ticked is planned as a whole. Up to 5.",
               "अध्याय चुनें, फिर 'विषय चुनें' से वे विषय चुनें जो आप पढ़ाएँगे। जिस अध्याय में कोई विषय नहीं चुना, उसकी पूरी योजना बनेगी। अधिकतम 5।",
             )}
           </p>
-          <div className="mt-2 w-full">
-            <ChapterPicker groups={classGroups} value={chapters} onChange={setChapters} topics={picked} onTopicsChange={setPicked} max={MAX_TOPICS} lang={language} />
-          </div>
+          <ChapterPicker groups={classGroups} value={chapters} onChange={setChapters} topics={picked} onTopicsChange={setPicked} max={MAX_TOPICS} lang={language} />
           {planned.length > 0 && (
-            <div className="mt-3 text-sm" aria-live="polite">
-              <span className="font-semibold">{L("Today, in this order", "आज, इस क्रम में")}:</span>
-              <ol className="mt-1 flex flex-wrap gap-2" aria-label={L("Today's topics", "आज के विषय")}>
+            <div className="mt-5" aria-live="polite">
+              <p className="label">{L("Today, in this order", "आज, इस क्रम में")}</p>
+              <ol className="mt-2 flex flex-wrap gap-2" aria-label={L("Today's topics", "आज के विषय")}>
                 {planned.map((t, i) => (
-                  <li key={t} className="chip py-0.5">
+                  <li key={t} className="arrive tag tag-gold px-3 py-1 text-[0.9375rem]">
                     {i + 1}. {t}
                   </li>
                 ))}
@@ -204,30 +149,59 @@ export function Planner({
             </div>
           )}
           {tooMany && <p className="mt-2 text-sm text-danger">{L("Plan at most 5 topics in one class. Untick some.", "एक कक्षा में अधिकतम 5 विषय। कुछ हटाएँ।")}</p>}
-        </fieldset>
+        </FormSection>
 
-        <div className="mt-6 flex flex-wrap items-center gap-3">
-          <button type="submit" disabled={!canSubmit} className="btn-primary rounded-pill px-7 py-3 font-bold disabled:opacity-50">
+        <FormSection card title={L("What do you have in class?", "कक्षा में आपके पास क्या है?")}>
+          <div className="inset divide-y divide-line overflow-hidden" role="radiogroup" aria-label={L("What do you have in class?", "कक्षा में आपके पास क्या है?")}>
+            {(
+              [
+                ["board", L("Only the blackboard", "केवल श्यामपट्ट"), L("Chalk and board. The plan uses no objects: board drawings, acting it out, predictions.", "चॉक और श्यामपट्ट। योजना में कोई वस्तु नहीं: चित्र, अभिनय, अनुमान।")],
+                ["everyday", L("Everyday things", "रोज़ की चीज़ें"), L("Paper, water, coins, a torch… no lab equipment.", "कागज़, पानी, सिक्के, टॉर्च… प्रयोगशाला उपकरण नहीं।")],
+                ["lab", L("Lab equipment", "प्रयोगशाला उपकरण"), L("Apparatus for the NCERT activities.", "NCERT गतिविधियों के उपकरण।")],
+              ] as const
+            ).map(([value, label, hint]) => {
+              const on = resources === value;
+              return (
+                <button key={value} type="button" role="radio" aria-checked={on} onClick={() => setResources(value)} className="flex min-h-14 w-full items-center gap-3 px-4 py-2.5 text-left transition-colors active:bg-fill">
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-semibold text-ink">{label}</span>
+                    <span className="block text-sm text-muted">{hint}</span>
+                  </span>
+                  <span className={`text-tint transition-[opacity,transform] duration-300 ${on ? "" : "scale-50 opacity-0"}`} aria-hidden>
+                    <Icon name="check" size={20} />
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+          <label className="mt-4 flex flex-col gap-1.5">
+            <span className="label">{L("Anything else you have? (optional)", "और कुछ है? (वैकल्पिक)")}</span>
+            <input value={resourcesNote} onChange={(e) => setResourcesNote(e.target.value)} maxLength={120} placeholder={L("e.g. a torch and two cells", "जैसे: एक टॉर्च और दो सेल")} className="field" />
+          </label>
+        </FormSection>
+
+        <div className="flex flex-wrap items-center gap-4 py-1">
+          <button type="submit" disabled={!canSubmit} className="btn btn-primary w-full sm:w-auto sm:px-8">
             {status.state === "loading" ? L("Planning your class…", "आपकी कक्षा की योजना बन रही है…") : L("Plan my class", "मेरी कक्षा की योजना बनाइए")}
           </button>
-          <p className="text-sm text-muted">
+          <p className="min-w-60 flex-1 text-[0.9375rem] text-muted">
             {L("Every part keeps students doing something, with hooks, checks and where attention may slip.", "हर भाग में विद्यार्थी कुछ करते हैं: जिज्ञासा, जाँच, और कहाँ ध्यान भटक सकता है।")}
           </p>
         </div>
-        {/* After a plan is made: homework for its topics, in this same card. */}
-        {status.state === "done" && <PlanHomework inline key={status.res.meta.ms} plan={status.res} language={language} onResult={setHomeworkRes} />}
+        {/* After a plan is made: homework for its topics, inside the planner. */}
+        {status.state === "done" && <PlanHomework key={status.res.meta.ms} plan={status.res} language={language} onResult={setHomeworkRes} />}
       </form>
 
       {status.state === "loading" && (
-        <div role="status" className="rounded-card border border-card-border bg-card p-6 text-muted shadow-card">
+        <Working>
           {L(
             "Finding the NCERT pages for each topic, picking research on attention, planning every minute and checking the facts… this takes about 20–40 seconds.",
             "हर विषय के NCERT पृष्ठ ढूँढे जा रहे हैं, ध्यान पर शोध चुना जा रहा है, हर मिनट की योजना बन रही है और तथ्य जाँचे जा रहे हैं… इसमें लगभग 20–40 सेकंड लगते हैं।",
           )}
-        </div>
+        </Working>
       )}
       {status.state === "message" && (
-        <p role="alert" className={`rounded-card border p-5 ${status.tone === "error" ? "border-danger/40 bg-danger/5 text-danger" : "border-line bg-card"}`}>
+        <p role="alert" className={`arrive p-5 ${status.tone === "error" ? "rounded-card bg-danger-soft text-ink" : "card"}`}>
           {status.text}
         </p>
       )}

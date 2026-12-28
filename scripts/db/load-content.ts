@@ -8,7 +8,7 @@
  *   data/index/fts.sqlite (questions)  → questions (leaving out data/answers/exclude.json; question-fixes.json applied)
  *
  * The content tables are replaced; teachers' data is never touched. With --app-data it also copies teachers,
- * kits, notes and LearningPanda token ids from a local data/app.db (a one-time move from the SQLite version).
+ * kits, notes and partner token ids from a local data/app.db (a one-time move from the SQLite version).
  * Afterwards run `npm run questions:import` to load the written answers.
  *
  * Usage: npm run db:load [-- --app-data]

@@ -1,10 +1,10 @@
 import type { ReactNode } from "react";
-import type { UiLang } from "@/lib/ui-text";
-import { LangProvider, PageHeading, ShellFooter, ShellHeader } from "./ui-lang";
+import { pick, type UiLang } from "@/lib/ui-text";
+import { AppShell } from "./app-shell";
 
 /**
- * Header, content and footer for the pages around the workspace. `lang` is the teacher's saved language:
- * the menu, heading and footer are shown in it.
+ * A page inside the app frame: its large title, a line about it, then the content. `lang` is the teacher's
+ * saved language (Tamil comes from src/lib/ta-strings.ts).
  */
 export function PageShell({
   teacher,
@@ -17,25 +17,20 @@ export function PageShell({
 }: {
   teacher?: string | null;
   title: string;
-  /** Hindi title and intro, shown when the teacher's language is Hindi (Tamil comes from src/lib/ta-strings.ts). */
   titleHi?: string;
   intro?: ReactNode;
   introHi?: string;
   lang?: UiLang;
   children: ReactNode;
 }) {
+  const heading = pick(lang, title, titleHi ?? title);
   return (
-    <LangProvider initial={lang}>
-      <div className="flex min-h-full flex-col">
-        <header className="z-20 bg-surface/70 backdrop-blur-md print:hidden sm:sticky sm:top-0">
-          <ShellHeader teacher={teacher} />
-        </header>
-        <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-6 px-4 py-8 sm:px-6">
-          <PageHeading title={title} titleHi={titleHi} intro={intro} introHi={introHi} />
-          {children}
-        </main>
-        <ShellFooter />
+    <AppShell teacher={teacher} lang={lang} title={heading}>
+      <div className="page-heading">
+        <h1 className="title-xl">{heading}</h1>
+        {intro && <div className="mt-2 max-w-[68ch] text-[1.0625rem] leading-relaxed text-muted">{typeof intro === "string" ? pick(lang, intro, introHi ?? intro) : intro}</div>}
       </div>
-    </LangProvider>
+      {children}
+    </AppShell>
   );
 }

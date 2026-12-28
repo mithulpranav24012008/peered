@@ -2,12 +2,13 @@
 
 import { pick, lbl } from "@/lib/ui-text";
 import { uiFor } from "@/lib/lang";
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import type { HomeworkResponse, TestResponse } from "@/agent/assess";
 import { blueprint, totalMarks } from "@/agent/assess-schema";
 import type { BloomLevel } from "@/lib/pedagogy/levels";
 import { Cites, SourceList, WarningList } from "./kit-view";
 import type { UiLang } from "./i18n";
+import { Disclosure } from "./ui/motion";
 
 const L = (ui: UiLang, en: string, hi: string, ta?: string) => pick(ui, en, hi, ta);
 
@@ -56,7 +57,7 @@ function Toolbar({ ui, showAnswers, setShowAnswers, copyText }: { ui: UiLang; sh
   const [copied, setCopied] = useState(false);
   return (
     <div className="flex flex-wrap gap-2 print:hidden">
-      <button type="button" aria-pressed={showAnswers} onClick={() => setShowAnswers(!showAnswers)} className={`rounded-pill border px-4 py-2 text-sm font-semibold ${showAnswers ? "border-brand bg-brand-tint text-brand" : "border-line bg-card hover:border-brand"}`}>
+      <button type="button" aria-pressed={showAnswers} onClick={() => setShowAnswers(!showAnswers)} className={`btn btn-sm ${showAnswers ? "btn-on" : "btn-primary"}`}>
         {showAnswers ? L(ui, "Hide answers", "उत्तर छिपाएँ") : L(ui, "Show answer key", "उत्तर कुंजी दिखाएँ")}
       </button>
       <button
@@ -70,11 +71,11 @@ function Toolbar({ ui, showAnswers, setShowAnswers, copyText }: { ui: UiLang; sh
             /* clipboard blocked */
           }
         }}
-        className="rounded-pill border border-line bg-card px-4 py-2 text-sm font-semibold hover:border-brand"
+        className="btn btn-gray btn-sm"
       >
         {copied ? L(ui, "Copied", "कॉपी हो गया") : L(ui, "Copy", "कॉपी करें")}
       </button>
-      <button type="button" onClick={() => window.print()} className="rounded-pill border border-line bg-card px-4 py-2 text-sm font-semibold hover:border-brand">
+      <button type="button" onClick={() => window.print()} className="btn btn-gray btn-sm">
         {showAnswers ? L(ui, "Print with answers", "उत्तर सहित प्रिंट") : L(ui, "Print for students", "विद्यार्थियों के लिए प्रिंट")}
       </button>
     </div>
@@ -86,8 +87,8 @@ function KeyFlag({ flags, id, ui }: { flags?: { id: number; problem: string }[];
   const f = flags?.find((x) => x.id === id);
   if (!f) return null;
   return (
-    <p className="mt-2 rounded-xl border border-warning/50 bg-warning/10 px-3 py-2 text-sm print:hidden">
-      ⚠ <strong>{L(ui, "Check this answer before use: ", "उपयोग से पहले यह उत्तर जाँचें: ")}</strong>
+    <p className="note note-warn mt-3 text-[0.9375rem] print:hidden">
+      <strong className="font-semibold">{L(ui, "Check this answer before use: ", "उपयोग से पहले यह उत्तर जाँचें: ")}</strong>
       <MathText text={f.problem} />
     </p>
   );
@@ -96,13 +97,22 @@ function KeyFlag({ flags, id, ui }: { flags?: { id: number; problem: string }[];
 function Options({ options }: { options: string[] }) {
   if (!options.length) return null;
   return (
-    <ol className="mt-2 grid gap-1 sm:grid-cols-2">
+    <ol className="mt-2 grid gap-x-6 gap-y-1 sm:grid-cols-2">
       {options.map((o, i) => (
         <li key={i}>
           ({OPT[i]}) <MathText text={o.replace(/^\(?[a-dA-D][).]\s*/, "")} />
         </li>
       ))}
     </ol>
+  );
+}
+
+/** The answer key under a question: it opens in place and closes the same way. */
+function Answer({ open, children }: { open: boolean; children: ReactNode }) {
+  return (
+    <Disclosure open={open} className="pt-3">
+      <div className="note note-ok text-[0.9375rem]">{children}</div>
+    </Disclosure>
   );
 }
 
@@ -118,11 +128,11 @@ export function HomeworkView({ res }: { res: HomeworkResponse }) {
       ...h.questions.map((q, i) => `${i + 1}. ${q.question}${q.options.length ? `\n   ${q.options.map((o, k) => `(${OPT[k]}) ${o}`).join("  ")}` : ""}${showAnswers ? `\n   Answer: ${q.answer.text}` : ""}`),
     ].join("\n\n");
   return (
-    <article lang={ui} className="flex flex-col gap-4" aria-label={h.title}>
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h2 className="font-display text-2xl font-extrabold sm:text-3xl">{h.title}</h2>
-          <p className="mt-1 text-sm text-muted">
+    <article lang={ui} className="arrive flex flex-col gap-6" aria-label={h.title}>
+      <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+        <div className="min-w-0 flex-1 basis-72">
+          <h2 className="title-lg">{h.title}</h2>
+          <p className="mt-1.5 text-muted">
             {res.meta.chapters.map((c) => (c.topics ? `${c.title} (${c.topics})` : c.title)).join(" · ")} · {h.questions.length} {L(ui, "questions", "प्रश्न")}
             {h.questions.some((q) => q.difficulty) &&
               ` (${(["easy", "medium", "challenging"] as const).map((d) => `${h.questions.filter((q) => q.difficulty === d).length} ${lbl(DIFFICULTY[d], ui).toLowerCase()}`).join(", ")})`}
@@ -131,48 +141,82 @@ export function HomeworkView({ res }: { res: HomeworkResponse }) {
         </div>
         <Toolbar ui={ui} showAnswers={showAnswers} setShowAnswers={setShowAnswers} copyText={text} />
       </header>
-      <WarningList warnings={res.warnings} />
-      <section className="rounded-card border border-card-border bg-card p-5 shadow-card sm:p-7">
-        <p className="rounded-xl bg-brand-tint px-4 py-3 text-ink">{h.instructions}</p>
-        <ol className="mt-5 flex flex-col gap-5">
+      {/* For the teacher only: never on the sheet students get. */}
+      <div className="empty:hidden print:hidden">
+        <WarningList warnings={res.warnings} />
+      </div>
+      <section className="card p-5 sm:p-8">
+        <p className="text-[1.0625rem] text-ink">{h.instructions}</p>
+        <ol className="mt-4 divide-y divide-line">
           {h.questions.map((q, i) => (
-            <li key={i} className="flex gap-3">
-              <span className="font-display text-lg font-bold text-brand">{i + 1}.</span>
-              <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap gap-1 print:hidden">
-                  <span className="chip py-0.5">{(HW_TYPE[q.type] ? lbl(HW_TYPE[q.type], ui) : q.type)}</span>
-                  <span className="chip chip-green py-0.5">{lbl(BLOOM[q.level], ui)}</span>
-                  {q.is_review && <span className="chip chip-gold py-0.5">{L(ui, "Review", "दोहराव")}</span>}
-                  {q.difficulty && <span className={`chip py-0.5 ${q.difficulty === "challenging" ? "chip-gold" : ""}`}>{lbl(DIFFICULTY[q.difficulty], ui)}</span>}
-                  {/* Sheets saved before the difficulty split marked one optional challenge question. */}
-                  {(q as { is_challenge?: boolean }).is_challenge && <span className="chip chip-gold py-0.5">{L(ui, "Challenge (optional)", "चुनौती (वैकल्पिक)")}</span>}
-                </div>
-                <p className="mt-1.5"><MathText text={q.question} /></p>
+            <li key={i} className="grid grid-cols-[2rem_minmax(0,1fr)] py-5">
+              <span className="num text-lg font-semibold leading-snug text-tint">{i + 1}</span>
+              <div className="min-w-0">
+                <p className="text-ink">
+                  <MathText text={q.question} />
+                </p>
                 <Options options={q.options} />
+                <p className="mt-1.5 text-sm text-muted print:hidden">
+                  {[
+                    HW_TYPE[q.type] ? lbl(HW_TYPE[q.type], ui) : q.type,
+                    lbl(BLOOM[q.level], ui),
+                    q.difficulty && lbl(DIFFICULTY[q.difficulty], ui),
+                    q.is_review && L(ui, "Review", "दोहराव"),
+                    // Sheets saved before the difficulty split marked one optional challenge question.
+                    (q as { is_challenge?: boolean }).is_challenge && L(ui, "Challenge (optional)", "चुनौती (वैकल्पिक)"),
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </p>
                 <KeyFlag flags={res.answer_flags} id={i + 1} ui={ui} />
-                {showAnswers && (
-                  <p className="mt-2 rounded-xl border border-success/40 bg-success/5 px-3 py-2 text-sm">
-                    <strong>{L(ui, "Answer: ", "उत्तर: ")}</strong>
-                    <MathText text={q.answer.text} />
-                    <Cites ids={q.answer.source_ids} index={index} />
-                  </p>
-                )}
+                <Answer open={showAnswers}>
+                  <strong className="font-semibold">{L(ui, "Answer: ", "उत्तर: ")}</strong>
+                  <MathText text={q.answer.text} />
+                  <Cites ids={q.answer.source_ids} index={index} />
+                </Answer>
               </div>
             </li>
           ))}
         </ol>
-        <p className="mt-6 border-t border-line pt-3 text-sm text-muted">
-          <strong>{L(ui, "For parents: ", "अभिभावकों के लिए: ")}</strong>
+        <p className="border-t border-line pt-5 text-[0.9375rem] text-muted">
+          <strong className="font-semibold text-ink">{L(ui, "For parents: ", "अभिभावकों के लिए: ")}</strong>
           {h.parent_note}
         </p>
       </section>
       <div className="print:hidden">
         <SourceList sources={res.sources} ui={ui} />
       </div>
-      <p className="text-xs text-muted print:hidden">
+      <p className="num text-sm text-muted print:hidden">
         {L(ui, "For teachers. Check the questions before handing them out.", "शिक्षकों के लिए। देने से पहले प्रश्न जाँच लें।")} · {res.meta.model} · {(res.meta.ms / 1000).toFixed(1)} s
       </p>
     </article>
+  );
+}
+
+/** One table of the blueprint: marks per row, with a bar for each row's share of the paper. */
+function MarksTable({ head, rows, total, ui, topic = false }: { head: string; rows: (readonly [string, number])[]; total: number; ui: UiLang; topic?: boolean }) {
+  return (
+    <table className="w-full table-fixed text-[0.9375rem]" {...(topic ? { "data-blueprint": "topic" } : {})}>
+      <thead>
+        <tr className="text-sm text-muted">
+          <th className="pb-1.5 text-left font-medium">{head}</th>
+          <th className="w-14 pb-1.5 text-right font-medium">{L(ui, "Marks", "अंक")}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map(([name, m]) => (
+          <tr key={name} className="border-t border-line align-top">
+            <td className="py-2 pr-4">
+              {name}
+              <span className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-fill" aria-hidden>
+                <span className="block h-full rounded-full bg-tint" style={{ width: `${total ? (m / total) * 100 : 0}%` }} />
+              </span>
+            </td>
+            <td className="num py-2 text-right font-semibold text-ink">{m}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
   );
 }
 
@@ -201,21 +245,23 @@ export function TestView({ res }: { res: TestResponse }) {
     ].join("\n");
   };
   return (
-    <article lang={ui} className="flex flex-col gap-4" aria-label={t.title}>
-      <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
-        <p className="text-sm text-muted">
-          {res.meta.chapters.map((c) => (c.topics ? `${c.title} (${c.topics})` : c.title)).join(" · ")}
-        </p>
+    <article lang={ui} className="arrive flex flex-col gap-6" aria-label={t.title}>
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 print:hidden">
+        <p className="min-w-0 flex-1 basis-72 text-muted">{res.meta.chapters.map((c) => (c.topics ? `${c.title} (${c.topics})` : c.title)).join(" · ")}</p>
         <Toolbar ui={ui} showAnswers={showAnswers} setShowAnswers={setShowAnswers} copyText={text} />
       </div>
-      <WarningList warnings={res.warnings} />
-      <section className="rounded-card border border-card-border bg-card p-5 shadow-card sm:p-8">
-        <header className="border-b-2 border-ink/20 pb-4 text-center">
-          <h2 className="font-display text-2xl font-extrabold">{t.title}</h2>
-          <p className="mt-1 text-sm">
+      {/* For the teacher only: never on the sheet students get. */}
+      <div className="empty:hidden print:hidden">
+        <WarningList warnings={res.warnings} />
+      </div>
+      {/* The paper itself: set like a printed question paper. */}
+      <section className="card p-5 sm:p-10">
+        <header className="border-b border-ink/25 pb-5 text-center">
+          <h2 className="title-lg">{t.title}</h2>
+          <p className="mt-1">
             {L(ui, "Class", "कक्षा")} {cls} · {subject}
           </p>
-          <div className="mt-2 flex justify-between text-sm font-semibold">
+          <div className="num mt-3 flex justify-between gap-4 font-semibold text-ink">
             {res.request.minutes ? (
               <span>
                 {L(ui, "Time", "समय")}: {res.request.minutes} {L(ui, "minutes", "मिनट")}
@@ -226,44 +272,50 @@ export function TestView({ res }: { res: TestResponse }) {
             <span>{L(ui, "Maximum marks", "पूर्णांक")}: {total}</span>
           </div>
         </header>
-        <div className="mt-4">
-          <h3 className="text-sm font-bold uppercase tracking-wide text-muted">{L(ui, "General instructions", "सामान्य निर्देश")}</h3>
-          <ol className="mt-1 list-decimal space-y-0.5 pl-5 text-sm">{t.general_instructions.map((g, i) => <li key={i}>{g}</li>)}</ol>
+        <div className="mt-5 text-[0.9375rem]">
+          <h3 className="label">{L(ui, "General instructions", "सामान्य निर्देश")}</h3>
+          <ol className="mt-1.5 list-decimal space-y-0.5 pl-5">{t.general_instructions.map((g, i) => <li key={i}>{g}</li>)}</ol>
         </div>
         {t.sections.map((s) => (
-          <section key={s.name} className="mt-6">
-            <h3 className="border-b border-line pb-1 text-center font-display text-lg font-bold">
+          <section key={s.name} className="mt-9">
+            <h3 className="title-sm text-center">
               {s.name} · {s.title}
             </h3>
-            <ol className="mt-3 flex flex-col gap-4">
+            <ol className="mt-2 divide-y divide-line">
               {s.questions.map((q) => {
                 n++;
                 return (
-                  <li key={n} className="flex gap-3">
-                    <span className="font-bold">{n}.</span>
-                    <div className="min-w-0 flex-1">
-                      <p className="whitespace-pre-line"><MathText text={q.question} /></p>
+                  <li key={n} className="grid grid-cols-[2rem_minmax(0,1fr)_auto] gap-x-1 py-4">
+                    <span className="num font-semibold text-ink">{n}.</span>
+                    <div className="min-w-0">
+                      <p className="whitespace-pre-line text-ink">
+                        <MathText text={q.question} />
+                      </p>
                       <Options options={q.options} />
                       <KeyFlag flags={res.answer_flags} id={n} ui={ui} />
-                      {showAnswers && (
-                        <div className="mt-2 rounded-xl border border-success/40 bg-success/5 px-3 py-2 text-sm">
-                          <p>
-                            <strong>{L(ui, "Answer: ", "उत्तर: ")}</strong>
-                            <MathText text={q.answer.text} />
-                            <Cites ids={q.answer.source_ids} index={index} />
-                          </p>
-                          {q.marking_points.length > 0 && (
-                            <ul className="mt-1 list-disc pl-5 text-muted">{q.marking_points.map((m, i) => <li key={i}><MathText text={m} /></li>)}</ul>
-                          )}
-                          <p className="mt-1 text-xs text-muted">
-                            {q.difficulty ? `${lbl(DIFFICULTY[q.difficulty], ui)} · ` : ""}
-                            {lbl(BLOOM[q.level], ui)} · {q.chapter}
-                            {q.topic?.trim() ? ` · ${q.topic.trim()}` : ""}
-                          </p>
-                        </div>
-                      )}
+                      <Answer open={showAnswers}>
+                        <p>
+                          <strong className="font-semibold">{L(ui, "Answer: ", "उत्तर: ")}</strong>
+                          <MathText text={q.answer.text} />
+                          <Cites ids={q.answer.source_ids} index={index} />
+                        </p>
+                        {q.marking_points.length > 0 && (
+                          <ul className="mt-1.5 list-disc pl-5">
+                            {q.marking_points.map((m, i) => (
+                              <li key={i}>
+                                <MathText text={m} />
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                        <p className="mt-1.5 text-sm text-muted">
+                          {q.difficulty ? `${lbl(DIFFICULTY[q.difficulty], ui)} · ` : ""}
+                          {lbl(BLOOM[q.level], ui)} · {q.chapter}
+                          {q.topic?.trim() ? ` · ${q.topic.trim()}` : ""}
+                        </p>
+                      </Answer>
                     </div>
-                    <span className="shrink-0 font-semibold" data-marks={q.marks}>[{q.marks}]</span>
+                    <span className="num pl-3 font-semibold text-ink" data-marks={q.marks}>[{q.marks}]</span>
                   </li>
                 );
               })}
@@ -272,83 +324,21 @@ export function TestView({ res }: { res: TestResponse }) {
         ))}
       </section>
 
-      <section className="rounded-card border border-card-border bg-card p-5 shadow-card print:hidden" aria-label={L(ui, "Blueprint", "ब्लूप्रिंट")}>
-        <h3 className="text-sm font-bold uppercase tracking-wide text-muted">{L(ui, "Blueprint", "ब्लूप्रिंट")}</h3>
-        <div className="mt-3 grid gap-4 md:grid-cols-3">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="text-left text-muted">
-                <th className="font-semibold">{L(ui, "Chapter", "अध्याय")}</th>
-                <th className="text-right font-semibold">{L(ui, "Marks", "अंक")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {bp.byChapter.map(([c, m]) => (
-                <tr key={c} className="border-t border-line">
-                  <td className="py-1">{c}</td>
-                  <td className="py-1 text-right">{m}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="text-left text-muted">
-                <th className="font-semibold">{L(ui, "Thinking level (Bloom)", "चिंतन स्तर (ब्लूम)")}</th>
-                <th className="text-right font-semibold">{L(ui, "Marks", "अंक")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {bp.byLevel.map(([l, m]) => (
-                <tr key={l} className="border-t border-line">
-                  <td className="py-1">{(BLOOM[l as BloomLevel] ? lbl(BLOOM[l as BloomLevel], ui) : l)}</td>
-                  <td className="py-1 text-right">{m}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+      <section className="card p-5 sm:p-7 print:hidden" aria-label={L(ui, "Blueprint", "ब्लूप्रिंट")}>
+        <h3 className="title-md">{L(ui, "Blueprint", "ब्लूप्रिंट")}</h3>
+        <div className="mt-4 grid gap-x-10 gap-y-7 md:grid-cols-2">
+          <MarksTable ui={ui} total={total} head={L(ui, "Chapter", "अध्याय")} rows={bp.byChapter} />
+          <MarksTable ui={ui} total={total} head={L(ui, "Thinking level (Bloom)", "चिंतन स्तर (ब्लूम)")} rows={bp.byLevel.map(([l, m]) => [BLOOM[l as BloomLevel] ? lbl(BLOOM[l as BloomLevel], ui) : l, m] as const)} />
           {bp.byDifficulty.length > 0 && (
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="text-left text-muted">
-                  <th className="font-semibold">{L(ui, "Difficulty", "कठिनाई")}</th>
-                  <th className="text-right font-semibold">{L(ui, "Marks", "अंक")}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {bp.byDifficulty.map(([d, m]) => (
-                  <tr key={d} className="border-t border-line">
-                    <td className="py-1">{(DIFFICULTY[d as "easy" | "medium" | "challenging"] ? lbl(DIFFICULTY[d as "easy" | "medium" | "challenging"], ui) : d)}</td>
-                    <td className="py-1 text-right">{m}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <MarksTable ui={ui} total={total} head={L(ui, "Difficulty", "कठिनाई")} rows={bp.byDifficulty.map(([d, m]) => [DIFFICULTY[d as keyof typeof DIFFICULTY] ? lbl(DIFFICULTY[d as keyof typeof DIFFICULTY], ui) : d, m] as const)} />
           )}
-          {(bp.byTopic?.length ?? 0) > 0 && (
-            <table className="w-full text-sm" data-blueprint="topic">
-              <thead>
-                <tr className="text-left text-muted">
-                  <th className="font-semibold">{L(ui, "Topic", "विषय")}</th>
-                  <th className="text-right font-semibold">{L(ui, "Marks", "अंक")}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {bp.byTopic.map(([tp, m]) => (
-                  <tr key={tp} className="border-t border-line">
-                    <td className="py-1">{tp}</td>
-                    <td className="py-1 text-right">{m}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
+          {(bp.byTopic?.length ?? 0) > 0 && <MarksTable topic ui={ui} total={total} head={L(ui, "Topic", "विषय")} rows={bp.byTopic} />}
         </div>
       </section>
       <div className="print:hidden">
         <SourceList sources={res.sources} ui={ui} />
       </div>
-      <p className="text-xs text-muted print:hidden">
+      <p className="num text-sm text-muted print:hidden">
         {L(ui, "Practice test written for your class — not from real board papers. Check it before use.", "आपकी कक्षा के लिए लिखी गई परीक्षा — वास्तविक बोर्ड प्रश्नपत्रों से नहीं। उपयोग से पहले जाँच लें।")} · {res.meta.model} · {(res.meta.ms / 1000).toFixed(1)} s
       </p>
     </article>

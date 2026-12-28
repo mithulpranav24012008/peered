@@ -20,7 +20,15 @@ function inline(text: string): ReactNode[] {
 
 /** Renders a passage of book text: "## headings", bullet lines and paragraphs. */
 export function BookText({ text }: { text: string }) {
-  const blocks = text.split(/\n{2,}/).map((b) => b.trim()).filter(Boolean);
+  const blocks = text
+    // The word printed above the chapter number is not part of the text.
+    .replace(/^#*\s*CHAPTER[ \t]*$/gm, "")
+    // A heading always starts its own block, and one set in capitals over two lines is a single heading.
+    .replace(/\n+(?=#{1,4}\s)/g, "\n\n")
+    .replace(/^(#{1,4}\s+[^a-z\n]*[A-Z][^a-z\n]*)\n(?=[A-Z][A-Z ,’'()&–-]{2,}(?:\n|$))/gm, "$1 ")
+    .split(/\n{2,}/)
+    .map((b) => b.trim())
+    .filter(Boolean);
   return (
     <>
       {blocks.map((b, i) => {
@@ -32,7 +40,7 @@ export function BookText({ text }: { text: string }) {
         }
         if (h) {
           const level = h[1].length;
-          const cls = level <= 2 ? "mt-6 font-display text-xl font-bold text-ink" : "mt-4 font-display text-lg font-semibold text-ink";
+          const cls = level <= 2 ? "title-md mt-8" : "title-sm mt-6";
           const heading = level <= 2 ? <h3 className={cls}>{inline(h[2])}</h3> : <h4 className={cls}>{inline(h[2])}</h4>;
           return (
             <div key={i}>

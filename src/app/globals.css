@@ -1,233 +1,355 @@
 @import "tailwindcss";
 
 /*
- * Design tokens. Light values were read from the live learningpanda.ai hackathon page
- * (see docs/design-tokens.md). The site has no dark mode, so the dark values are our own,
- * derived from the same greens.
+ * Design tokens. The hues come from two of Figma's published colour combinations, which share the sky blue:
+ *   "Cobalt sky"        #0047AB cobalt · #82C8E5 sky · #6D8196 slate · #000080 navy
+ *   "Wildflower meadow" #FDB813 buttercup · #82C8E5 sky
+ * Cobalt means "act here" or "selected", buttercup marks a highlight, slate is secondary text (darkened for
+ * contrast). Everything else is a quiet neutral. See docs/design-tokens.md.
  */
 :root {
-  --brand: #1f6d00;
-  --brand-2: #2a7f0a;
-  --brand-deep: #113f04;
-  --brand-tint: rgba(22, 163, 74, 0.1);
-  --on-brand: #ffffff; /* text on brand-coloured fills */
-  --accent: #ffb300; /* fills and icons only: fails contrast as text */
-  --ink: #223141;
-  --text: #2e3a2f;
-  --muted: #5b6b7a;
-  --surface: #fffdf7;
-  --card: rgba(255, 255, 255, 0.6);
-  --card-border: rgba(255, 255, 255, 0.7);
-  --glow: rgba(92, 182, 60, 0.45);
-  --gold: #f4c430;
-  --footer: #2b322b;
-  --ambient-1: rgba(92, 182, 60, 0.16);
-  --ambient-2: rgba(244, 196, 48, 0.14);
-  --ambient-3: rgba(224, 247, 250, 0.7);
-  --line: #e7e3d8;
-  --success: #388e3c;
-  --warning: #b45309;
-  --danger: #b91c1c;
-  --card-shadow: 0 8px 32px rgba(31, 38, 135, 0.06);
-}
-
-/*
- * Dark palette. It applies when the device prefers dark (unless the teacher chose light with the toggle),
- * or when the teacher chose dark. The toggle sets data-theme="light" | "dark" on <html>.
- */
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --brand: #81c784;
-    --brand-2: #4caf50;
-    --brand-deep: #0b2603;
-    --brand-tint: rgba(129, 199, 132, 0.14);
-    --on-brand: #0b2603;
-    --ink: #eef2ec;
-    --text: #dce3da;
-    --muted: #9aaa9b;
-    --surface: #141a15;
-    --card: rgba(30, 38, 31, 0.85);
-    --card-border: rgba(255, 255, 255, 0.06);
-    --line: #2a332b;
-    --card-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
-    --glow: rgba(129, 199, 132, 0.25);
-    --footer: #0e130f;
-    --ambient-1: rgba(92, 182, 60, 0.1);
-    --ambient-2: rgba(244, 196, 48, 0.05);
-    --ambient-3: rgba(30, 60, 50, 0.35);
-    color-scheme: dark;
-  }
-}
-
-:root[data-theme="dark"] {
-  --brand: #81c784;
-  --brand-2: #4caf50;
-  --brand-deep: #0b2603;
-  --brand-tint: rgba(129, 199, 132, 0.14);
-  --on-brand: #0b2603;
-  --ink: #eef2ec;
-  --text: #dce3da;
-  --muted: #9aaa9b;
-  --surface: #141a15;
-  --card: rgba(30, 38, 31, 0.85);
-  --card-border: rgba(255, 255, 255, 0.06);
-  --line: #2a332b;
-  --card-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
-  --glow: rgba(129, 199, 132, 0.25);
-  --footer: #0e130f;
-  --ambient-1: rgba(92, 182, 60, 0.1);
-  --ambient-2: rgba(244, 196, 48, 0.05);
-  --ambient-3: rgba(30, 60, 50, 0.35);
-  color-scheme: dark;
-}
-
-:root[data-theme="light"] {
+  --ground: #f4f6f9;
+  --card: #ffffff;
+  --inset: #f4f6f9; /* a block inside a card */
+  --fill: #e7ebf0; /* grey buttons, segmented tracks, inputs */
+  --fill-strong: #dbe1e8;
+  --thumb: #ffffff;
+  --line: #e2e7ed;
+  --ink: #14181f;
+  --text: #2a313b;
+  --muted: #55677a;
+  --tint: #0047ab;
+  --tint-press: #003a8c;
+  --on-tint: #ffffff;
+  --tint-soft: #e3edfa;
+  --sky: #82c8e5;
+  --gold: #fdb813;
+  --gold-soft: #fff1cc;
+  --on-gold: #5c4000;
+  --success: #0b6b4a;
+  --success-soft: #e0f3eb;
+  --warning: #8a4b00;
+  --warning-soft: #fff0d6;
+  --danger: #b3261e;
+  --danger-soft: #fde8e6;
+  --bar: rgba(244, 246, 249, 0.72);
+  --scrim: rgba(12, 18, 28, 0.36);
+  --float: 0 1px 2px rgba(16, 24, 40, 0.06), 0 12px 32px rgba(16, 24, 40, 0.14);
+  --thumb-shadow: 0 1px 2px rgba(16, 24, 40, 0.12), 0 2px 6px rgba(16, 24, 40, 0.08);
+  /* Critically damped springs (no overshoot) sampled for CSS: response 0.3 s and 0.45 s. */
+  --spring: linear(0, 0.106 7%, 0.323 15%, 0.54 24%, 0.714 33%, 0.838 43%, 0.916 53%, 0.962 65%, 0.987 80%, 1);
   color-scheme: light;
 }
 
+/* Dark: true neutral surfaces; the sky blue becomes the tint. Applied by the device setting or the toggle. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --ground: #0a0b0d;
+    --card: #17191c;
+    --inset: #202327;
+    --fill: #26292e;
+    --fill-strong: #32363c;
+    --thumb: #4a5058;
+    --line: #2a2e33;
+    --ink: #f3f5f7;
+    --text: #d9dee4;
+    --muted: #9dabb9;
+    --tint: #82c8e5;
+    --tint-press: #a3d8ee;
+    --on-tint: #06222e;
+    --tint-soft: #15303c;
+    --gold-soft: #3a2c08;
+    --on-gold: #ffd36b;
+    --success: #6fd3a8;
+    --success-soft: #11302a;
+    --warning: #ffc470;
+    --warning-soft: #362811;
+    --danger: #ff9a91;
+    --danger-soft: #3b1a18;
+    --bar: rgba(10, 11, 13, 0.7);
+    --scrim: rgba(0, 0, 0, 0.6);
+    --float: 0 0 0 1px rgba(255, 255, 255, 0.07), 0 16px 40px rgba(0, 0, 0, 0.55);
+    --thumb-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --ground: #0a0b0d;
+  --card: #17191c;
+  --inset: #202327;
+  --fill: #26292e;
+  --fill-strong: #32363c;
+  --thumb: #4a5058;
+  --line: #2a2e33;
+  --ink: #f3f5f7;
+  --text: #d9dee4;
+  --muted: #9dabb9;
+  --tint: #82c8e5;
+  --tint-press: #a3d8ee;
+  --on-tint: #06222e;
+  --tint-soft: #15303c;
+  --gold-soft: #3a2c08;
+  --on-gold: #ffd36b;
+  --success: #6fd3a8;
+  --success-soft: #11302a;
+  --warning: #ffc470;
+  --warning-soft: #362811;
+  --danger: #ff9a91;
+  --danger-soft: #3b1a18;
+  --bar: rgba(10, 11, 13, 0.7);
+  --scrim: rgba(0, 0, 0, 0.6);
+  --float: 0 0 0 1px rgba(255, 255, 255, 0.07), 0 16px 40px rgba(0, 0, 0, 0.55);
+  --thumb-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+  color-scheme: dark;
+}
+
+/* Paper is always light, whatever the screen shows. */
+@media print {
+  :root,
+  :root[data-theme="dark"],
+  :root:not([data-theme="light"]) {
+    --ground: #fff;
+    --card: #fff;
+    --inset: #f4f6f9;
+    --fill: #eef1f5;
+    --line: #d5dbe2;
+    --ink: #000;
+    --text: #14181f;
+    --muted: #46525f;
+    --tint: #0047ab;
+    --on-tint: #fff;
+    --tint-soft: #e3edfa;
+    --gold-soft: #fff1cc;
+    --on-gold: #5c4000;
+    --success: #0b6b4a;
+    --success-soft: #e0f3eb;
+    --warning: #8a4b00;
+    --warning-soft: #fff0d6;
+    --danger: #b3261e;
+    --danger-soft: #fde8e6;
+    color-scheme: light;
+  }
+}
+
 @theme inline {
-  --color-brand: var(--brand);
-  --color-brand-2: var(--brand-2);
-  --color-brand-deep: var(--brand-deep);
-  --color-brand-tint: var(--brand-tint);
-  --color-on-brand: var(--on-brand);
-  --color-accent: var(--accent);
+  --color-ground: var(--ground);
+  --color-card: var(--card);
+  --color-inset: var(--inset);
+  --color-fill: var(--fill);
+  --color-fill-strong: var(--fill-strong);
+  --color-line: var(--line);
   --color-ink: var(--ink);
   --color-text: var(--text);
   --color-muted: var(--muted);
-  --color-surface: var(--surface);
-  --color-card: var(--card);
-  --color-card-border: var(--card-border);
-  --color-line: var(--line);
-  --color-success: var(--success);
-  --color-warning: var(--warning);
-  --color-danger: var(--danger);
-  --color-footer: var(--footer);
+  --color-tint: var(--tint);
+  --color-on-tint: var(--on-tint);
+  --color-tint-soft: var(--tint-soft);
+  --color-sky: var(--sky);
   --color-gold: var(--gold);
-  --font-display: var(--font-fredoka), var(--font-devanagari), var(--font-tamil), var(--font-urdu), system-ui, sans-serif;
-  --font-sans: var(--font-inter), var(--font-devanagari), var(--font-tamil), var(--font-urdu), system-ui, sans-serif;
-  --radius-card: 24px;
-  --radius-pill: 9999px;
-  --shadow-card: var(--card-shadow);
+  --color-gold-soft: var(--gold-soft);
+  --color-on-gold: var(--on-gold);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  /* The system face first (San Francisco on Apple devices), Inter elsewhere. */
+  --font-sans: -apple-system, BlinkMacSystemFont, var(--font-inter), var(--font-devanagari), var(--font-tamil), var(--font-urdu), system-ui, sans-serif;
+  --radius-card: 20px;
+  --radius-control: 12px;
 }
 
-body {
-  /* The soft mint, gold and sky wash behind learningpanda.ai's hero, fixed so it stays put while scrolling. */
-  background:
-    radial-gradient(60% 50% at 0% 0%, var(--ambient-1), transparent 70%),
-    radial-gradient(45% 40% at 100% 10%, var(--ambient-3), transparent 70%),
-    radial-gradient(50% 45% at 90% 100%, var(--ambient-2), transparent 70%),
-    var(--surface);
-  background-attachment: fixed;
-  color: var(--text);
-  font-family: var(--font-inter), var(--font-devanagari), var(--font-tamil), var(--font-urdu), system-ui, sans-serif;
-  line-height: 1.6; /* room for Devanagari matras */
-}
-
-h1,
-h2,
-h3 {
-  /* Fredoka, as on LearningPanda's app screens (their marketing pages use Plus Jakarta Sans). */
-  font-family: var(--font-fredoka), var(--font-devanagari), var(--font-tamil), var(--font-urdu), system-ui, sans-serif;
-  color: var(--ink);
-  text-wrap: balance;
-  letter-spacing: -0.01em;
-}
-
-/* Glass surfaces, as on learningpanda.ai. */
-.bg-card {
-  -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
-}
-
-/* Primary call to action: learningpanda.ai's green gradient pill with an inner highlight and a soft green glow. */
-.btn-primary {
-  background-image: linear-gradient(135deg, var(--brand) 0%, var(--brand-2) 100%);
-  color: var(--on-brand);
-  letter-spacing: -0.02em;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 0 22px var(--glow), 0 12px 24px rgba(34, 49, 65, 0.12);
-  transition: transform 160ms ease, box-shadow 160ms ease;
-}
-.btn-primary:hover:not(:disabled) {
-  transform: translateY(-1px);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 0 30px var(--glow), 0 14px 28px rgba(34, 49, 65, 0.16);
-}
-.btn-primary:active:not(:disabled) {
-  transform: translateY(0) scale(0.98);
-}
-
-/* Text in the brand gradient, like "teaches you" in their hero. */
-.text-gradient {
-  background-image: linear-gradient(to right, var(--brand), #35910f);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-
-/* Small tinted pills ("All Boards", "Text · Voice", "13 Languages"). */
-.chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.375rem;
-  border-radius: 9999px;
-  border: 1px solid var(--card-border);
-  background: var(--card);
-  padding: 0.375rem 0.875rem;
-  font-size: 0.75rem;
-  font-weight: 500;
-  color: var(--muted);
-}
-.chip-green {
-  background: color-mix(in oklab, var(--brand-2) 18%, transparent);
-  border-color: color-mix(in oklab, var(--brand-2) 30%, transparent);
-  color: var(--brand);
-}
-.chip-gold {
-  background: color-mix(in oklab, var(--gold) 25%, transparent);
-  border-color: color-mix(in oklab, var(--gold) 40%, transparent);
-  color: #6f5600;
-}
-:root[data-theme="dark"] .chip-gold {
-  color: #f4d77a;
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .chip-gold {
-    color: #f4d77a;
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+    scroll-padding-top: 4.5rem;
   }
+  body {
+    background: var(--ground);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 1rem;
+    line-height: 1.55; /* room for Devanagari and Tamil marks */
+    font-optical-sizing: auto;
+  }
+  h1, h2, h3, h4 {
+    color: var(--ink);
+    font-weight: 600;
+    text-wrap: balance;
+  }
+  :lang(ur) { line-height: 2.1; }
+  button, summary, select, [role="button"], label:has(input[type="checkbox"]) { cursor: pointer; }
+  button:disabled { cursor: not-allowed; }
+  :focus-visible {
+    outline: 3px solid color-mix(in srgb, var(--tint) 55%, transparent);
+    outline-offset: 2px;
+  }
+  ::selection { background: color-mix(in srgb, var(--sky) 50%, transparent); }
+  input[type="checkbox"] { accent-color: var(--tint); width: 1.125rem; height: 1.125rem; }
 }
 
-/* The deep-green band behind their "Try it on tonight's homework" call to action. */
-.cta-band {
-  color: #fff;
-  background:
-    radial-gradient(65% 55% at 12% 0, rgba(92, 182, 60, 0.3), transparent 62%),
-    radial-gradient(55% 60% at 92% 100%, rgba(244, 196, 48, 0.12), transparent 60%),
-    linear-gradient(168deg, #175a02 0%, #124405 52%, #0c3405 100%);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 30px 70px rgba(17, 63, 4, 0.26);
-}
-.cta-band h2,
-.cta-band h3 {
-  color: #fff;
-}
-.cta-band a {
-  color: #fff;
+@layer components {
+  /* Type: tracking tightens as size grows. */
+  .title-xl { font-size: clamp(2rem, 1.5rem + 1.6vw, 2.75rem); line-height: 1.12; letter-spacing: -0.024em; font-weight: 700; color: var(--ink); }
+  .title-lg { font-size: clamp(1.5rem, 1.3rem + 0.7vw, 1.875rem); line-height: 1.2; letter-spacing: -0.02em; font-weight: 700; color: var(--ink); }
+  .title-md { font-size: 1.25rem; line-height: 1.3; letter-spacing: -0.014em; font-weight: 600; color: var(--ink); }
+  .title-sm { font-size: 1.0625rem; line-height: 1.4; letter-spacing: -0.008em; font-weight: 600; color: var(--ink); }
+  .label { font-size: 0.875rem; line-height: 1.4; font-weight: 600; color: var(--muted); }
+  /* Devanagari and Tamil stack marks above and below the line: no tightening, more leading. */
+  :is(:lang(hi), :lang(ta)) :is(.title-xl, .title-lg, .title-md, .title-sm), :is(.title-xl, .title-lg, .title-md, .title-sm):is(:lang(hi), :lang(ta)) { letter-spacing: 0; line-height: 1.4; }
+
+  .card { border-radius: var(--radius-card); background: var(--card); }
+  .inset { border-radius: 14px; background: var(--inset); }
+
+  /* Controls answer on press, at once, and spring back. */
+  .btn {
+    display: inline-flex;
+    min-height: 2.75rem;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border-radius: 9999px;
+    padding: 0.5rem 1.25rem;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    line-height: 1.3;
+    text-align: center;
+    text-decoration: none;
+    transition: transform 420ms var(--spring), background-color 160ms ease, color 160ms ease, opacity 160ms ease;
+  }
+  .btn:active:not(:disabled) { transform: scale(0.96); transition-duration: 90ms; }
+  .btn:disabled { opacity: 0.42; }
+  .btn-sm { min-height: 2.25rem; padding: 0.375rem 0.9375rem; font-size: 0.875rem; }
+  .btn-primary { background: var(--tint); color: var(--on-tint); }
+  .btn-gray { background: var(--fill); color: var(--ink); }
+  .btn-danger { background: var(--danger); color: var(--card); }
+  .btn-quiet { color: var(--tint); }
+  .btn-on { background: var(--tint-soft); color: var(--tint); }
+  @media (hover: hover) {
+    .btn-primary:hover:not(:disabled) { background: var(--tint-press); }
+    .btn-gray:hover:not(:disabled) { background: var(--fill-strong); }
+    .btn-quiet:hover:not(:disabled) { background: var(--tint-soft); }
+  }
+  /* Grey buttons that sit on a white card, and on the ground, both need a visible step. */
+  .press { transition: transform 420ms var(--spring), background-color 160ms ease; }
+  .press:active { transform: scale(0.985); transition-duration: 90ms; }
+  @media (hover: hover) { .press:hover { background: var(--inset); } }
+
+  .field {
+    width: 100%;
+    min-height: 2.75rem;
+    border-radius: var(--radius-control);
+    border: 1px solid transparent;
+    background: var(--fill);
+    padding: 0.625rem 0.875rem;
+    color: var(--ink);
+    font-size: 1rem;
+    font-weight: 400;
+    line-height: 1.4;
+    transition: background-color 160ms ease, box-shadow 160ms ease, border-color 160ms ease;
+  }
+  .field::placeholder { color: var(--muted); opacity: 1; }
+  .field:focus-visible, .field:focus {
+    outline: none;
+    background: var(--card);
+    border-color: var(--tint);
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--tint) 18%, transparent);
+  }
+  .field:disabled { opacity: 0.55; }
+  select.field {
+    appearance: none;
+    padding-right: 2.5rem;
+    text-overflow: ellipsis;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%237b8b9b' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m8 10 4-4 4 4M8 14l4 4 4-4'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.75rem center;
+    background-size: 1.125rem;
+  }
+
+  .tag { display: inline-flex; align-items: center; border-radius: 9999px; background: var(--fill); padding: 0.125rem 0.625rem; font-size: 0.8125rem; font-weight: 500; line-height: 1.5; color: var(--text); }
+  .tag-tint { background: var(--tint-soft); color: var(--tint); }
+  .tag-gold { background: var(--gold-soft); color: var(--on-gold); }
+
+  .note { border-radius: 14px; padding: 0.75rem 1rem; }
+  .note-tint { background: var(--tint-soft); color: var(--ink); }
+  .note-gold { background: var(--gold-soft); color: var(--ink); }
+  .note-ok { background: var(--success-soft); color: var(--ink); }
+  .note-warn { background: var(--warning-soft); color: var(--ink); }
+  .note-bad { background: var(--danger-soft); color: var(--ink); }
+
+  .link { color: var(--tint); font-weight: 500; text-decoration: none; }
+  .link:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+  /* Floating chrome: content scrolls under it. */
+  .material { background: var(--bar); -webkit-backdrop-filter: blur(24px) saturate(180%); backdrop-filter: blur(24px) saturate(180%); }
+
+  /* Content arriving after a request or a page change. */
+  .arrive { animation: arrive 520ms var(--spring) both; }
+
+  .num { font-variant-numeric: tabular-nums; }
+  .scroll-x { overflow-x: auto; scrollbar-width: none; }
+  .scroll-x::-webkit-scrollbar { display: none; }
 }
 
-:focus-visible {
-  outline: 2px solid var(--brand);
-  outline-offset: 2px;
+@keyframes arrive {
+  from { opacity: 0; transform: translateY(10px); }
 }
+
+/* Native disclosures open and close with the same spring where the browser can animate to auto height. */
+@supports (interpolate-size: allow-keywords) {
+  :root { interpolate-size: allow-keywords; }
+  details::details-content {
+    block-size: 0;
+    overflow: clip;
+    opacity: 0;
+    transition: block-size 420ms var(--spring), opacity 200ms ease, content-visibility 420ms allow-discrete;
+  }
+  details[open]::details-content { block-size: auto; opacity: 1; }
+}
+summary { list-style: none; }
+summary::-webkit-details-marker { display: none; }
+details > summary .chevron { transition: transform 420ms var(--spring); }
+details[open] > summary .chevron { transform: rotate(90deg); }
+
+/* The bottom sheet lives in a native dialog: focus stays inside it and Escape closes it. */
+.sheet-dialog { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; background: transparent; overflow: hidden; }
+.sheet-dialog::backdrop { background: transparent; }
 
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    transition-duration: 0.01ms !important;
-  }
+  .arrive { animation: fade 180ms ease both; }
+  .btn, .press, .chevron, details::details-content { transition-duration: 1ms !important; }
+  .btn:active:not(:disabled), .press:active { transform: none; opacity: 0.8; }
+  html { scroll-behavior: auto; }
+}
+@keyframes fade { from { opacity: 0; } }
+@media (prefers-reduced-transparency: reduce) {
+  .material { background: var(--ground); -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+@media (prefers-contrast: more) {
+  :root { --muted: var(--text); }
+  .card, .field, .btn-gray { outline: 1px solid var(--muted); outline-offset: -1px; }
+  .material { background: var(--ground); border-color: var(--muted); }
 }
 
-/* Urdu (Nastaliq) needs taller lines than Latin or Devanagari. */
-:lang(ur) {
-  line-height: 2.1;
+.working-bar { animation: working 1.6s cubic-bezier(0.65, 0, 0.35, 1) infinite; }
+@keyframes working {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(300%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .working-bar { width: 100%; animation: working-fade 2.4s ease-in-out infinite alternate; }
+}
+@keyframes working-fade { from { opacity: 0.35; } }
+
+/* The class opener: cobalt in both themes, so its white text always reads. */
+.hero-block { background: #0047ab; }
+@media print { .hero-block { background: #e3edfa; } .hero-block, .hero-block * { color: #14181f !important; } }
+
+/* Large headings in Devanagari and Tamil need room for marks. */
+:is([lang="hi"], [lang="ta"]) .lang-roomy { font-size: clamp(2rem, 1.2rem + 2.6vw, 3.25rem); line-height: 1.3; letter-spacing: 0; }
+
+/* A printed kit, plan or test starts with its own title, not the page's. */
+@media print {
+  main:has(article[aria-label]) > .page-heading { display: none; }
 }

@@ -1,6 +1,6 @@
 # Architecture
 
-Panda Teacher Companion is one Next.js 16 app (TypeScript). Search runs locally; Gemini writes and checks the kits.
+PeerED is one Next.js 16 app (TypeScript). Search runs locally; Gemini writes and checks the kits.
 
 ## System
 

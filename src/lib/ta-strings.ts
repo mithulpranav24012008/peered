@@ -6,7 +6,24 @@
  */
 export const TA: Record<string, string> = {
   // App, navigation, footer
-  "Panda Teacher Companion": "பாண்டா ஆசிரியர் துணை",
+  Teach: "கற்பித்தல்",
+  Books: "நூல்கள்",
+  Saved: "சேமித்தவை",
+  Kit: "தொகுப்பு",
+  Plan: "திட்டம்",
+  Test: "தேர்வு",
+  More: "மேலும்",
+  Close: "மூடு",
+  "Made recently": "அண்மையில் உருவாக்கியவை",
+  "See all": "அனைத்தையும் காண்க",
+  "No notes yet. Your first one will appear here.": "இன்னும் குறிப்புகள் இல்லை. உங்கள் முதல் குறிப்பு இங்கே தோன்றும்.",
+  "Teaching kits, straight from the NCERT book.": "NCERT நூலிலிருந்து நேரடியாகக் கற்பித்தல் தொகுப்புகள்.",
+  "Ask for any CBSE Class 10 or 12 topic and get an explanation, examples, an activity, questions with answers and a lesson plan. Every fact links to its page in the book.": "CBSE வகுப்பு 10 அல்லது 12-இன் எந்தத் தலைப்பையும் கேளுங்கள். விளக்கம், எடுத்துக்காட்டுகள், செயல்பாடு, விடைகளுடன் வினாக்கள், பாடத் திட்டம் ஆகியவற்றைப் பெறுங்கள். ஒவ்வொரு தகவலும் நூலின் பக்கத்துடன் இணைக்கப்பட்டுள்ளது.",
+  "Part of a sample teaching kit on Ohm's law": "ஓம் விதி பற்றிய மாதிரிக் கற்பித்தல் தொகுப்பின் ஒரு பகுதி",
+  "Ohm's law": "ஓம் விதி",
+  "The potential difference across a metal wire is directly proportional to the current through it, as long as its temperature stays the same.": "வெப்பநிலை மாறாமல் இருக்கும்போது, ஓர் உலோகக் கம்பியின் முனைகளுக்கு இடையேயான மின்னழுத்த வேறுபாடு அதில் பாயும் மின்னோட்டத்திற்கு நேர்த்தகவில் இருக்கும்.",
+  "NCERT Science, Class 10 · Chapter 11, Electricity": "NCERT அறிவியல், வகுப்பு 10 · அத்தியாயம் 11, மின்சாரம்",
+  PeerED: "PeerED",
   "For teachers · CBSE Class 10 & 12": "ஆசிரியர்களுக்கு · CBSE வகுப்பு 10 & 12",
   Workspace: "பணியிடம்",
   Planner: "வகுப்புத் திட்டம்",
@@ -22,8 +39,6 @@ export const TA: Record<string, string> = {
   Footer: "அடிக்குறிப்பு",
   "Teaching kits grounded in the NCERT textbooks. CBSE Class 10 and 12, in English, Hindi and Tamil.":
     "NCERT பாடநூல்களை அடிப்படையாகக் கொண்ட கற்பித்தல் தொகுப்புகள். CBSE வகுப்பு 10 மற்றும் 12, ஆங்கிலம், இந்தி, தமிழில்.",
-  "Unofficial entry to the LearningPanda National AI Agents Hackathon 2026 · Team Render Nest":
-    "LearningPanda தேசிய AI ஏஜெண்ட்ஸ் ஹேக்கத்தான் 2026-க்கான அதிகாரப்பூர்வமற்ற பதிவு · Team Render Nest",
 
   // Workspace
   "Kit language": "தொகுப்பின் மொழி",
@@ -365,8 +380,8 @@ export const TA: Record<string, string> = {
   "Saved homework": "சேமித்த வீட்டுப்பாடம்",
   "Saved test": "சேமித்த தேர்வு",
   "Saved kit": "சேமித்த தொகுப்பு",
-  "Panda Teacher Companion turns any CBSE Class 10 or 12 topic into a ready-to-teach kit in English, Hindi or Tamil, grounded in the NCERT textbooks.":
-    "பாண்டா ஆசிரியர் துணை, CBSE வகுப்பு 10 அல்லது 12 இன் எந்தத் தலைப்பையும் NCERT பாடநூல்களின் அடிப்படையில், ஆங்கிலம், இந்தி அல்லது தமிழில் கற்பிக்கத் தயாரான தொகுப்பாக மாற்றுகிறது.",
+  "PeerED turns any CBSE Class 10 or 12 topic into a ready-to-teach kit in English, Hindi or Tamil, grounded in the NCERT textbooks.":
+    "PeerED, CBSE வகுப்பு 10 அல்லது 12 இன் எந்தத் தலைப்பையும் NCERT பாடநூல்களின் அடிப்படையில், ஆங்கிலம், இந்தி அல்லது தமிழில் கற்பிக்கத் தயாரான தொகுப்பாக மாற்றுகிறது.",
   "Every teaching kit you make is saved here, so you can open it again in class.": "நீங்கள் உருவாக்கும் ஒவ்வொரு கற்பித்தல் தொகுப்பும் இங்கே சேமிக்கப்படும்; வகுப்பில் மீண்டும் திறக்கலாம்.",
   "Pick chapters, the number of questions and how many are easy or challenging. You get a homework sheet with recall questions, a real-life question and an optional challenge, plus an answer key checked against the NCERT pages.":
     "அத்தியாயங்கள், வினாக்களின் எண்ணிக்கை, அவற்றில் எத்தனை எளிது, எத்தனை கடினம் என்பதைத் தேர்ந்தெடுங்கள். நினைவுகூர் வினாக்கள், ஒரு அன்றாட வாழ்க்கை வினா, விருப்பச் சவால், NCERT பக்கங்களுடன் சரிபார்க்கப்பட்ட விடைக் குறிப்புடன் வீட்டுப்பாடத் தாள் கிடைக்கும்.",
@@ -388,8 +403,8 @@ export const TA: Record<string, string> = {
   "e.g. Mrs. Sharma": "எ.கா. திருமதி சர்மா",
   "Signing in…": "உள்நுழைகிறது…",
   "Continue as demo teacher": "டெமோ ஆசிரியராகத் தொடருங்கள்",
-  "Demo sign-in has no password and is meant for running the project locally and for judging. Only your name is stored, on this computer, tied to this browser. No student data is collected.":
-    "டெமோ உள்நுழைவுக்குக் கடவுச்சொல் இல்லை; இது திட்டத்தை உங்கள் கணினியில் இயக்கவும் மதிப்பீட்டுக்கும் உரியது. உங்கள் பெயர் மட்டும் இந்தக் கணினியில், இந்த உலாவியுடன் இணைத்துச் சேமிக்கப்படும். மாணவர் தரவு எதுவும் சேகரிக்கப்படுவதில்லை.",
+  "Demo sign-in has no password. We store the name you enter, what you teach, and the kits and notes you make, and link them to this browser. No student data is collected.":
+    "டெமோ உள்நுழைவுக்குக் கடவுச்சொல் இல்லை. நீங்கள் எழுதும் பெயர், நீங்கள் கற்பிப்பவை, நீங்கள் உருவாக்கும் தொகுப்புகள் மற்றும் குறிப்புகளைச் சேமித்து, இந்த உலாவியுடன் இணைக்கிறோம். மாணவர் தரவு எதுவும் சேகரிக்கப்படுவதில்லை.",
 
   // Test generator: questions by topic
   "whole chapter": "முழு அத்தியாயம்",

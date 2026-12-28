@@ -7,7 +7,7 @@ import { PageShell } from "@/components/page-shell";
 import { ProfileForm } from "@/components/profile-form";
 import { teacherLang } from "@/lib/profile";
 
-export const metadata: Metadata = { title: "Settings · Panda Teacher Companion" };
+export const metadata: Metadata = { title: "Settings · PeerED" };
 
 /** Reads the session cookie, so this route renders per request. */
 export const instant = false;

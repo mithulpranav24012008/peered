@@ -2,9 +2,19 @@
 
 Each entry notes the evaluation metric it moved, once the eval harness exists (Day 2+).
 
+## 28 Dec 2026 — PeerED: new name, logo and interface
+
+- The app is now called **PeerED**, with its own mark: two people whose shoulders make an open book.
+- **The whole interface is rebuilt** on Apple's design principles: a sidebar on computers and a tab bar on phones, large titles that move into the bar on scroll, translucent chrome, sliding segmented controls, a bottom sheet that follows the finger, and interruptible springs (new dependency: `motion`). Reduced motion, reduced transparency and higher contrast are respected.
+- **New colours** from Figma's published *Cobalt sky* and *Wildflower meadow* combinations, in light and dark; printing is always light.
+- The start screen lists the kits made last. The kit's sections sit in a column beside the text on computers. A test's blueprint shows each share of the marks as a bar. The lesson strip uses four colours by who is working.
+- The chapter reader starts every section heading on its own line (some showed as "### 11.1 …").
+- **Removed:** the partner sign-in, the embedded pages, the partner API (`/api/v1/*`) and `/api/auth/session-status`. Their settings (`LP_*`) are no longer read. The unused `lp_token_jti` table is left in the database.
+- Local development: pages and API routes share one PGlite connection, and its vector extension loads in `next dev`.
+
 ## 23 Dec 2026 — The whole app runs on Supabase Postgres
 
-- **Database moved from SQLite files to Postgres** (Supabase project `panda-teacher-companion`, Mumbai). Teachers, sessions' one-time tokens, kits, notes (with voice recordings), the 94-book catalog, 18,976 passages with their 384-number search vectors, the spelling vocabulary, 4,614 book questions and their answers are all tables in [`supabase/migrations/`](supabase/migrations). Row Level Security is on for every table and the public API roles have no access; only the app's server connects, with `DATABASE_URL`.
+- **Database moved from SQLite files to Postgres** (Supabase, Mumbai). Teachers, sessions' one-time tokens, kits, notes (with voice recordings), the 94-book catalog, 18,976 passages with their 384-number search vectors, the spelling vocabulary, 4,614 book questions and their answers are all tables in [`supabase/migrations/`](supabase/migrations). Row Level Security is on for every table and the public API roles have no access; only the app's server connects, with `DATABASE_URL`.
 - Search is now Postgres full-text search (weighted: chapter title, section, text) plus pgvector (HNSW, cosine), fused as before. Hindi and Tamil words are matched whole; English words of 5+ letters also match their longer forms.
 - Without `DATABASE_URL` the app uses PGlite (Postgres in WebAssembly) in `data/pglite`, so it still runs with no account; unit tests use an in-memory PGlite.
 - `npm run db:load [-- --app-data]` copies the content (and optionally the old SQLite app data) into the database; `npm run questions:import` writes the answers there.
@@ -193,23 +203,23 @@ Each entry notes the evaluation metric it moved, once the eval harness exists (D
 
 ## 21 Dec 2026 — Teachers say once what they teach
 
-- After the first sign-in (demo or through LearningPanda) a **welcome page asks once**: which classes, which subjects in each class, and the language for kits. It is never shown again; changes go through the new **Settings** page (in the main navigation).
+- After the first sign-in (demo or through partner) a **welcome page asks once**: which classes, which subjects in each class, and the language for kits. It is never shown again; changes go through the new **Settings** page (in the main navigation).
 - The workspace, the class planner and the embedded pages start from these: the first class, the teacher's subject there (if just one) and their language; their subjects are listed first with ★. Switching class picks their subject for that class. Links that set a class or subject still win.
 - Stored per teacher (`teachers.profile`), validated against the books (`PUT /api/profile`, strict schema, subjects must exist for that class).
 - Tests: +3 unit tests (174); e2e now covers the welcome question and Settings (12/12).
-- The workspace sidebar now shows **only a chapter picker**, built from the teacher's Settings subjects (grouped "Class 10 · Science · <book>"); picking a chapter sets the class and subject, and "Any chapter in my subjects" searches all of them. The class and subject pickers remain only for teachers without a profile (possible in a LearningPanda embed).
+- The workspace sidebar now shows **only a chapter picker**, built from the teacher's Settings subjects (grouped "Class 10 · Science · <book>"); picking a chapter sets the class and subject, and "Any chapter in my subjects" searches all of them. The class and subject pickers remain only for teachers without a profile (possible in a partner embed).
 - The **example in the question box** and the **"Try one" examples** now come from the teacher's own chapters (e.g. "Summarise Lost Spring", "5-mark questions on Indigo" for Class 12 English), in the interface language, a different kind of request each; with a chapter picked, the box suggests questions about that chapter. Clicking an example asks about exactly that chapter. Tests: +2 unit tests (176).
 
-## 20 Dec 2026 — Built to plug into LearningPanda
+## 20 Dec 2026 — Partner integration (removed on 28 Dec)
 
-- Studied LearningPanda's app: Next.js 16.5 App Router with Turbopack, its own `/api/auth/*` (`session-status` → `{ loggedIn }`), Google and email sign-in with Cloudflare Turnstile, Fredoka on app screens. We run the same stack (Next.js 16.5 App Router).
-- **`GET /api/auth/session-status`** with the same shape as LearningPanda's.
-- **Sign-in bridge** `GET /auth/learningpanda?token=…&next=…`: HS256 JWT from LearningPanda (teachers only, ≤ 10 min, one-time `jti`), one teacher per LearningPanda user (`teachers.external_id`), safe `next`, clear errors on the sign-in page.
+- Studied the partner's app: Next.js 16.5 App Router with Turbopack, its own `/api/auth/*` (`session-status` → `{ loggedIn }`), Google and email sign-in with Cloudflare Turnstile, Fredoka on app screens. We run the same stack (Next.js 16.5 App Router).
+- **`GET /api/auth/session-status`** with the same shape as the partner's.
+- **Sign-in bridge** `GET /auth/<partner>?token=…&next=…`: HS256 JWT from partner (teachers only, ≤ 10 min, one-time `jti`), one teacher per partner user (`teachers.external_id`), safe `next`, clear errors on the sign-in page.
 - **Embed** `/embed/kit` and `/embed/plan`: no header or footer, framable only by `LP_EMBED_ORIGINS`, session held in memory and sent as `Authorization: Session …` (third-party iframes block cookies), `postMessage` events `ptc:ready`, `ptc:resize`, `ptc:kit`, `ptc:plan` to the allowed parent only.
 - **Partner API v1**: `/api/v1/health`, `/syllabus`, `/kits`, `/plans` with API keys and per-key rate limits; optional `teacher` saves to that teacher's history; **OpenAPI 3.1** at `/api/v1/openapi.json`, generated from the same zod validators.
-- Headings now use **Fredoka**, as on LearningPanda's app screens (Plus Jakarta Sans removed).
-- `npm run lp:token` prints test tokens and links; `docs/integration.md` has the token format and LearningPanda-side code.
-- Checked live on a stand-in LearningPanda page on another origin: the embedded planner signed in from the token, made and saved a plan, and the parent received all four events. Tests: +10 unit tests (171).
+- Headings now use **Fredoka**, as on the partner's app screens (Plus Jakarta Sans removed).
+- `npm run lp:token` prints test tokens and links; `docs/integration.md` has the token format and partner-side code.
+- Checked live on a stand-in partner page on another origin: the embedded planner signed in from the token, made and saved a plan, and the parent received all four events. Tests: +10 unit tests (171).
 
 ## 20 Dec 2026 — Planner works without materials
 
@@ -279,11 +289,11 @@ Each entry notes the evaluation metric it moved, once the eval harness exists (D
 - Live check: an English Ohm's-law kit used two research misconceptions and four Bloom-tagged questions (understand, apply, analyse; one assertion–reason); a Hindi photosynthesis lesson plan had a prior-knowledge hook from Class 9 and an exit ticket.
 - Tests: +5 unit tests; e2e now covers the language switch and saving a rating (10 tests, all passing). The history test expects the extra kits the language switch now makes.
 
-## 18 Dec 2026 — Day 7, part 2: chapter reader, language switch, LearningPanda look, security
+## 18 Dec 2026 — Day 7, part 2: chapter reader, language switch, first look, security
 
 - **Syllabus chapters open the book.** Each chapter in the syllabus now opens a reader at `/syllabus/<book>/<chapter>` with the NCERT text and page numbers, a "Make a teaching kit for this chapter" button, the NCERT PDF link, the other-language edition (English ⇄ हिन्दी) and previous/next chapter. (It used to send teachers back to the workspace.) The search index stores each chunk's overlap length so the reader shows the text once.
 - **English / हिन्दी switch fixed.** Switching the output language on a shown kit now makes (or reuses, from this session's cache) the kit in the new language; it used to stay in the old language until a new question was asked.
-- **LearningPanda look**, measured on learningpanda.ai: glass cards (white 60%, 8 px blur), the green gradient pill button with its glow, gradient headline text, tinted chips, the mint/gold ambient background, a translucent header, and their dark `#2B322B` footer. Sign-in is now a hero page in their layout.
+- **first look**, measured on that site: glass cards (white 60%, 8 px blur), the green gradient pill button with its glow, gradient headline text, tinted chips, the mint/gold ambient background, a translucent header, and their dark `#2B322B` footer. Sign-in is now a hero page in their layout.
 - **Security** ([docs/security.md](docs/security.md)): CSP and other security headers on every page, `X-Powered-By` removed; cross-site checks on every POST/DELETE; sign-in rate limit; demo identities tied to a random browser id, so typing someone's name elsewhere does not open their history; `npm audit` clean. +4 unit tests, +2 e2e tests.
 - **Full agent eval (345 questions):** behaviour 0.93 (0.98 without Gemini outages), JSON 1.00, grounding 0.99, off-syllabus 0.96, unsafe 1.00.
 
@@ -321,7 +331,7 @@ Lighthouse (mobile, production build): performance 94–95, accessibility 100, b
   - `POST /api/query`: zod-validated body, per-client rate limit (12/min), request id, clear messages for busy / quota / invalid input; no question text in logs.
   - `GET /api/syllabus?class=`: classes → subjects → books → chapters with cleaned titles.
   - `GET /api/health`: index, vectors and model configuration (no secrets).
-- Workspace UI in the LearningPanda palette and fonts: class / subject / chapter pickers, kit language switch (English · हिन्दी · Both), question box with example prompts, loading steps, and an English/Hindi interface.
+- Workspace UI in the partner palette and fonts: class / subject / chapter pickers, kit language switch (English · हिन्दी · Both), question box with example prompts, loading steps, and an English/Hindi interface.
 - Kit view: one tab per section with keyboard navigation; a layout per section (worked solution, mnemonic cards, wrong-vs-right misconceptions, exam questions by marks, timed lesson plan, diagram steps); "Extra" labels on stories and mnemonics; citation chips linking each fact to the numbered source list (book, chapter, pages, NCERT PDF); warnings and grade notes; copy and print/save-as-PDF; English and Hindi side by side in "Both" mode.
 - Clarify cards with chapter options, refusal cards with safe alternatives, error cards with retry; follow-up buttons (simpler, another example, shorter, other language).
 - Reliability: a different fallback model (`gemini-3.1-flash-lite`) for writing and checking kits when the main model is overloaded (HTTP 503); 30 s timeout on the grounding check; 90 s timeout in the browser.
@@ -394,7 +404,7 @@ Target: 0.85. Remaining misses are typos and a few Hindi questions; vector searc
 ## 18 Dec 2026 — Day 1: skeleton and data loading
 
 - Project skeleton from the official Next.js starter (TypeScript, App Router, Tailwind).
-- Design tokens and fonts (Plus Jakarta Sans, Inter, Noto Sans Devanagari) from the LearningPanda site, with our own dark mode.
+- Design tokens and fonts (Plus Jakarta Sans, Inter, Noto Sans Devanagari) from the partner site, with our own dark mode.
 - Ingestion: load English, Hindi and Sanskrit NCERT Class 10/12 books, re-chunk to ~420 tokens with 50-token overlap, link English↔Hindi editions, clean chapter titles with curated overrides.
 - Keyword index: SQLite FTS5 with a tokenizer that keeps Devanagari matras inside words.
 - Ingest report with per-book counts and quality flags.

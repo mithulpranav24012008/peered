@@ -1,9 +1,12 @@
 "use client";
 
+import { motion } from "motion/react";
 import { pick } from "@/lib/ui-text";
 import { useEffect, useState } from "react";
 import { apiFetch } from "@/lib/client/api";
 import type { ChapterGroup } from "@/lib/profile";
+import { Icon } from "./ui/icon";
+import { Disclosure } from "./ui/motion";
 
 type TopicList = { id: string; title: string }[];
 
@@ -59,81 +62,93 @@ export function ChapterPicker({
   };
 
   return (
-    <div>
+    <div className="flex flex-col gap-3">
       {value.length > 0 && (
-        <ul className="mb-3 flex flex-col gap-2" aria-label={pick(lang, "Chosen chapters", "चुने गए अध्याय")}>
+        <ul className="flex flex-col gap-2" aria-label={pick(lang, "Chosen chapters", "चुने गए अध्याय")}>
           {value.map((k) => {
             const list = lists[k];
             const chosen = topics[k] ?? [];
+            const isOpen = topicsOpen === k;
             return (
-              <li key={k} className="rounded-2xl border border-brand/40 bg-brand-tint/40 px-4 py-2.5">
-                <div className="flex flex-wrap items-center gap-2">
+              <li key={k} className="arrive rounded-[14px] bg-tint-soft px-4 py-2">
+                <div className="flex min-h-10 flex-wrap items-center gap-x-3 gap-y-1">
                   <span className="font-semibold text-ink">{titleOf(k)}</span>
                   {Array.isArray(list) && list.length > 0 && (
                     <button
                       type="button"
-                      aria-expanded={topicsOpen === k}
-                      onClick={() => setTopicsOpen(topicsOpen === k ? null : k)}
-                      className="rounded-pill border border-line bg-card px-3 py-1 text-sm hover:border-brand"
+                      aria-expanded={isOpen}
+                      onClick={() => setTopicsOpen(isOpen ? null : k)}
+                      className="btn btn-sm bg-card text-tint"
                       aria-label={`${pick(lang, "Choose topics", "विषय चुनें")}: ${titleOf(k)}`}
                     >
-                      {chosen.length ? pick(lang, `${chosen.length} topic${chosen.length > 1 ? "s" : ""}`, `${chosen.length} विषय`) : pick(lang, "Whole chapter", "पूरा अध्याय")} {topicsOpen === k ? "▴" : "▾"}
+                      {chosen.length ? pick(lang, `${chosen.length} topic${chosen.length > 1 ? "s" : ""}`, `${chosen.length} विषय`) : pick(lang, "Whole chapter", "पूरा अध्याय")}
+                      <Turn open={isOpen} />
                     </button>
                   )}
-                  {Array.isArray(list) && list.length === 0 && <span className="text-xs text-muted">{pick(lang, "No separate topics in this chapter", "इस अध्याय में अलग विषय नहीं हैं")}</span>}
-                  {list === "loading" && <span className="text-xs text-muted">{pick(lang, "Loading topics…", "विषय लोड हो रहे हैं…")}</span>}
-                  <button type="button" onClick={() => toggleChapter(k)} className="ml-auto rounded-full px-2 text-muted hover:text-danger" aria-label={`${pick(lang, "Remove", "हटाएँ")} ${titleOf(k)}`}>
-                    ✕
+                  {Array.isArray(list) && list.length === 0 && <span className="text-sm text-muted">{pick(lang, "No separate topics in this chapter", "इस अध्याय में अलग विषय नहीं हैं")}</span>}
+                  {list === "loading" && <span className="text-sm text-muted">{pick(lang, "Loading topics…", "विषय लोड हो रहे हैं…")}</span>}
+                  <button type="button" onClick={() => toggleChapter(k)} className="btn -mr-2 ml-auto h-9 min-h-9 w-9 p-0 text-muted hover:text-danger" aria-label={`${pick(lang, "Remove", "हटाएँ")} ${titleOf(k)}`}>
+                    <Icon name="close" size={15} />
                   </button>
                 </div>
-                {topicsOpen === k && Array.isArray(list) && list.length > 0 && (
-                  <div className="mt-2 rounded-2xl border border-line bg-surface p-3">
-                    <p className="mb-2 text-xs text-muted">{pick(lang, "Leave all unticked for the whole chapter.", "कोई विषय न चुनें तो पूरा अध्याय लिया जाएगा।")}</p>
-                    <ul className="grid gap-1 sm:grid-cols-2">
-                      {list.map((t) => (
+                <Disclosure open={isOpen && Array.isArray(list) && list.length > 0} className="pb-2 pt-2">
+                  <p className="mb-2 text-sm text-muted">{pick(lang, "Leave all unticked for the whole chapter.", "कोई विषय न चुनें तो पूरा अध्याय लिया जाएगा।")}</p>
+                  <ul className="grid rounded-xl bg-card px-4 py-2 sm:grid-cols-2 sm:gap-x-6">
+                    {Array.isArray(list) &&
+                      list.map((t) => (
                         <li key={t.id}>
-                          <label className={`flex items-start gap-2 text-sm ${t.id.split(".").length > 2 ? "pl-5" : ""}`}>
-                            <input type="checkbox" checked={chosen.includes(t.id)} onChange={() => toggleTopic(k, t.id)} className="mt-1 accent-[var(--brand)]" />
+                          <label className={`flex items-start gap-2.5 py-1.5 text-[0.9375rem] ${t.id.split(".").length > 2 ? "pl-6" : ""}`}>
+                            <input type="checkbox" checked={chosen.includes(t.id)} onChange={() => toggleTopic(k, t.id)} className="mt-0.5 shrink-0" />
                             <span>
-                              <span className="text-muted">{t.id}</span> {t.title}
+                              <span className="num text-muted">{t.id}</span> {t.title}
                             </span>
                           </label>
                         </li>
                       ))}
-                    </ul>
-                  </div>
-                )}
-                {chosen.length > 0 && topicsOpen !== k && Array.isArray(list) && (
-                  <p className="mt-1 text-xs text-muted">{list.filter((t) => chosen.includes(t.id)).map((t) => `${t.id} ${t.title}`).join(" · ")}</p>
+                  </ul>
+                </Disclosure>
+                {chosen.length > 0 && !isOpen && Array.isArray(list) && (
+                  <p className="pb-1.5 text-sm text-muted">{list.filter((t) => chosen.includes(t.id)).map((t) => `${t.id} ${t.title}`).join(" · ")}</p>
                 )}
               </li>
             );
           })}
         </ul>
       )}
-      <div className="flex flex-col gap-2">
+      <div className="inset divide-y divide-line">
         {groups.map((g) => (
-          <div key={g.label} className="rounded-2xl border border-line">
-            <button type="button" onClick={() => setOpen(open === g.label ? null : g.label)} aria-expanded={open === g.label} className="flex w-full items-center justify-between px-4 py-2.5 text-left text-sm font-semibold">
+          <div key={g.label}>
+            <button type="button" onClick={() => setOpen(open === g.label ? null : g.label)} aria-expanded={open === g.label} className="flex min-h-12 w-full items-center justify-between gap-3 px-4 py-2 text-left font-semibold text-ink active:opacity-70">
               {g.label}
-              <span aria-hidden>{open === g.label ? "▴" : "▾"}</span>
+              <Turn open={open === g.label} />
             </button>
-            {open === g.label && (
-              <ul className="grid gap-1 border-t border-line px-4 py-3 sm:grid-cols-2" lang={g.medium}>
-                {g.chapters.map((c) => (
-                  <li key={c.key}>
-                    <label className="flex items-start gap-2 text-sm">
-                      <input type="checkbox" checked={value.includes(c.key)} onChange={() => toggleChapter(c.key)} disabled={!value.includes(c.key) && value.length >= max} className="mt-1 accent-[var(--brand)]" />
-                      {c.title}
-                    </label>
-                  </li>
-                ))}
+            <Disclosure open={open === g.label}>
+              <ul className="grid gap-x-6 px-4 pb-3 sm:grid-cols-2" lang={g.medium}>
+                {g.chapters.map((c) => {
+                  const full = !value.includes(c.key) && value.length >= max;
+                  return (
+                    <li key={c.key}>
+                      <label className={`flex items-start gap-2.5 py-1.5 text-[0.9375rem] ${full ? "opacity-50" : ""}`}>
+                        <input type="checkbox" checked={value.includes(c.key)} onChange={() => toggleChapter(c.key)} disabled={full} className="mt-0.5 shrink-0" />
+                        {c.title}
+                      </label>
+                    </li>
+                  );
+                })}
               </ul>
-            )}
+            </Disclosure>
           </div>
         ))}
       </div>
-      <p className="mt-2 text-xs text-muted">{pick(lang, `Up to ${max} chapters. For each one you can pick specific topics.`, `अधिकतम ${max} अध्याय। हर अध्याय में चाहें तो विशेष विषय चुनें।`)}</p>
+      <p className="text-sm text-muted">{pick(lang, `Up to ${max} chapters. For each one you can pick specific topics.`, `अधिकतम ${max} अध्याय। हर अध्याय में चाहें तो विशेष विषय चुनें।`)}</p>
     </div>
+  );
+}
+
+function Turn({ open }: { open: boolean }) {
+  return (
+    <motion.span animate={{ rotate: open ? 180 : 0 }} initial={false} className="flex text-muted" aria-hidden>
+      <Icon name="down" size={16} />
+    </motion.span>
   );
 }

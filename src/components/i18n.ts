@@ -3,7 +3,7 @@ import { taOf, type UiLang } from "@/lib/ui-text";
 export type { UiLang };
 
 const STRINGS = {
-  appName: { en: "Panda Teacher Companion", hi: "पांडा टीचर कम्पैनियन" },
+  appName: { en: "PeerED", hi: "PeerED" },
   forTeachers: { en: "For teachers · CBSE Class 10 & 12", hi: "शिक्षकों के लिए · CBSE कक्षा 10 और 12" },
   outputLanguage: { en: "Kit language", hi: "किट की भाषा" },
   class: { en: "Class", hi: "कक्षा" },
@@ -30,10 +30,6 @@ const STRINGS = {
   print: { en: "Print / Save PDF", hi: "प्रिंट / PDF सेव" },
   extra: { en: "Extra · beyond the book", hi: "अतिरिक्त · पुस्तक से आगे" },
   review: { en: "For teachers. Review generated content before classroom use.", hi: "शिक्षकों के लिए। कक्षा में उपयोग से पहले सामग्री की जाँच कर लें।" },
-  unofficial: {
-    en: "Unofficial entry to the LearningPanda National AI Agents Hackathon 2026 · Team Render Nest",
-    hi: "LearningPanda राष्ट्रीय AI एजेंट हैकाथॉन 2026 की अनौपचारिक प्रविष्टि · टीम रेंडर नेस्ट",
-  },
   followUps: { en: "Change this kit", hi: "इस किट को बदलें" },
   simpler: { en: "Make it simpler", hi: "और सरल बनाइए" },
   another: { en: "Give another example", hi: "एक और उदाहरण" },

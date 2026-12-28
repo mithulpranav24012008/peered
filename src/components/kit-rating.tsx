@@ -28,33 +28,28 @@ export function KitRatingForm({ historyId, initial, ui }: { historyId: string; i
   };
 
   return (
-    <section aria-labelledby={`rate-${historyId}`} className="rounded-card border border-card-border bg-card p-5 shadow-card print:hidden">
-      <h3 id={`rate-${historyId}`} className="font-display text-lg font-bold">{pick(ui, "Rate this kit", "इस किट को परखें")}</h3>
-      <p className="mt-1 text-sm text-muted">
-        {pick(ui, "Your answers are counted in our teaching-quality check.", "आपके उत्तर शिक्षण गुणवत्ता की जाँच में गिने जाते हैं।")}
-      </p>
-      <ul className="mt-3 flex flex-col gap-2">
+    <section aria-labelledby={`rate-${historyId}`} className="card p-5 sm:p-7 print:hidden">
+      <h3 id={`rate-${historyId}`} className="title-md">{pick(ui, "Rate this kit", "इस किट को परखें")}</h3>
+      <p className="mt-1 text-[0.9375rem] text-muted">{pick(ui, "Your answers are counted in our teaching-quality check.", "आपके उत्तर शिक्षण गुणवत्ता की जाँच में गिने जाते हैं।")}</p>
+      <ul className="mt-3 divide-y divide-line">
         {RUBRIC.map((item) => (
-          <li key={item.key} className="flex flex-wrap items-center justify-between gap-2">
-            <span id={`q-${historyId}-${item.key}`}>{pick(ui, item.en, item.hi)}</span>
-            <span role="group" aria-labelledby={`q-${historyId}-${item.key}`} className="flex gap-1">
-              {[true, false].map((v) => (
-                <button
-                  key={String(v)}
-                  type="button"
-                  aria-pressed={answers[item.key] === v}
-                  onClick={() => set(item.key, v)}
-                  className={`rounded-pill border px-4 py-1 text-sm font-semibold ${answers[item.key] === v ? (v ? "border-brand bg-brand text-on-brand" : "border-danger bg-danger text-white") : "border-line hover:border-brand"}`}
-                >
-                  {v ? (pick(ui, "Yes", "हाँ")) : pick(ui, "No", "नहीं")}
-                </button>
-              ))}
+          <li key={item.key} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-2.5">
+            <span id={`q-${historyId}-${item.key}`} className="text-ink">{pick(ui, item.en, item.hi)}</span>
+            <span role="group" aria-labelledby={`q-${historyId}-${item.key}`} className="flex gap-2">
+              {[true, false].map((v) => {
+                const on = answers[item.key] === v;
+                return (
+                  <button key={String(v)} type="button" aria-pressed={on} onClick={() => set(item.key, v)} className={`btn btn-sm min-w-16 ${on ? (v ? "btn-primary" : "btn-danger") : "btn-gray"}`}>
+                    {v ? pick(ui, "Yes", "हाँ") : pick(ui, "No", "नहीं")}
+                  </button>
+                );
+              })}
             </span>
           </li>
         ))}
       </ul>
-      <label className="mt-3 flex flex-col gap-1 text-sm font-semibold">
-        {pick(ui, "Comment (optional)", "टिप्पणी (वैकल्पिक)")}
+      <label className="mt-4 flex flex-col gap-1.5">
+        <span className="label">{pick(ui, "Comment (optional)", "टिप्पणी (वैकल्पिक)")}</span>
         <textarea
           value={comment}
           onChange={(e) => {
@@ -63,15 +58,15 @@ export function KitRatingForm({ historyId, initial, ui }: { historyId: string; i
           }}
           maxLength={500}
           rows={2}
-          className="rounded-2xl border border-line bg-surface px-4 py-2 font-normal"
+          className="field resize-y"
         />
       </label>
-      <div className="mt-3 flex items-center gap-3">
-        <button type="button" onClick={save} disabled={state === "saving" || !Object.values(answers).some((v) => v !== undefined)} className="btn-primary rounded-pill px-5 py-2 text-sm font-bold disabled:opacity-50">
+      <div className="mt-4 flex items-center gap-4">
+        <button type="button" onClick={save} disabled={state === "saving" || !Object.values(answers).some((v) => v !== undefined)} className="btn btn-primary">
           {pick(ui, "Save rating", "रेटिंग सहेजें")}
         </button>
-        <span role="status" className="text-sm text-muted">
-          {state === "saved" ? (pick(ui, "Saved ✓", "सहेजा गया ✓")) : state === "error" ? (pick(ui, "Could not save", "सहेजा नहीं जा सका")) : ""}
+        <span role="status" className="text-[0.9375rem] text-muted">
+          {state === "saved" ? pick(ui, "Saved ✓", "सहेजा गया ✓") : state === "error" ? pick(ui, "Could not save", "सहेजा नहीं जा सका") : ""}
         </span>
       </div>
     </section>

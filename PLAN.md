@@ -1,7 +1,7 @@
-# PLAN — Panda Teacher Companion
+# PLAN — PeerED
 
-Team **Render Nest** · LearningPanda National AI Agents Hackathon 2026 (unofficial entry)
-Repo: `mithulpranav24012008/learning-panda-teachers-helper` (GitHub does not allow spaces in repo names, so "Learning Panda Teachers Helper" becomes this slug; the display name stays as given)
+Team **Render Nest** · original build plan, December 2026
+Repo: `mithulpranav24012008/peered`
 
 > **Status: building.** Plan written 3 Dec 2026 (planning only, no code). Coding started on 18 Dec 2026, when the build window opened. Progress is tracked in CHANGELOG.md.
 
@@ -71,7 +71,7 @@ flowchart LR
 ## 4. File tree
 
 ```
-learning-panda-teachers-helper/
+peered/
 ├─ README.md  DEMO.md  LICENSE  CHANGELOG.md  PLAN.md  .env.example
 ├─ docs/  architecture.md  ai-tools.md  data-sources.md
 ├─ scripts/

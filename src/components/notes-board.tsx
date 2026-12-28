@@ -1,9 +1,13 @@
 "use client";
 
+import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import { apiFetch } from "@/lib/client/api";
 import { pick } from "@/lib/ui-text";
 import type { Note, NoteKind } from "@/lib/notes";
+import { Icon } from "./ui/icon";
+import { SPRING } from "./ui/motion";
+import { Segmented } from "./ui/segmented";
 
 type Lang = "en" | "hi" | "ta";
 
@@ -58,9 +62,6 @@ export function when(iso: string): string {
   const mm = String(d.getUTCMinutes()).padStart(2, "0");
   return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}, ${hh}:${mm}`;
 }
-
-const tabClass = (on: boolean) =>
-  `rounded-pill px-4 py-2 text-sm font-semibold transition-colors ${on ? "bg-brand text-on-brand" : "text-ink hover:bg-brand-tint"}`;
 
 /** Notes: type a note, dictate one (speech to text in the browser), or record a voice note. */
 export function NotesBoard({ initial, language }: { initial: Note[]; language: Lang }) {
@@ -256,54 +257,42 @@ export function NotesBoard({ initial, language }: { initial: Note[]; language: L
     : notes;
 
   return (
-    <div className="flex flex-col gap-6">
-      <section aria-label={L("New note", "नया नोट")} className="flex flex-col gap-4 rounded-card border border-card-border bg-card p-5 shadow-card sm:p-6">
-        <div role="tablist" aria-label={L("How to add a note", "नोट कैसे जोड़ें")} className="flex w-fit flex-wrap rounded-pill border border-line bg-surface p-1">
-          {(
-            [
-              ["typed", L("Type", "टाइप करें")],
-              ["dictated", L("Dictate", "बोलकर लिखें")],
-              ["voice", L("Voice note", "वॉइस नोट")],
-            ] as const
-          ).map(([m, label]) => (
-            <button key={m} type="button" role="tab" aria-selected={mode === m} onClick={() => switchMode(m)} className={tabClass(mode === m)}>
-              {label}
-            </button>
-          ))}
-        </div>
-
-        <label className="flex flex-col gap-1 text-sm font-semibold">
-          {L("Title (optional)", "शीर्षक (वैकल्पिक)")}
-          <input
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            maxLength={120}
-            placeholder={L("e.g. Ideas for tomorrow's Electricity class", "जैसे कल की विद्युत कक्षा के लिए विचार")}
-            className="rounded-pill border border-line bg-surface px-4 py-2.5 text-base font-normal"
-          />
-        </label>
+    <div className="grid items-start gap-x-8 gap-y-8 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+      <section aria-label={L("New note", "नया नोट")} className="card flex flex-col gap-5 p-5 sm:p-7 xl:sticky xl:top-16">
+        <Segmented
+          kind="tab"
+          fill
+          label={L("How to add a note", "नोट कैसे जोड़ें")}
+          options={[
+            { value: "typed", label: L("Type", "टाइप करें") },
+            { value: "dictated", label: L("Dictate", "बोलकर लिखें") },
+            { value: "voice", label: L("Voice note", "वॉइस नोट") },
+          ]}
+          value={mode}
+          onChange={(m) => switchMode(m as NoteKind)}
+        />
 
         {mode === "dictated" && (
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="arrive flex flex-col gap-3">
             {!canDictate ? (
-              <p className="text-sm text-danger">{L("Dictation needs Chrome, Edge or Safari. You can still type the note.", "डिक्टेशन के लिए Chrome, Edge या Safari चाहिए। आप नोट टाइप कर सकते हैं।")}</p>
+              <p className="note note-warn text-[0.9375rem]">{L("Dictation needs Chrome, Edge or Safari. You can still type the note.", "डिक्टेशन के लिए Chrome, Edge या Safari चाहिए। आप नोट टाइप कर सकते हैं।")}</p>
             ) : listening ? (
-              <button type="button" onClick={stopDictation} className="rounded-pill bg-danger px-5 py-2.5 font-bold text-white">
-                ■ {L("Stop dictating", "डिक्टेशन रोकें")}
-              </button>
+              <div className="flex flex-wrap items-center gap-4">
+                <button type="button" onClick={stopDictation} className="btn btn-danger">
+                  <Stop /> {L("Stop dictating", "डिक्टेशन रोकें")}
+                </button>
+                <span role="status" className="flex min-w-0 flex-1 items-center gap-2.5 text-[0.9375rem] text-muted">
+                  <Live />
+                  {L("Listening… speak and the words appear below.", "सुन रहे हैं… बोलिए, शब्द नीचे लिखे जाएँगे।")}
+                </span>
+              </div>
             ) : (
-              <button type="button" onClick={startDictation} className="btn-primary rounded-pill px-5 py-2.5 font-bold">
+              <button type="button" onClick={startDictation} className="btn btn-primary w-fit">
                 {L("Start dictating", "बोलना शुरू करें")}
               </button>
             )}
-            {listening && (
-              <span role="status" className="flex items-center gap-2 text-sm text-muted">
-                <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-danger" aria-hidden />
-                {L("Listening… speak and the words appear below.", "सुन रहे हैं… बोलिए, शब्द नीचे लिखे जाएँगे।")}
-              </span>
-            )}
             {canDictate && (
-              <p className="w-full text-xs text-muted">
+              <p className="text-sm text-muted">
                 {L(
                   "Your browser turns your speech into text (Chrome uses Google's speech service). Only the text is saved.",
                   "आपका ब्राउज़र आपकी आवाज़ को शब्दों में बदलता है (Chrome में Google की सेवा)। केवल शब्द सहेजे जाते हैं।",
@@ -314,98 +303,107 @@ export function NotesBoard({ initial, language }: { initial: Note[]; language: L
         )}
 
         {mode === "voice" && (
-          <div className="flex flex-col gap-3">
+          <div className="arrive flex flex-col gap-3">
             {!canRecord ? (
-              <p className="text-sm text-danger">{L("This browser cannot record audio.", "यह ब्राउज़र आवाज़ रिकॉर्ड नहीं कर सकता।")}</p>
+              <p className="note note-warn text-[0.9375rem]">{L("This browser cannot record audio.", "यह ब्राउज़र आवाज़ रिकॉर्ड नहीं कर सकता।")}</p>
             ) : recording ? (
-              <div className="flex flex-wrap items-center gap-3">
-                <button type="button" onClick={stopRecording} className="rounded-pill bg-danger px-5 py-2.5 font-bold text-white">
-                  ■ {L("Stop recording", "रिकॉर्डिंग रोकें")}
+              <div className="flex flex-wrap items-center gap-4">
+                <button type="button" onClick={stopRecording} className="btn btn-danger">
+                  <Stop /> {L("Stop recording", "रिकॉर्डिंग रोकें")}
                 </button>
-                <span role="status" className="flex items-center gap-2 font-semibold tabular-nums">
-                  <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-danger" aria-hidden />
-                  {fmt(seconds)} / {fmt(MAX_SECONDS)}
+                <span role="status" className="num flex items-center gap-2.5 text-lg font-semibold text-ink">
+                  <Live />
+                  {fmt(seconds)} <span className="font-normal text-muted">/ {fmt(MAX_SECONDS)}</span>
                 </span>
               </div>
             ) : clip ? (
               <div className="flex flex-wrap items-center gap-3">
                 <audio controls src={clip.url} className="max-w-full" aria-label={L("Your recording", "आपकी रिकॉर्डिंग")} />
-                <button type="button" onClick={discardClip} className="rounded-pill border border-line px-4 py-2 text-sm font-semibold hover:border-danger hover:text-danger">
+                <button type="button" onClick={discardClip} className="btn btn-gray btn-sm">
                   {L("Record again", "फिर से रिकॉर्ड करें")}
                 </button>
               </div>
             ) : (
-              <button type="button" onClick={startRecording} className="btn-primary w-fit rounded-pill px-5 py-2.5 font-bold">
-                ● {L("Record a voice note", "वॉइस नोट रिकॉर्ड करें")}
+              <button type="button" onClick={startRecording} className="btn btn-primary w-fit">
+                {L("Record a voice note", "वॉइस नोट रिकॉर्ड करें")}
               </button>
             )}
-            <p className="text-xs text-muted">{L("Up to 5 minutes. The recording is saved with your notes on this server.", "अधिकतम 5 मिनट। रिकॉर्डिंग आपके नोट्स के साथ इसी सर्वर पर सहेजी जाती है।")}</p>
+            <p className="text-sm text-muted">{L("Up to 5 minutes. The recording is saved with your notes on this server.", "अधिकतम 5 मिनट। रिकॉर्डिंग आपके नोट्स के साथ इसी सर्वर पर सहेजी जाती है।")}</p>
           </div>
         )}
 
-        <label className="flex flex-col gap-1 text-sm font-semibold">
-          {mode === "voice" ? L("Note about the recording (optional)", "रिकॉर्डिंग के बारे में नोट (वैकल्पिक)") : L("Note", "नोट")}
+        <label className="flex flex-col gap-1.5">
+          <span className="label">{L("Title (optional)", "शीर्षक (वैकल्पिक)")}</span>
+          <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} placeholder={L("e.g. Ideas for tomorrow's Electricity class", "जैसे कल की विद्युत कक्षा के लिए विचार")} className="field" />
+        </label>
+
+        <label className="flex flex-col gap-1.5">
+          <span className="label">{mode === "voice" ? L("Note about the recording (optional)", "रिकॉर्डिंग के बारे में नोट (वैकल्पिक)") : L("Note", "नोट")}</span>
           <textarea
             value={body}
             onChange={(e) => setBody(e.target.value)}
-            rows={mode === "voice" ? 2 : 6}
+            rows={mode === "voice" ? 2 : 7}
             maxLength={20000}
             placeholder={
               mode === "dictated"
                 ? L("Press Start dictating and speak; you can also type or correct here.", "बोलना शुरू करें दबाएँ और बोलिए; यहाँ टाइप या सुधार भी कर सकते हैं।")
                 : L("Write your note…", "अपना नोट लिखें…")
             }
-            className="rounded-2xl border border-line bg-surface px-4 py-3 text-base font-normal leading-relaxed"
+            className="field resize-y leading-relaxed"
           />
-          {interim && <span className="text-sm font-normal italic text-muted" aria-live="polite">{interim}</span>}
+          {interim && <span className="text-[0.9375rem] text-muted" aria-live="polite">{interim}</span>}
         </label>
 
-        <div className="flex flex-wrap items-center gap-3">
-          <button type="button" onClick={save} disabled={!canSave} className="btn-primary rounded-pill px-7 py-3 font-bold disabled:opacity-50">
+        <div className="flex flex-wrap items-center gap-4">
+          <button type="button" onClick={save} disabled={!canSave} className="btn btn-primary">
             {saving ? L("Saving…", "सहेज रहे हैं…") : L("Save note", "नोट सहेजें")}
           </button>
           {message && (
-            <p role={message.tone === "error" ? "alert" : "status"} className={`text-sm ${message.tone === "error" ? "text-danger" : "text-success"}`}>
+            <p role={message.tone === "error" ? "alert" : "status"} className={`arrive min-w-0 flex-1 text-[0.9375rem] ${message.tone === "error" ? "text-danger" : "font-medium text-success"}`}>
               {message.text}
             </p>
           )}
         </div>
       </section>
 
-      <section aria-label={L("Your notes", "आपके नोट्स")} className="flex flex-col gap-3">
+      <section aria-label={L("Your notes", "आपके नोट्स")} className="flex min-w-0 flex-col gap-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="font-display text-2xl font-extrabold">
-            {L("Your notes", "आपके नोट्स")} <span className="text-base font-normal text-muted">({notes.length})</span>
+          <h2 className="title-md">
+            {L("Your notes", "आपके नोट्स")} <span className="num font-normal text-muted">{notes.length}</span>
           </h2>
-          <input
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder={L("Search notes", "नोट्स खोजें")}
-            aria-label={L("Search notes", "नोट्स खोजें")}
-            className="min-w-0 rounded-pill border border-line bg-card px-4 py-2"
-          />
+          <div className="relative w-full sm:w-64">
+            <Icon name="search" size={18} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted" />
+            <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={L("Search notes", "नोट्स खोजें")} aria-label={L("Search notes", "नोट्स खोजें")} className="field rounded-full pl-10" />
+          </div>
         </div>
         {shown.length === 0 ? (
-          <p className="rounded-card border border-card-border bg-card p-6 text-muted shadow-card">
-            {notes.length ? L("No notes match that search.", "खोज से कोई नोट नहीं मिला।") : L("No notes yet. Type, dictate or record your first one above.", "अभी कोई नोट नहीं। ऊपर पहला नोट टाइप करें, बोलें या रिकॉर्ड करें।")}
-          </p>
+          <p className="card p-6 text-muted">{notes.length ? L("No notes match that search.", "खोज से कोई नोट नहीं मिला।") : L("No notes yet. Your first one will appear here.", "अभी कोई नोट नहीं। आपका पहला नोट यहाँ दिखेगा।")}</p>
         ) : (
           <ul className="flex flex-col gap-3">
-            {shown.map((n) => (
-              <NoteCard
-                key={n.id}
-                note={n}
-                language={language}
-                onChange={(next) => setNotes((list) => list.map((x) => (x.id === next.id ? next : x)))}
-                onDelete={() => setNotes((list) => list.filter((x) => x.id !== n.id))}
-              />
-            ))}
+            <AnimatePresence initial={false} mode="popLayout">
+              {shown.map((n) => (
+                <NoteCard
+                  key={n.id}
+                  note={n}
+                  language={language}
+                  onChange={(next) => setNotes((list) => list.map((x) => (x.id === next.id ? next : x)))}
+                  onDelete={() => setNotes((list) => list.filter((x) => x.id !== n.id))}
+                />
+              ))}
+            </AnimatePresence>
           </ul>
         )}
       </section>
     </div>
   );
+}
+
+function Stop() {
+  return <span className="h-3 w-3 rounded-[3px] bg-current" aria-hidden />;
+}
+
+function Live() {
+  return <span className="h-2.5 w-2.5 shrink-0 animate-pulse rounded-full bg-danger" aria-hidden />;
 }
 
 function NoteCard({ note, language, onChange, onDelete }: { note: Note; language: Lang; onChange: (n: Note) => void; onDelete: () => void }) {
@@ -439,44 +437,19 @@ function NoteCard({ note, language, onChange, onDelete }: { note: Note; language
   };
 
   return (
-    <li className="rounded-card border border-card-border bg-card p-5 shadow-card" aria-label={heading}>
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <div className="min-w-0">
-          <h3 className="font-semibold text-ink">{heading}</h3>
-          <p className="mt-0.5 text-xs text-muted">
-            <span className="chip py-0.5">{kindLabel}</span> <time dateTime={`${note.updated_at.replace(" ", "T")}Z`}>{when(note.updated_at)}</time>
-            {note.duration_s != null && ` · ${fmt(note.duration_s)}`}
-          </p>
-        </div>
-        {!editing && (
-          <div className="flex gap-2">
-            <button type="button" onClick={() => setEditing(true)} className="rounded-pill border border-line px-3 py-1.5 text-sm font-semibold hover:border-brand">
-              {L("Edit", "बदलें")}
-            </button>
-            {confirming ? (
-              <>
-                <button type="button" onClick={remove} disabled={busy} className="rounded-pill bg-danger px-3 py-1.5 text-sm font-semibold text-white">
-                  {L("Delete", "हटाएँ")}
-                </button>
-                <button type="button" onClick={() => setConfirming(false)} className="rounded-pill border border-line px-3 py-1.5 text-sm font-semibold">
-                  {L("Keep", "रखें")}
-                </button>
-              </>
-            ) : (
-              <button type="button" onClick={() => setConfirming(true)} className="rounded-pill border border-line px-3 py-1.5 text-sm font-semibold hover:border-danger hover:text-danger" aria-label={`${L("Delete", "हटाएँ")}: ${heading}`}>
-                {L("Delete", "हटाएँ")}
-              </button>
-            )}
-          </div>
-        )}
-      </div>
+    <motion.li layout="position" initial={{ opacity: 0, y: -12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.97 }} transition={SPRING} className="card p-5" aria-label={heading}>
+      <h3 className="title-sm">{heading}</h3>
+      <p className="num mt-0.5 text-sm text-muted">
+        {kindLabel} · <time dateTime={`${note.updated_at.replace(" ", "T")}Z`}>{when(note.updated_at)}</time>
+        {note.duration_s != null && ` · ${fmt(note.duration_s)}`}
+      </p>
       {note.has_audio && <audio controls preload="none" src={`/api/notes/${note.id}/audio`} className="mt-3 w-full max-w-md" aria-label={`${L("Recording", "रिकॉर्डिंग")}: ${heading}`} />}
       {editing ? (
-        <div className="mt-3 flex flex-col gap-2">
-          <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} aria-label={L("Title", "शीर्षक")} className="rounded-pill border border-line bg-surface px-4 py-2" />
-          <textarea value={body} onChange={(e) => setBody(e.target.value)} rows={5} maxLength={20000} aria-label={L("Note", "नोट")} className="rounded-2xl border border-line bg-surface px-4 py-3 leading-relaxed" />
+        <div className="mt-3 flex flex-col gap-2.5">
+          <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} aria-label={L("Title", "शीर्षक")} className="field" />
+          <textarea value={body} onChange={(e) => setBody(e.target.value)} rows={5} maxLength={20000} aria-label={L("Note", "नोट")} className="field resize-y leading-relaxed" />
           <div className="flex gap-2">
-            <button type="button" onClick={saveEdit} disabled={busy || (!body.trim() && !note.has_audio)} className="btn-primary rounded-pill px-5 py-2 font-bold disabled:opacity-50">
+            <button type="button" onClick={saveEdit} disabled={busy || (!body.trim() && !note.has_audio)} className="btn btn-primary btn-sm">
               {L("Save", "सहेजें")}
             </button>
             <button
@@ -486,16 +459,37 @@ function NoteCard({ note, language, onChange, onDelete }: { note: Note; language
                 setTitle(note.title);
                 setBody(note.body);
               }}
-              className="rounded-pill border border-line px-5 py-2 font-semibold"
+              className="btn btn-gray btn-sm"
             >
               {L("Cancel", "रद्द करें")}
             </button>
           </div>
         </div>
       ) : (
-        note.body && <p className="mt-3 whitespace-pre-wrap leading-relaxed text-ink">{note.body}</p>
+        <>
+          {note.body && <p className="mt-2.5 whitespace-pre-wrap text-ink">{note.body}</p>}
+          <div className="-mb-1.5 -ml-3 mt-2 flex gap-1">
+            <button type="button" onClick={() => setEditing(true)} className="btn btn-quiet btn-sm px-3">
+              {L("Edit", "बदलें")}
+            </button>
+            {confirming ? (
+              <>
+                <button type="button" onClick={remove} disabled={busy} className="btn btn-danger btn-sm">
+                  {L("Delete", "हटाएँ")}
+                </button>
+                <button type="button" onClick={() => setConfirming(false)} className="btn btn-gray btn-sm">
+                  {L("Keep", "रखें")}
+                </button>
+              </>
+            ) : (
+              <button type="button" onClick={() => setConfirming(true)} className="btn btn-sm px-3 text-muted hover:text-danger" aria-label={`${L("Delete", "हटाएँ")}: ${heading}`}>
+                {L("Delete", "हटाएँ")}
+              </button>
+            )}
+          </div>
+        </>
       )}
       {error && <p role="alert" className="mt-2 text-sm text-danger">{error}</p>}
-    </li>
+    </motion.li>
   );
 }

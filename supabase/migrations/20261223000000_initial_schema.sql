@@ -1,4 +1,4 @@
--- Panda Teacher Companion: the whole app's data in one Postgres database (Supabase).
+-- PeerED: the whole app's data in one Postgres database (Supabase).
 -- The app server connects directly (DATABASE_URL) and does its own sign-in; nothing is exposed to the
 -- Supabase Data API, so every table has RLS on with no policies and the API roles get no grants.
 
@@ -52,7 +52,7 @@ create table public.notes (
 );
 create index notes_teacher on public.notes (teacher_id, updated_at desc);
 
--- One-time ids of LearningPanda sign-in tokens (replay protection).
+-- One-time ids of partner sign-in tokens. That feature was removed; the table is unused.
 create table public.lp_token_jti (
   jti text primary key,
   exp bigint not null

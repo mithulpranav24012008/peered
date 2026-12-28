@@ -8,11 +8,11 @@ import { printedChapter } from "@/lib/syllabus/printed-chapter";
 import type { ChapterGroup } from "@/lib/profile";
 import type { BookQuestion, Solution } from "@/lib/questions/store";
 import { MathText } from "./assess-view";
+import { Icon } from "./ui/icon";
+import { Segmented } from "./ui/segmented";
 
 type Item = BookQuestion & { solution: Solution | null };
 type Lang = "en" | "hi" | "ta";
-
-const chip = (on: boolean) => `rounded-pill border px-4 py-2 text-sm font-semibold ${on ? "border-brand bg-brand-tint text-brand" : "border-line bg-card hover:border-brand"}`;
 
 /** Book questions: search the exercises and worked examples of the teacher's chapters; solve with checks. */
 export function QuestionBank({ groups, language, initial }: { groups: ChapterGroup[]; language: Lang; initial: { total: number; items: Item[] } }) {
@@ -47,20 +47,32 @@ export function QuestionBank({ groups, language, initial }: { groups: ChapterGro
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="flex flex-col gap-3 rounded-card border border-card-border bg-card p-5 shadow-card">
-        <label htmlFor="question-search" className="text-sm font-semibold">
-          {L("Search the book questions", "पुस्तक के प्रश्न खोजें")}
-        </label>
-        <input
-          id="question-search"
-          type="search"
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          placeholder={L("e.g. resistors in parallel, quadratic zeroes, Exercise 2.2", "जैसे समांतर क्रम में प्रतिरोधक, द्विघात बहुपद")}
-          className="rounded-pill border border-line bg-surface px-5 py-3 text-base"
-        />
-        <div className="flex flex-wrap items-center gap-2">
-          <select value={chapter} onChange={(e) => setChapter(e.target.value)} aria-label={L("Chapter", "अध्याय")} className="max-w-full rounded-pill border border-line bg-surface px-4 py-2 text-sm">
+      <div className="flex flex-col gap-3">
+        <div className="relative">
+          <Icon name="search" className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted" />
+          <input
+            id="question-search"
+            type="search"
+            aria-label={L("Search the book questions", "पुस्तक के प्रश्न खोजें")}
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder={L("e.g. resistors in parallel, quadratic zeroes, Exercise 2.2", "जैसे समांतर क्रम में प्रतिरोधक, द्विघात बहुपद")}
+            className="field min-h-12 rounded-full pl-12"
+          />
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <Segmented
+            kind="button"
+            label={L("All", "सभी")}
+            options={[
+              { value: "", label: L("All", "सभी") },
+              { value: "exercise", label: L("Exercises", "अभ्यास") },
+              { value: "example", label: L("Worked examples", "उदाहरण") },
+            ]}
+            value={kind}
+            onChange={(k) => setKind(k as typeof kind)}
+          />
+          <select value={chapter} onChange={(e) => setChapter(e.target.value)} aria-label={L("Chapter", "अध्याय")} className="field sm:w-72">
             <option value="">{L("All my chapters", "मेरे सभी अध्याय")}</option>
             {groups.map((g) => (
               <optgroup key={g.label} label={g.label}>
@@ -72,34 +84,23 @@ export function QuestionBank({ groups, language, initial }: { groups: ChapterGro
               </optgroup>
             ))}
           </select>
-          {(
-            [
-              ["", L("All", "सभी")],
-              ["exercise", L("Exercises", "अभ्यास")],
-              ["example", L("Worked examples", "उदाहरण")],
-            ] as const
-          ).map(([k, label]) => (
-            <button key={k} type="button" aria-pressed={kind === k} onClick={() => setKind(k)} className={chip(kind === k)}>
-              {label}
-            </button>
-          ))}
+          <p className="num text-[0.9375rem] text-muted sm:ml-auto" aria-live="polite" data-total={data.total}>
+            {loading ? L("Searching…", "खोज रहे हैं…") : pick(language, `${data.total} questions`, `${data.total} प्रश्न`)}
+          </p>
         </div>
-        <p className="text-sm text-muted" aria-live="polite" data-total={data.total}>
-          {loading ? L("Searching…", "खोज रहे हैं…") : pick(language, `${data.total} questions`, `${data.total} प्रश्न`)}
-        </p>
       </div>
 
       {data.items.length === 0 && !loading ? (
-        <p className="rounded-card border border-card-border bg-card p-6 text-muted shadow-card">{L("No questions match. Try other words or another chapter.", "कोई प्रश्न नहीं मिला। दूसरे शब्द या अध्याय आज़माएँ।")}</p>
+        <p className="card p-6 text-muted">{L("No questions match. Try other words or another chapter.", "कोई प्रश्न नहीं मिला। दूसरे शब्द या अध्याय आज़माएँ।")}</p>
       ) : (
-        <ul className="flex flex-col gap-3">
+        <ul className={`flex flex-col gap-4 transition-opacity duration-200 ${loading ? "opacity-50" : ""}`}>
           {data.items.map((item) => (
             <QuestionCard key={item.id} item={item} language={language} />
           ))}
         </ul>
       )}
       {data.items.length < data.total && (
-        <button type="button" onClick={() => load(data.items.length)} disabled={loading} className="self-center rounded-pill border border-line bg-card px-6 py-2.5 font-semibold hover:border-brand disabled:opacity-50">
+        <button type="button" onClick={() => load(data.items.length)} disabled={loading} className="btn btn-gray self-center px-8">
           {L("Show more", "और दिखाएँ")}
         </button>
       )}
@@ -118,24 +119,26 @@ function QuestionCard({ item, language }: { item: Item; language: Lang }) {
   const label = item.kind === "example" ? pick(language, `Example ${exampleNo}`, `उदाहरण ${exampleNo}`) : `${item.exercise} · ${pick(language, `Q${item.number}`, `प्रश्न ${item.number}`)}`;
 
   return (
-    <li className="rounded-card border border-card-border bg-card p-5 shadow-card" aria-label={label} data-question-id={item.id}>
-      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
-        <span>
-          <span className={`chip py-0.5 ${item.kind === "example" ? "chip-gold" : "chip-green"}`}>{label}</span> {pick(language, `Class ${item.class}`, `कक्षा ${item.class}`)} · {item.subject} ·{" "}
-          {chapterNo}. {item.chapter_title}
-        </span>
-        <a href={pdf} target="_blank" rel="noreferrer" className="text-brand underline underline-offset-2">
+    <li className="card p-5 sm:p-7" aria-label={label} data-question-id={item.id}>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+        <p className="text-[0.9375rem] text-muted">
+          <span className="font-semibold text-tint">{label}</span> · {pick(language, `Class ${item.class}`, `कक्षा ${item.class}`)} {item.subject} · {chapterNo}. {item.chapter_title}
+        </p>
+        <a href={pdf} target="_blank" rel="noreferrer" className="link text-[0.9375rem]">
           {item.page ? pick(language, `Open page ${item.page} ↗`, `पृष्ठ ${item.page} खोलें ↗`) : L("Open the PDF ↗", "PDF खोलें ↗")}
         </a>
       </div>
-      <p className="mt-2 leading-relaxed text-ink" lang={item.medium}>
+      <p className="mt-2.5 text-[1.0625rem] leading-relaxed text-ink" lang={item.medium}>
         <MathText text={item.text} />
       </p>
 
       {item.kind === "example" && item.book_solution && (
-        <details className="mt-3 rounded-xl border border-line bg-surface px-4 py-2">
-          <summary className="cursor-pointer text-sm font-semibold">{L("Solution from the book", "पुस्तक का हल")}</summary>
-          <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed" lang={item.medium}>
+        <details className="inset mt-4 px-4 py-2.5">
+          <summary className="flex min-h-7 items-center justify-between gap-3 font-semibold text-ink">
+            {L("Solution from the book", "पुस्तक का हल")}
+            <Icon name="chevron" size={16} className="chevron text-muted" />
+          </summary>
+          <p className="whitespace-pre-wrap pb-1 pt-2 text-[0.9375rem]" lang={item.medium}>
             <MathText text={item.book_solution} />
           </p>
         </details>
@@ -144,7 +147,7 @@ function QuestionCard({ item, language }: { item: Item; language: Lang }) {
       {solution ? (
         <SolutionView solution={solution} language={language} />
       ) : (
-        <p className="mt-3 rounded-xl border border-dashed border-line px-4 py-3 text-sm text-muted" data-solution-pending>
+        <p className="inset mt-4 px-4 py-3 text-[0.9375rem] text-muted" data-solution-pending>
           {L("The answer to this question is not added yet.", "इस प्रश्न का उत्तर अभी जोड़ा नहीं गया है।")}
         </p>
       )}
@@ -156,25 +159,27 @@ function SolutionView({ solution, language }: { solution: Solution; language: La
   const L = (en: string, hi: string) => pick(language, en, hi);
   const ok = solution.status !== "needs_review";
   return (
-    <section className="mt-4 rounded-xl border border-line px-4 py-3" aria-label={L("Step-by-step solution", "चरणबद्ध हल")} lang={solution.language}>
-      <p className={`mb-3 rounded-lg px-3 py-2 text-sm ${ok ? "bg-brand-tint text-brand" : "bg-warning/10 text-ink"}`} data-solution-status={solution.status}>
-        <strong>{solution.status === "matches_book" ? L("✓ Verified · matches the book", "✓ जाँचा गया · पुस्तक से मेल") : solution.status === "verified" ? L("✓ Verified", "✓ जाँचा गया") : L("⚠ Check before use", "⚠ उपयोग से पहले जाँचें")}</strong>{" "}
-        · {solution.check_note}
+    <section className="mt-4 border-t border-line pt-4" aria-label={L("Step-by-step solution", "चरणबद्ध हल")} lang={solution.language}>
+      <p className="note note-ok text-[1.0625rem]">
+        <span className="font-semibold">{L("Answer", "उत्तर")}:</span> <MathText text={solution.final_answer} />
       </p>
       {solution.steps.map((part, i) => (
-        <div key={i} className="mb-3">
-          {part.part && <p className="font-semibold">{part.part}</p>}
-          <ol className="ml-5 list-decimal space-y-1 text-sm leading-relaxed">
+        <div key={i} className="mt-4">
+          {part.part && <p className="mb-1 font-semibold text-ink">{part.part}</p>}
+          <ol className="list-decimal space-y-1.5 pl-6 marker:font-semibold marker:text-tint">
             {part.lines.map((line, j) => (
-              <li key={j}>
+              <li key={j} className="pl-1">
                 <MathText text={line.replace(/^\d+[.)]\s*/, "")} />
               </li>
             ))}
           </ol>
         </div>
       ))}
-      <p className="border-t border-line pt-2 text-sm">
-        <span className="font-semibold">{L("Answer", "उत्तर")}:</span> <MathText text={solution.final_answer} />
+      <p className={`mt-4 text-sm ${ok ? "text-muted" : "note note-warn"}`} data-solution-status={solution.status}>
+        <strong className={`font-semibold ${ok ? "text-success" : "text-warning"}`}>
+          {solution.status === "matches_book" ? L("✓ Verified · matches the book", "✓ जाँचा गया · पुस्तक से मेल") : solution.status === "verified" ? L("✓ Verified", "✓ जाँचा गया") : L("⚠ Check before use", "⚠ उपयोग से पहले जाँचें")}
+        </strong>{" "}
+        · {solution.check_note}
       </p>
     </section>
   );

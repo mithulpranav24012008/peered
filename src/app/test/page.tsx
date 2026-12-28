@@ -6,7 +6,7 @@ import { PageShell } from "@/components/page-shell";
 import { TestGenerator } from "@/components/assess-forms";
 import { teacherLang } from "@/lib/profile";
 
-export const metadata: Metadata = { title: "Test generator · Panda Teacher Companion" };
+export const metadata: Metadata = { title: "Test generator · PeerED" };
 
 /** Reads the session cookie, so this route renders per request. */
 export const instant = false;

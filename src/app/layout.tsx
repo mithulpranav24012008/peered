@@ -1,10 +1,9 @@
-import type { Metadata } from "next";
-import { Fredoka, Inter, Noto_Nastaliq_Urdu, Noto_Sans_Devanagari, Noto_Sans_Tamil } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import { Inter, Noto_Nastaliq_Urdu, Noto_Sans_Devanagari, Noto_Sans_Tamil } from "next/font/google";
+import { Motion } from "@/components/ui/motion";
 import "./globals.css";
 
 const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
-// LearningPanda's app screens (sign-in, dashboard) use Fredoka for headings and buttons.
-const fredoka = Fredoka({ variable: "--font-fredoka", subsets: ["latin"], weight: ["500", "600", "700"] });
 const devanagari = Noto_Sans_Devanagari({ variable: "--font-devanagari", subsets: ["devanagari"], weight: ["400", "500", "600", "700"] });
 // Tamil content (written from the English NCERT pages; there is no Tamil edition).
 // Urdu books and chapter titles (Nastaliq script).
@@ -12,8 +11,16 @@ const urdu = Noto_Nastaliq_Urdu({ variable: "--font-urdu", subsets: ["arabic"], 
 const tamil = Noto_Sans_Tamil({ variable: "--font-tamil", subsets: ["tamil"], weight: ["400", "500", "600", "700"], preload: false });
 
 export const metadata: Metadata = {
-  title: "Panda Teacher Companion",
+  title: "PeerED",
   description: "Teaching kits for CBSE Class 10 and 12 topics in English, Hindi and Tamil, grounded in the NCERT textbooks.",
+};
+
+export const viewport: Viewport = {
+  viewportFit: "cover", // the tab bar pads itself for the home indicator
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f4f6f9" },
+    { media: "(prefers-color-scheme: dark)", color: "#0a0b0d" },
+  ],
 };
 
 /**
@@ -24,11 +31,13 @@ const THEME_SCRIPT = `(function(){try{var t=localStorage.getItem("ptc-theme");if
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${inter.variable} ${fredoka.variable} ${devanagari.variable} ${tamil.variable} ${urdu.variable} h-full antialiased`} suppressHydrationWarning>
+    <html lang="en" className={`${inter.variable} ${devanagari.variable} ${tamil.variable} ${urdu.variable} h-full antialiased`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="flex min-h-full flex-col">
+        <Motion>{children}</Motion>
+      </body>
     </html>
   );
 }

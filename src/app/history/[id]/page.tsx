@@ -8,7 +8,7 @@ import { PageShell } from "@/components/page-shell";
 import { SavedKit } from "@/components/saved-kit";
 import { teacherLang } from "@/lib/profile";
 
-export const metadata: Metadata = { title: "Saved kit · Panda Teacher Companion" };
+export const metadata: Metadata = { title: "Saved kit · PeerED" };
 
 /** Reads the session cookie before rendering (to redirect signed-out visitors), so this route renders per request. */
 export const instant = false;
@@ -20,7 +20,7 @@ export default async function SavedKitPage({ params }: { params: Promise<{ id: s
   const { id } = await params;
   const kit = await getKit(teacher.id, id);
   if (!kit) notFound();
-  const when = new Date(`${kit.created_at}Z`).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" });
+  const when = new Date(`${kit.created_at}Z`).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" });
   return (
     <PageShell
       lang={await teacherLang(teacher.id)}
@@ -29,7 +29,7 @@ export default async function SavedKitPage({ params }: { params: Promise<{ id: s
       titleHi={{ plan: "सहेजी गई कक्षा योजना", homework: "सहेजा गया गृहकार्य", test: "सहेजी गई परीक्षा" }[kit.response.kind as string] ?? "सहेजी गई किट"}
       intro={
         <>
-          You asked “{kit.query}” on {when}. <Link href="/history" className="text-brand underline underline-offset-2 hover:decoration-2">Back to history</Link>
+          You asked “{kit.query}” on {when}. <Link href="/history" className="link">Back to history</Link>
         </>
       }
     >

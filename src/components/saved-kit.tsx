@@ -30,7 +30,7 @@ export function SavedKit({ id, res, rating, query }: { id: string; res: KitRespo
   };
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-6">
       {res.kind === "plan" ? (
         <>
           <PlanView res={res} />
@@ -50,12 +50,12 @@ export function SavedKit({ id, res, rating, query }: { id: string; res: KitRespo
       <div className="flex flex-wrap items-center gap-3 print:hidden">
         {confirming ? (
           <>
-            <span className="text-sm text-ink">{res.kind === "kit" ? "Delete this kit from your history?" : "Delete this from your history?"}</span>
-            <button type="button" onClick={remove} className="rounded-pill bg-danger px-4 py-2 text-sm font-semibold text-white">Delete</button>
-            <button type="button" onClick={() => setConfirming(false)} className="rounded-pill border border-line px-4 py-2 text-sm font-semibold">Keep it</button>
+            <span className="text-ink">{res.kind === "kit" ? "Delete this kit from your history?" : "Delete this from your history?"}</span>
+            <button type="button" onClick={remove} className="btn btn-danger btn-sm">Delete</button>
+            <button type="button" onClick={() => setConfirming(false)} className="btn btn-gray btn-sm">Keep it</button>
           </>
         ) : (
-          <button type="button" onClick={() => setConfirming(true)} className="rounded-pill border border-line px-4 py-2 text-sm font-semibold text-danger hover:border-danger">
+          <button type="button" onClick={() => setConfirming(true)} className="btn btn-gray btn-sm text-danger">
             Delete from history
           </button>
         )}

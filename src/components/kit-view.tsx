@@ -2,16 +2,18 @@
 
 import { pick, lbl } from "@/lib/ui-text";
 import { printedChapter } from "@/lib/syllabus/printed-chapter";
-import { useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { motion } from "motion/react";
+import { useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import type { Kit } from "@/agent/schema";
 import { BLOOM_LEVELS, type BloomLevel, type HookKind, type QuestionFormat, type ResetKind } from "@/lib/pedagogy/levels";
 import type { KitResponse, SourceRef, Warning } from "@/agent/types";
 import { SECTION_LABELS, t, type UiLang } from "./i18n";
-import { isEmbedded } from "@/lib/client/api";
 import { LANG_NAMES, uiFor } from "@/lib/lang";
 import { REFERENCES, misconceptionById } from "@/lib/pedagogy/misconceptions";
 import { findingById, type Finding } from "@/lib/pedagogy/research-library";
 import { publisherOf } from "@/lib/syllabus/pdf";
+import { Icon } from "./ui/icon";
+import { SPRING } from "./ui/motion";
 
 const ORDER = [
   "simple_explanation",
@@ -37,9 +39,9 @@ export function Cites({ ids, index }: { ids?: string[]; index: Map<string, numbe
   const nums = [...new Set((ids ?? []).map((id) => index.get(id)).filter((n): n is number => n != null))].sort((a, b) => a - b);
   if (!nums.length) return null;
   return (
-    <span className="ml-1 inline-flex gap-1 align-super text-[0.7rem] font-semibold">
+    <span className="ml-1 inline-flex gap-1 align-[0.15em]">
       {nums.map((n) => (
-        <a key={n} href={`#source-${n}`} className="rounded-pill bg-brand-tint px-1.5 text-brand no-underline hover:underline" aria-label={`Source ${n}`}>
+        <a key={n} href={`#source-${n}`} className="num inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-tint-soft px-1.5 text-xs font-semibold leading-none text-tint no-underline transition-colors hover:bg-tint hover:text-on-tint" aria-label={`Source ${n}`}>
           {n}
         </a>
       ))}
@@ -48,11 +50,35 @@ export function Cites({ ids, index }: { ids?: string[]; index: Map<string, numbe
 }
 
 function ExtraBadge({ ui }: { ui: UiLang }) {
-  return <span className="rounded-pill border border-line px-2 py-0.5 text-[0.7rem] font-semibold text-muted">{t("extra", ui)}</span>;
+  return <span className="tag">{t("extra", ui)}</span>;
 }
 
-function Card({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return <div className={`rounded-2xl border border-line bg-card p-4 ${className}`}>{children}</div>;
+/** A numbered step: the number hangs in the margin so the text keeps one left edge. */
+function Steps({ children }: { children: ReactNode[] }) {
+  return (
+    <ol className="flex flex-col gap-4">
+      {children.map((c, i) => (
+        <li key={i} className="grid grid-cols-[1.75rem_minmax(0,1fr)]">
+          <span className="num font-semibold text-tint" aria-hidden>{i + 1}</span>
+          <div>{c}</div>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+function Bullets({ items }: { items: ReactNode[] }) {
+  return <ul className="list-disc space-y-1.5 pl-5 marker:text-muted">{items.map((x, i) => <li key={i}>{x}</li>)}</ul>;
+}
+
+/** A small heading inside a section, with its content close under it. */
+function Part({ title, children }: { title: ReactNode; children: ReactNode }) {
+  return (
+    <div>
+      <h4 className="title-sm mb-2">{title}</h4>
+      {children}
+    </div>
+  );
 }
 
 const BLOOM_LABELS: Record<BloomLevel, { en: string; hi: string; ta?: string }> = {
@@ -94,43 +120,44 @@ const RESET_LABELS: Record<ResetKind, { en: string; hi: string; ta?: string }> =
 function DistractionPoints({ points, ui }: { points: NonNullable<Kit["engagement"]>["distraction_points"]; ui: UiLang }) {
   if (!points?.length) return null;
   return (
-    <section aria-labelledby="drift-heading" className="rounded-card border-2 border-brand/40 bg-surface/70 p-5">
-      <h4 id="drift-heading" className="font-display text-lg font-extrabold text-ink">
+    <section aria-labelledby="drift-heading">
+      <h4 id="drift-heading" className="title-md">
         {pick(ui, "Where students may get distracted, and how to stop it", "विद्यार्थियों का ध्यान कहाँ भटक सकता है, और कैसे रोकें")}
       </h4>
-      <p className="mt-1 text-sm text-muted">
-        {pick(ui, "For this lesson, in a 40-minute period, in time order.", "40 मिनट के पीरियड में, इस पाठ के लिए, समय के क्रम में।")}
-      </p>
-      <ol className="mt-4 flex flex-col gap-4">
+      <p className="mt-1 text-[0.9375rem] text-muted">{pick(ui, "For this lesson, in a 40-minute period, in time order.", "40 मिनट के पीरियड में, इस पाठ के लिए, समय के क्रम में।")}</p>
+      <ol className="mt-4 flex flex-col divide-y divide-line">
         {points.map((d, i) => {
           const f = findingById(d.research_id);
           return (
-            <li key={i} className="grid gap-3 rounded-2xl border border-line bg-card p-4 sm:grid-cols-[4.5rem_minmax(0,1fr)]">
-              <span className="flex h-fit w-fit flex-col items-center rounded-2xl bg-brand-tint px-3 py-2 text-brand">
-                <span className="text-[0.65rem] font-bold uppercase tracking-wide">{pick(ui, "Minute", "मिनट")}</span>
-                <span className="font-display text-2xl font-extrabold leading-none">~{d.at_minute}</span>
-              </span>
+            <li key={i} className="grid gap-x-5 gap-y-2 py-5 first:pt-0 last:pb-0 sm:grid-cols-[4.5rem_minmax(0,1fr)]">
+              <p className="flex items-baseline gap-1.5 sm:block">
+                <span className="num text-2xl font-bold leading-none tracking-tight text-tint">~{d.at_minute}</span>
+                <span className="text-sm text-muted sm:mt-1 sm:block">{pick(ui, "Minute", "मिनट")}</span>
+              </p>
               <div className="min-w-0">
-                <p className="font-bold text-ink">{d.moment}</p>
-                <p className="mt-1 text-sm text-muted"><strong className="text-ink">{pick(ui, "Why: ", "क्यों: ")}</strong>{d.why}</p>
-                <dl className="mt-3 grid gap-2 text-sm md:grid-cols-3">
-                  <div className="rounded-xl border border-warning/40 bg-warning/5 p-2.5">
-                    <dt className="text-xs font-bold uppercase tracking-wide text-warning">{pick(ui, "Warning signs", "संकेत")}</dt>
-                    <dd className="mt-1">{d.warning_signs}</dd>
+                <p className="title-sm">{d.moment}</p>
+                <p className="mt-1 text-muted">
+                  <strong className="font-semibold text-ink">{pick(ui, "Why: ", "क्यों: ")}</strong>
+                  {d.why}
+                </p>
+                <dl className="mt-3 grid gap-2 text-[0.9375rem] md:grid-cols-3">
+                  <div className="note note-warn">
+                    <dt className="text-sm font-semibold text-warning">{pick(ui, "Warning signs", "संकेत")}</dt>
+                    <dd className="mt-0.5">{d.warning_signs}</dd>
                   </div>
-                  <div className="rounded-xl border border-success/40 bg-success/5 p-2.5">
-                    <dt className="text-xs font-bold uppercase tracking-wide text-success">{pick(ui, "Prevent it", "पहले से रोकें")}</dt>
-                    <dd className="mt-1">{d.prevent}</dd>
+                  <div className="note note-ok">
+                    <dt className="text-sm font-semibold text-success">{pick(ui, "Prevent it", "पहले से रोकें")}</dt>
+                    <dd className="mt-0.5">{d.prevent}</dd>
                   </div>
-                  <div className="rounded-xl border border-line p-2.5">
-                    <dt className="text-xs font-bold uppercase tracking-wide text-muted">{pick(ui, "If it happens", "अगर हो जाए")}</dt>
-                    <dd className="mt-1">{d.if_it_happens}</dd>
+                  <div className="note bg-inset">
+                    <dt className="text-sm font-semibold text-muted">{pick(ui, "If it happens", "अगर हो जाए")}</dt>
+                    <dd className="mt-0.5">{d.if_it_happens}</dd>
                   </div>
                 </dl>
                 {f && (
-                  <p className="mt-2 text-xs text-muted" lang="en">
-                    📚 {f.finding}{" "}
-                    <a href={REFERENCES[f.ref].url} target="_blank" rel="noreferrer" className="text-brand">
+                  <p className="mt-3 text-sm text-muted" lang="en">
+                    {f.finding}{" "}
+                    <a href={REFERENCES[f.ref].url} target="_blank" rel="noreferrer" className="link">
                       {REFERENCES[f.ref].short} ↗
                     </a>
                   </p>
@@ -149,29 +176,32 @@ export function ResearchBehind({ ids, ui }: { ids?: string[]; ui: UiLang }) {
   const list = (ids ?? []).map(findingById).filter((f): f is Finding => Boolean(f));
   if (!list.length) return null;
   return (
-    <section aria-label={pick(ui, "The research behind this", "इसके पीछे का शोध")} className="rounded-2xl border border-line p-4 text-sm">
-      <h4 className="font-bold">📚 {pick(ui, "The research behind this", "इसके पीछे का शोध")}</h4>
-      <ul className="mt-2 flex flex-col gap-3" lang="en">
+    <details className="inset px-4 py-3" aria-label={pick(ui, "The research behind this", "इसके पीछे का शोध")}>
+      <summary className="flex min-h-8 items-center justify-between gap-3 font-semibold text-ink">
+        {pick(ui, "The research behind this", "इसके पीछे का शोध")}
+        <Icon name="chevron" size={16} className="chevron text-muted" />
+      </summary>
+      <ul className="mt-2 flex flex-col gap-4 text-[0.9375rem]" lang="en">
         {list.map((f) => {
           const r = REFERENCES[f.ref];
           return (
             <li key={f.id}>
               <p>{f.finding}</p>
-              <p className="mt-0.5 text-xs text-muted">
+              <p className="mt-0.5 text-sm text-muted">
                 {r.short} · {f.who} ·{" "}
-                <a href={r.url} target="_blank" rel="noreferrer" className="text-brand">
+                <a href={r.url} target="_blank" rel="noreferrer" className="link">
                   {pick(ui, "Paper", "शोधपत्र")} ↗
                 </a>
               </p>
-              <p className="mt-0.5 text-xs italic text-muted">“{f.quote}”</p>
+              <p className="mt-0.5 text-sm text-muted">“{f.quote}”</p>
             </li>
           );
         })}
       </ul>
-      <p className="mt-3 text-xs text-muted">
+      <p className="mt-3 pb-1 text-sm text-muted">
         {pick(ui, "Quotes are from each paper's published abstract. Most studies were with college students; adapt them to your class.", "उद्धरण शोधपत्र के प्रकाशित सार (abstract) से हैं। अधिकांश अध्ययन कॉलेज विद्यार्थियों पर हुए; इन्हें अपनी कक्षा के अनुसार ढालें।")}
       </p>
-    </section>
+    </details>
   );
 }
 
@@ -181,22 +211,22 @@ function ResearchNote({ id, ui }: { id?: string; ui: UiLang }) {
   if (!r) return null;
   const refs = r.refs.map((k) => REFERENCES[k]);
   return (
-    <details className="mt-2 text-xs text-muted">
-      <summary className="cursor-pointer font-semibold text-ink">
-        📚 {pick(ui, "Documented in research", "शोध में दर्ज")}: {refs.map((x) => x.short).join("; ")}
+    <details className="mt-2 text-sm text-muted">
+      <summary className="font-medium underline decoration-dotted underline-offset-4">
+        {pick(ui, "Documented in research", "शोध में दर्ज")}: {refs.map((x) => x.short).join("; ")}
       </summary>
       <p className="mt-1" lang="en">{r.note}</p>
-      <ul className="mt-1 list-disc pl-4" lang="en">
+      <ul className="mt-1 list-disc pl-5" lang="en">
         {refs.map((x) => (
           <li key={x.short}>
             {x.full}{" "}
-            <a href={x.url} target="_blank" rel="noreferrer" className="text-brand">
+            <a href={x.url} target="_blank" rel="noreferrer" className="link">
               {pick(ui, "Source", "स्रोत")} ↗
             </a>
           </li>
         ))}
       </ul>
-      <p className="mt-1 italic">
+      <p className="mt-1">
         {r.check === "abstract"
           ? pick(ui, "Citation checked; this finding is stated in the paper's abstract.", "संदर्भ जाँचा गया; यह निष्कर्ष शोधपत्र के सार (abstract) में दिया गया है।")
           : pick(ui, "Citation checked, and the study is about students' ideas on this topic; this exact finding has not yet been checked against the full text.", "संदर्भ जाँचा गया और यह इसी विषय पर विद्यार्थियों की धारणाओं का अध्ययन है, पर यह विशेष निष्कर्ष अभी पूरे पाठ से नहीं जाँचा गया।")}
@@ -210,10 +240,10 @@ function BloomSpread({ levels, ui }: { levels: (BloomLevel | undefined)[]; ui: U
   const used = new Set(levels);
   if (!used.size) return null;
   return (
-    <div className="flex flex-wrap items-center gap-1 text-xs text-muted">
-      <span className="mr-1 font-semibold">{pick(ui, "Thinking levels (Bloom):", "चिंतन स्तर (ब्लूम):")}</span>
+    <div className="flex flex-wrap items-center gap-1.5 text-sm text-muted">
+      <span className="mr-1">{pick(ui, "Thinking levels (Bloom):", "चिंतन स्तर (ब्लूम):")}</span>
       {BLOOM_LEVELS.map((l) => (
-        <span key={l} className={`rounded-pill px-2 py-0.5 ${used.has(l) ? "bg-brand-tint font-semibold text-brand" : "border border-line"}`}>
+        <span key={l} className={`tag ${used.has(l) ? "tag-tint" : "opacity-60"}`}>
           {lbl(BLOOM_LABELS[l], ui)}
         </span>
       ))}
@@ -226,11 +256,11 @@ function Outcomes({ res, langs, ui }: { res: KitResponse; langs: ("en" | "hi" | 
   const lists = langs.map((l) => [l, res.kits[l]?.learning_outcomes ?? []] as const).filter(([, o]) => o.length);
   if (!lists.length) return null;
   return (
-    <section className="rounded-card border border-card-border bg-card px-5 py-4 shadow-card" aria-label={pick(ui, "Learning outcomes", "अधिगम परिणाम")}>
-      <h3 className="text-sm font-bold uppercase tracking-wide text-muted">{pick(ui, "Learning outcomes", "अधिगम परिणाम")}</h3>
-      <div className={`mt-2 grid gap-4 ${lists.length > 1 ? "lg:grid-cols-2" : ""}`}>
+    <section aria-label={pick(ui, "Learning outcomes", "अधिगम परिणाम")}>
+      <h3 className="label">{pick(ui, "Learning outcomes", "अधिगम परिणाम")}</h3>
+      <div className={`mt-1.5 grid gap-4 ${lists.length > 1 ? "lg:grid-cols-2" : ""}`}>
         {lists.map(([l, o]) => (
-          <ul key={l} lang={l} className="list-disc space-y-1 pl-5">{o.map((x, i) => <li key={i}>{x}</li>)}</ul>
+          <ul key={l} lang={l} className="list-disc space-y-1 pl-5 text-ink marker:text-muted">{o.map((x, i) => <li key={i}>{x}</li>)}</ul>
         ))}
       </div>
     </section>
@@ -245,116 +275,117 @@ function SectionBody({ kit, section, index, ui, query }: { kit: Kit; section: Se
       if (!g) return null;
       const legacyDrift = (g as { why_students_drift?: { reason: string; fix: string }[] }).why_students_drift ?? [];
       return (
-        <div className="flex flex-col gap-5">
+        <div className="flex flex-col gap-8">
           {query && (
-            <p className="text-sm text-muted">
+            <p className="text-muted">
               {pick(ui, "How to hook your students on: ", "इस पर विद्यार्थियों को कैसे जोड़ें: ")}
-              <q className="font-semibold text-ink">{query}</q>
+              <q className="font-medium text-ink">{query}</q>
             </p>
           )}
           <DistractionPoints points={g.distraction_points ?? []} ui={ui} />
 
-          <div className="cta-band rounded-card p-5">
-            <p className="text-xs font-bold uppercase tracking-wide text-white/70">
+          {/* The opening line of the class: the one block of full colour in a kit. */}
+          <div className="hero-block rounded-[18px] p-6 sm:p-8">
+            <p className="text-[0.9375rem] font-semibold text-gold">
               {pick(ui, "First 2 minutes · ", "पहले 2 मिनट · ")}
-              {(HOOK_LABELS[g.hook.kind] ? lbl(HOOK_LABELS[g.hook.kind], ui) : g.hook.kind)}
+              {HOOK_LABELS[g.hook.kind] ? lbl(HOOK_LABELS[g.hook.kind], ui) : g.hook.kind}
             </p>
-            <p className="mt-2 text-lg leading-relaxed">
+            <p className="mt-2 text-xl font-medium leading-relaxed text-white">
               {g.hook.text}
               <Cites ids={g.hook.source_ids} index={index} />
             </p>
-            <p className="mt-3 text-sm text-white/80"><strong>{pick(ui, "Pay it off: ", "जवाब कब मिलेगा: ")}</strong>{g.hook.payoff}</p>
+            <p className="mt-4 text-white/85">
+              <strong className="font-semibold text-white">{pick(ui, "Pay it off: ", "जवाब कब मिलेगा: ")}</strong>
+              {g.hook.payoff}
+            </p>
           </div>
 
-          <div>
-            <h4 className="mb-2 text-sm font-bold uppercase tracking-wide text-muted">{pick(ui, "Why it matters to them", "यह उनके लिए क्यों मायने रखता है")}</h4>
-            <ul className="list-disc space-y-1 pl-5">{g.why_it_matters.map((w, i) => <li key={i}>{w}</li>)}</ul>
-          </div>
+          <Part title={pick(ui, "Why it matters to them", "यह उनके लिए क्यों मायने रखता है")}>
+            <Bullets items={g.why_it_matters} />
+          </Part>
 
-          <div>
-            <h4 className="mb-2 text-sm font-bold uppercase tracking-wide text-muted">{pick(ui, "Say it like this", "ऐसे समझाइए (शिक्षक के शब्द)")}</h4>
+          <Part title={pick(ui, "Say it like this", "ऐसे समझाइए (शिक्षक के शब्द)")}>
             <ol className="flex flex-col gap-2">
               {g.teacher_talk.map((l, i) => (
-                <li key={i} className="rounded-2xl border border-line bg-surface/60 px-4 py-2.5">
-                  <span aria-hidden className="mr-2 text-brand">“</span>
-                  {l.text}
+                <li key={i} className="note bg-inset">
+                  “{l.text}”
                   <Cites ids={l.source_ids} index={index} />
                 </li>
               ))}
             </ol>
-          </div>
+          </Part>
 
-          <div>
-            <h4 className="mb-2 text-sm font-bold uppercase tracking-wide text-muted">{pick(ui, "Attention resets", "ध्यान वापस लाने के पल")}</h4>
-            <ol className="relative flex flex-col gap-3 border-l-2 border-line pl-5">
+          <Part title={pick(ui, "Attention resets", "ध्यान वापस लाने के पल")}>
+            <ol className="divide-y divide-line">
               {[...g.attention_resets].sort((a, z) => a.at_minute - z.at_minute).map((r, i) => (
-                <li key={i}>
-                  <span className="absolute -left-[9px] mt-1.5 h-4 w-4 rounded-full border-2 border-brand bg-surface" aria-hidden />
-                  <p className="font-bold">
-                    {pick(ui, `Minute ${r.at_minute}`, `मिनट ${r.at_minute}`)} <span className="chip chip-green ml-1 py-0.5 align-middle">{(RESET_LABELS[r.kind] ? lbl(RESET_LABELS[r.kind], ui) : r.kind)}</span>
-                  </p>
-                  <p>{r.prompt}</p>
+                <li key={i} className="grid gap-x-5 gap-y-1 py-3 sm:grid-cols-[6rem_minmax(0,1fr)]">
+                  <p className="num font-semibold text-tint">{pick(ui, `Minute ${r.at_minute}`, `मिनट ${r.at_minute}`)}</p>
+                  <div>
+                    <p className="font-semibold text-ink">{RESET_LABELS[r.kind] ? lbl(RESET_LABELS[r.kind], ui) : r.kind}</p>
+                    <p>{r.prompt}</p>
+                  </div>
                 </li>
               ))}
             </ol>
-          </div>
+          </Part>
 
           {/* Kits saved before distraction points existed have this shorter list instead. */}
           {legacyDrift.length > 0 && (
-            <Card>
-              <h4 className="font-bold">{pick(ui, "Why students drift here, and what to do", "विद्यार्थी क्यों भटकते हैं, और आप क्या करें")}</h4>
-              <ul className="mt-2 flex flex-col gap-2">
+            <Part title={pick(ui, "Why students drift here, and what to do", "विद्यार्थी क्यों भटकते हैं, और आप क्या करें")}>
+              <ul className="divide-y divide-line">
                 {legacyDrift.map((d, i) => (
-                  <li key={i} className="grid gap-1 sm:grid-cols-2 sm:gap-4">
+                  <li key={i} className="grid gap-1 py-2.5 sm:grid-cols-2 sm:gap-6">
                     <span className="text-muted">{d.reason}</span>
-                    <span><span className="font-semibold text-brand">→ </span>{d.fix}</span>
+                    <span>{d.fix}</span>
                   </li>
                 ))}
               </ul>
-            </Card>
+            </Part>
           )}
 
-          <p className="rounded-xl border border-brand/30 bg-brand-tint px-4 py-3"><strong>{pick(ui, "End on a cliffhanger: ", "अगली कक्षा के लिए जिज्ञासा: ")}</strong>{g.cliffhanger}</p>
+          <p className="note note-gold">
+            <strong className="font-semibold">{pick(ui, "End on a cliffhanger: ", "अगली कक्षा के लिए जिज्ञासा: ")}</strong>
+            {g.cliffhanger}
+          </p>
           <ResearchBehind ids={g.research_ids} ui={ui} />
         </div>
       );
     }
     case "simple_explanation":
       return kit.simple_explanation ? (
-        <p className="text-lg leading-relaxed">
+        <p className="max-w-[68ch] text-xl leading-relaxed text-ink">
           {kit.simple_explanation.text}
           <Cites ids={kit.simple_explanation.source_ids} index={index} />
         </p>
       ) : null;
     case "detailed_explanation":
       return (
-        <ol className="flex flex-col gap-3">
-          {kit.detailed_explanation?.map((s, i) => (
-            <li key={i} className="flex gap-3">
-              <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand-tint text-sm font-bold text-brand">{i + 1}</span>
-              <span>
+        <div className="max-w-[72ch]">
+          <Steps>
+            {(kit.detailed_explanation ?? []).map((s, i) => (
+              <span key={i}>
                 {s.text}
                 <Cites ids={s.source_ids} index={index} />
               </span>
-            </li>
-          ))}
-        </ol>
+            ))}
+          </Steps>
+        </div>
       );
     case "numerical": {
       const n = kit.numerical;
       if (!n) return null;
       return (
-        <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-5">
           {n.given.length > 0 && (
             <ul className="flex flex-wrap gap-2">
               {n.given.map((g, i) => (
-                <li key={i} className="rounded-pill bg-brand-tint px-3 py-1 text-sm text-brand">{g}</li>
+                <li key={i} className="tag tag-tint">{g}</li>
               ))}
             </ul>
           )}
-          <p className="rounded-xl bg-surface px-4 py-3 font-mono text-sm">{n.formula}</p>
-          <ol className="list-decimal space-y-2 pl-5">{n.steps.map((s, i) => <li key={i}>{s}</li>)}</ol>
-          <p className="rounded-xl border-2 border-brand px-4 py-3 font-semibold text-ink">
+          <p className="note bg-inset text-center text-lg font-semibold text-ink">{n.formula}</p>
+          <Steps>{n.steps}</Steps>
+          <p className="note note-ok text-lg font-semibold">
             {n.answer}
             <Cites ids={n.source_ids} index={index} />
           </p>
@@ -363,47 +394,52 @@ function SectionBody({ kit, section, index, ui, query }: { kit: Kit; section: Se
     }
     case "examples":
       return (
-        <div className="grid gap-3 md:grid-cols-2">
+        <div className="divide-y divide-line">
           {kit.examples?.map((e, i) => (
-            <Card key={i}>
-              <h4 className="font-bold">{e.title}</h4>
-              <p className="mt-1">{e.body}<Cites ids={e.source_ids} index={index} /></p>
-              <p className="mt-2 text-sm text-muted">{e.why_it_fits}</p>
-            </Card>
+            <div key={i} className="grid gap-x-8 gap-y-1 py-5 first:pt-0 last:pb-0 md:grid-cols-[13rem_minmax(0,1fr)]">
+              <h4 className="title-sm">{e.title}</h4>
+              <div>
+                <p>
+                  {e.body}
+                  <Cites ids={e.source_ids} index={index} />
+                </p>
+                <p className="mt-1.5 text-[0.9375rem] text-muted">{e.why_it_fits}</p>
+              </div>
+            </div>
           ))}
         </div>
       );
     case "stories":
       return (
-        <div className="flex flex-col gap-3">
+        <div className="flex max-w-[72ch] flex-col gap-8">
           {kit.stories?.map((s, i) => (
-            <Card key={i}>
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h4 className="font-bold">{s.title}</h4>
+            <div key={i}>
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <h4 className="title-md">{s.title}</h4>
                 <ExtraBadge ui={ui} />
               </div>
-              <p className="mt-2 leading-relaxed">{s.body}</p>
-              <p className="mt-2 text-sm text-muted">{s.why_it_fits}</p>
-            </Card>
+              <p className="mt-2 text-[1.0625rem] leading-relaxed">{s.body}</p>
+              <p className="mt-2 text-[0.9375rem] text-muted">{s.why_it_fits}</p>
+            </div>
           ))}
         </div>
       );
     case "mnemonics":
       return (
-        <div className="flex flex-col gap-3">
+        <div className="flex flex-col gap-8">
           {kit.mnemonics?.map((m, i) => (
-            <Card key={i}>
-              <div className="flex flex-wrap items-start justify-between gap-2">
-                <p className="font-display text-xl font-extrabold text-brand">{m.phrase}</p>
+            <div key={i}>
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <p className="title-lg text-tint">{m.phrase}</p>
                 <ExtraBadge ui={ui} />
               </div>
               <ol className="mt-3 flex flex-wrap gap-2">
                 {m.expands_to.map((x, k) => (
-                  <li key={k} className="rounded-pill border border-line px-3 py-1 text-sm">{x}</li>
+                  <li key={k} className="tag tag-gold px-3 py-1 text-[0.9375rem]">{x}</li>
                 ))}
               </ol>
-              <p className="mt-2 text-sm text-muted">{m.how_to_use}</p>
-            </Card>
+              <p className="mt-3 text-muted">{m.how_to_use}</p>
+            </div>
           ))}
         </div>
       );
@@ -411,30 +447,35 @@ function SectionBody({ kit, section, index, ui, query }: { kit: Kit; section: Se
       return (
         <dl className="divide-y divide-line">
           {kit.terms?.map((x, i) => (
-            <div key={i} className="grid gap-1 py-3 sm:grid-cols-[minmax(0,14rem)_1fr] sm:gap-4">
-              <dt className="font-bold text-ink">
+            <div key={i} className="grid gap-x-8 gap-y-1 py-4 first:pt-0 last:pb-0 md:grid-cols-[13rem_minmax(0,1fr)]">
+              <dt className="font-semibold text-ink">
                 {x.term}
                 {x.english_term && x.english_term !== x.term ? <span className="block text-sm font-normal text-muted">{x.english_term}</span> : null}
               </dt>
-              <dd>{x.definition}<Cites ids={x.source_ids} index={index} /></dd>
+              <dd>
+                {x.definition}
+                <Cites ids={x.source_ids} index={index} />
+              </dd>
             </div>
           ))}
         </dl>
       );
     case "misconceptions":
       return (
-        <div className="flex flex-col gap-3">
+        <div className="flex flex-col gap-4">
           {kit.misconceptions?.map((m, i) => (
-            <div key={i} className="grid gap-2 md:grid-cols-2">
-              <div className="rounded-xl border border-danger/30 bg-danger/5 p-3">
-                <span className="mb-1 block text-xs font-bold uppercase tracking-wide text-danger">✗ {pick(ui, "Students often think", "भ्रांति")}</span>
-                {m.wrong}
+            <div key={i} className="grid overflow-hidden rounded-[14px] md:grid-cols-2">
+              <div className="bg-danger-soft px-5 py-4">
+                <p className="text-sm font-semibold text-danger">{pick(ui, "Students often think", "भ्रांति")}</p>
+                <p className="mt-1 text-ink">{m.wrong}</p>
                 <ResearchNote id={m.research_id} ui={ui} />
               </div>
-              <div className="rounded-xl border border-success/30 bg-success/5 p-3">
-                <span className="mb-1 block text-xs font-bold uppercase tracking-wide text-success">✓ {pick(ui, "Actually", "सही बात")}</span>
-                {m.correct}
-                <Cites ids={m.source_ids} index={index} />
+              <div className="bg-success-soft px-5 py-4">
+                <p className="text-sm font-semibold text-success">{pick(ui, "Actually", "सही बात")}</p>
+                <p className="mt-1 text-ink">
+                  {m.correct}
+                  <Cites ids={m.source_ids} index={index} />
+                </p>
               </div>
             </div>
           ))}
@@ -444,17 +485,23 @@ function SectionBody({ kit, section, index, ui, query }: { kit: Kit; section: Se
       const a = kit.activity;
       if (!a) return null;
       return (
-        <div className="flex flex-col gap-4">
-          <div className="flex flex-wrap items-baseline gap-3">
-            <h4 className="font-display text-lg font-bold">{a.title}</h4>
-            <span className="rounded-pill bg-brand-tint px-3 py-0.5 text-sm font-semibold text-brand">{a.minutes} {pick(ui, "min", "मिनट")}</span>
+        <div className="flex flex-col gap-5">
+          <div className="flex flex-wrap items-baseline justify-between gap-3">
+            <h4 className="title-md">{a.title}</h4>
+            <span className="num text-muted">{a.minutes} {pick(ui, "min", "मिनट")}</span>
           </div>
           {a.materials.length > 0 && (
-            <ul className="flex flex-wrap gap-2">{a.materials.map((m, i) => <li key={i} className="rounded-pill border border-line px-3 py-1 text-sm">{m}</li>)}</ul>
+            <ul className="flex flex-wrap gap-2">{a.materials.map((m, i) => <li key={i} className="tag">{m}</li>)}</ul>
           )}
-          <ol className="list-decimal space-y-2 pl-5">{a.steps.map((s, i) => <li key={i}>{s}</li>)}</ol>
-          <p className="rounded-xl border border-warning/40 bg-warning/5 px-4 py-3 text-sm"><strong>{pick(ui, "Safety: ", "सुरक्षा: ")}</strong>{a.safety}</p>
-          <p className="text-sm"><strong>{pick(ui, "Check question: ", "जाँच प्रश्न: ")}</strong>{a.check_question}</p>
+          <Steps>{a.steps}</Steps>
+          <p className="note note-warn">
+            <strong className="font-semibold">{pick(ui, "Safety: ", "सुरक्षा: ")}</strong>
+            {a.safety}
+          </p>
+          <p>
+            <strong className="font-semibold text-ink">{pick(ui, "Check question: ", "जाँच प्रश्न: ")}</strong>
+            {a.check_question}
+          </p>
         </div>
       );
     }
@@ -463,32 +510,33 @@ function SectionBody({ kit, section, index, ui, query }: { kit: Kit; section: Se
       if (!e) return null;
       const marks = [...new Set(e.questions.map((q) => q.marks))].sort((a, b) => a - b);
       return (
-        <div className="flex flex-col gap-5">
+        <div className="flex flex-col gap-7">
           {marks.map((m) => (
-            <div key={m}>
-              <h4 className="mb-2 text-sm font-bold uppercase tracking-wide text-muted">{m} {pick(ui, m === 1 ? "mark" : "marks", "अंक")}</h4>
-              <ol className="list-decimal space-y-3 pl-5">
+            <Part key={m} title={<>{m} {pick(ui, m === 1 ? "mark" : "marks", "अंक")}</>}>
+              <ol className="divide-y divide-line">
                 {e.questions.filter((q) => q.marks === m).map((q, i) => (
-                  <li key={i}>
-                    {q.question}
-                    {(q.level || q.format) && (
-                      <span className="ml-2 inline-flex flex-wrap gap-1 align-middle">
-                        {q.level && <span className="chip chip-green py-0.5" title={pick(ui, "Bloom's level", "ब्लूम स्तर")}>{lbl(BLOOM_LABELS[q.level], ui)}</span>}
-                        {q.format && <span className="chip py-0.5">{lbl(FORMAT_LABELS[q.format], ui)}</span>}
-                      </span>
-                    )}
+                  <li key={i} className="grid grid-cols-[1.75rem_minmax(0,1fr)] py-3">
+                    <span className="num font-semibold text-tint">{i + 1}</span>
+                    <div>
+                      <p className="text-ink">{q.question}</p>
+                      {(q.level || q.format) && (
+                        <p className="mt-0.5 text-sm text-muted">
+                          {[q.format && lbl(FORMAT_LABELS[q.format], ui), q.level && lbl(BLOOM_LABELS[q.level], ui)].filter(Boolean).join(" · ")}
+                        </p>
+                      )}
+                    </div>
                   </li>
                 ))}
               </ol>
-            </div>
+            </Part>
           ))}
-          <Card>
-            <h4 className="font-bold">{pick(ui, "Model answer outline", "आदर्श उत्तर की रूपरेखा")}</h4>
-            <p className="mt-1 text-muted">{e.model_answer.question}</p>
-            <ul className="mt-2 list-disc space-y-1 pl-5">{e.model_answer.points.map((p, i) => <li key={i}>{p}</li>)}</ul>
-          </Card>
+          <div className="inset px-5 py-4">
+            <h4 className="title-sm">{pick(ui, "Model answer outline", "आदर्श उत्तर की रूपरेखा")}</h4>
+            <p className="mb-2 mt-1 text-muted">{e.model_answer.question}</p>
+            <Bullets items={e.model_answer.points} />
+          </div>
           <BloomSpread levels={e.questions.map((q) => q.level).filter(Boolean)} ui={ui} />
-          <p className="text-xs text-muted">{pick(ui, "Practice questions written for this kit — not from real board papers.", "अभ्यास प्रश्न — वास्तविक बोर्ड प्रश्नपत्रों से नहीं।")}</p>
+          <p className="text-sm text-muted">{pick(ui, "Practice questions written for this kit — not from real board papers.", "अभ्यास प्रश्न — वास्तविक बोर्ड प्रश्नपत्रों से नहीं।")}</p>
         </div>
       );
     }
@@ -496,46 +544,63 @@ function SectionBody({ kit, section, index, ui, query }: { kit: Kit; section: Se
       const p = kit.lesson_plan;
       if (!p) return null;
       return (
-        <div className="flex flex-col gap-4">
-          <div>
-            <h4 className="mb-1 text-sm font-bold uppercase tracking-wide text-muted">{pick(ui, "Objectives", "उद्देश्य")}</h4>
-            <ul className="list-disc space-y-1 pl-5">{p.objectives.map((o, i) => <li key={i}>{o}</li>)}</ul>
-          </div>
+        <div className="flex flex-col gap-7">
+          <Part title={pick(ui, "Objectives", "उद्देश्य")}>
+            <Bullets items={p.objectives} />
+          </Part>
           {p.prior_knowledge && (
-            <Card>
-              <h4 className="font-bold">{pick(ui, "Start from what they know", "पूर्व ज्ञान से जोड़ें")}</h4>
-              <p className="mt-1">{p.prior_knowledge}</p>
-            </Card>
+            <Part title={pick(ui, "Start from what they know", "पूर्व ज्ञान से जोड़ें")}>
+              <p>{p.prior_knowledge}</p>
+            </Part>
           )}
-          <ol className="relative flex flex-col gap-3 border-l-2 border-line pl-5">
+          <ol className="divide-y divide-line">
             {p.phases.map((ph, i) => (
-              <li key={i}>
-                <span className="absolute -left-[9px] mt-1.5 h-4 w-4 rounded-full border-2 border-brand bg-surface" aria-hidden />
-                <p className="font-bold">{ph.title} <span className="font-normal text-muted">· {ph.minutes} {pick(ui, "min", "मिनट")}</span></p>
-                <p>{ph.teacher_does}</p>
+              <li key={i} className="grid gap-x-5 gap-y-1 py-4 first:pt-0 sm:grid-cols-[5rem_minmax(0,1fr)]">
+                <p className="num font-semibold text-tint">{ph.minutes} {pick(ui, "min", "मिनट")}</p>
+                <div>
+                  <p className="font-semibold text-ink">{ph.title}</p>
+                  <p>{ph.teacher_does}</p>
+                </div>
               </li>
             ))}
           </ol>
           {p.exit_ticket && (
-            <p className="rounded-xl border border-brand/30 bg-brand-tint px-4 py-3"><strong>{pick(ui, "Exit ticket: ", "निकास प्रश्न: ")}</strong>{p.exit_ticket}</p>
+            <p className="note note-gold">
+              <strong className="font-semibold">{pick(ui, "Exit ticket: ", "निकास प्रश्न: ")}</strong>
+              {p.exit_ticket}
+            </p>
           )}
-          <p className="text-sm text-muted">{pick(ui, "Total", "कुल")}: {p.minutes} {pick(ui, "min", "मिनट")}</p>
+          <p className="num text-muted">{pick(ui, "Total", "कुल")}: {p.minutes} {pick(ui, "min", "मिनट")}</p>
         </div>
       );
     }
     case "summary":
     case "links": {
       const items = section === "summary" ? kit.summary : kit.links;
-      return <ul className="list-disc space-y-2 pl-5">{items?.map((s, i) => <li key={i}>{s.text}<Cites ids={s.source_ids} index={index} /></li>)}</ul>;
+      return (
+        <div className="max-w-[72ch]">
+          <Bullets
+            items={(items ?? []).map((s, i) => (
+              <span key={i}>
+                {s.text}
+                <Cites ids={s.source_ids} index={index} />
+              </span>
+            ))}
+          />
+        </div>
+      );
     }
     case "diagram": {
       const d = kit.diagram;
       if (!d) return null;
       return (
-        <div className="flex flex-col gap-3">
-          <h4 className="font-display text-lg font-bold">{d.name}<Cites ids={d.source_ids} index={index} /></h4>
-          <ul className="flex flex-wrap gap-2">{d.labels.map((l, i) => <li key={i} className="rounded-pill bg-brand-tint px-3 py-1 text-sm text-brand">{l}</li>)}</ul>
-          <ol className="list-decimal space-y-2 pl-5">{d.drawing_steps.map((s, i) => <li key={i}>{s}</li>)}</ol>
+        <div className="flex flex-col gap-5">
+          <h4 className="title-md">
+            {d.name}
+            <Cites ids={d.source_ids} index={index} />
+          </h4>
+          <ul className="flex flex-wrap gap-2">{d.labels.map((l, i) => <li key={i} className="tag tag-tint">{l}</li>)}</ul>
+          <Steps>{d.drawing_steps}</Steps>
         </div>
       );
     }
@@ -607,12 +672,19 @@ export function WarningList({ warnings }: { warnings: Warning[] }) {
   if (!warnings.length) return null;
   return (
     <div className="flex flex-col gap-2" role="status">
-      {warnings.map((w, i) => (
-        <details key={i} className="rounded-xl border border-warning/40 bg-warning/5 px-4 py-2 text-sm">
-          <summary className="cursor-pointer font-semibold text-ink">⚠ {w.message}</summary>
-          {w.details?.length ? <ul className="mt-2 list-disc space-y-1 pl-5 text-muted">{w.details.slice(0, 6).map((d, k) => <li key={k}>{d}</li>)}</ul> : null}
-        </details>
-      ))}
+      {warnings.map((w, i) =>
+        w.details?.length ? (
+          <details key={i} className="note note-warn">
+            <summary className="flex items-center justify-between gap-3 font-medium">
+              {w.message}
+              <Icon name="chevron" size={16} className="chevron text-warning" />
+            </summary>
+            <ul className="mt-2 list-disc space-y-1 pl-5 text-[0.9375rem]">{w.details.slice(0, 6).map((d, k) => <li key={k}>{d}</li>)}</ul>
+          </details>
+        ) : (
+          <p key={i} className="note note-warn font-medium">{w.message}</p>
+        ),
+      )}
     </div>
   );
 }
@@ -644,12 +716,12 @@ function SourceLinks({ source, ui }: { source: SourceRef; ui: UiLang }) {
   return (
     <span className="mt-1 flex flex-wrap gap-x-4 gap-y-1">
       {pdf && (
-        <a href={pdf} target="_blank" rel="noreferrer" className="text-brand underline underline-offset-2 hover:decoration-2">
+        <a href={pdf} target="_blank" rel="noreferrer" className="link">
           {page ? (publisherOf(source.book_code) === "CBSE" ? pick(ui, `Open CBSE PDF at page ${page} ↗`, `CBSE PDF, पृष्ठ ${page} खोलें ↗`) : pick(ui, `Open NCERT PDF at page ${page} ↗`, `NCERT PDF, पृष्ठ ${page} खोलें ↗`)) : "ncert.nic.in ↗"}
         </a>
       )}
-      {reader && !isEmbedded() && (
-        <a href={reader} className="text-brand underline underline-offset-2 hover:decoration-2">
+      {reader && (
+        <a href={reader} className="link">
           {pick(ui, "Read it here", "यहीं पढ़ें")}
         </a>
       )}
@@ -659,22 +731,27 @@ function SourceLinks({ source, ui }: { source: SourceRef; ui: UiLang }) {
 
 export function SourceList({ sources, ui }: { sources: SourceRef[]; ui: UiLang }) {
   return (
-    <section aria-labelledby="sources-heading" className="rounded-card border border-card-border bg-card p-5 shadow-card">
-      <h3 id="sources-heading" className="font-display text-base font-bold">{t("sources", ui)}</h3>
-      <ol className="mt-3 flex flex-col gap-2">
+    <section aria-labelledby="sources-heading" className="card p-5 sm:p-7">
+      <h3 id="sources-heading" className="title-md">{t("sources", ui)}</h3>
+      <ol className="mt-3 divide-y divide-line">
         {sources.map((s, i) => (
-          <li key={s.id} id={`source-${i + 1}`} className="flex gap-3 text-sm scroll-mt-24 target:rounded-lg target:bg-brand-tint">
-            <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand-tint text-xs font-bold text-brand">{i + 1}</span>
-            <span className="min-w-0">
-              <span className="font-semibold text-ink">Class {s.class} · {s.subject}{s.book_title && s.book_title !== s.subject ? ` · ${s.book_title}` : ""}</span>
-              <span className="block text-muted">
-                {s.chapter != null ? `${t("chapter", ui)} ${printedChapter(s.book_code, s.chapter)}: ` : ""}
-                {s.chapter_title}
-                {s.pages ? ` · ${t("pages", ui)} ${s.pages}` : ""}
-                {s.quality !== "ok" ? " · OCR" : ""}
-              </span>
+          <li key={s.id} id={`source-${i + 1}`} className="grid scroll-mt-20 grid-cols-[1.75rem_minmax(0,1fr)] rounded-lg py-3 text-[0.9375rem] transition-colors duration-500 target:bg-tint-soft">
+            <span className="num pl-1 font-semibold text-tint">{i + 1}</span>
+            <div className="flex min-w-0 flex-wrap items-start justify-between gap-x-6 gap-y-1">
+              <p className="min-w-0">
+                <span className="font-medium text-ink">
+                  {s.chapter != null ? `${t("chapter", ui)} ${printedChapter(s.book_code, s.chapter)}: ` : ""}
+                  {s.chapter_title}
+                </span>
+                <span className="block text-sm text-muted">
+                  {t("class", ui)} {s.class} · {s.subject}
+                  {s.book_title && s.book_title !== s.subject ? ` · ${s.book_title}` : ""}
+                  {s.pages ? ` · ${t("pages", ui)} ${s.pages}` : ""}
+                  {s.quality !== "ok" ? " · OCR" : ""}
+                </span>
+              </p>
               <SourceLinks source={s} ui={ui} />
-            </span>
+            </div>
           </li>
         ))}
       </ol>
@@ -682,19 +759,20 @@ export function SourceList({ sources, ui }: { sources: SourceRef[]; ui: UiLang }
   );
 }
 
-export function KitView({ res, ui, query }: { res: KitResponse; ui: UiLang; query?: string }) {
+export function KitView({ res, ui, query, actions }: { res: KitResponse; ui: UiLang; query?: string; /** Buttons that change this kit, shown under its title. */ actions?: ReactNode }) {
   const langs = (["en", "hi", "ta"] as const).filter((l) => res.kits[l]);
   const first = res.kits[langs[0]];
   const sections = ORDER.filter((s) => langs.some((l) => hasSection(res.kits[l], s)));
   const [active, setActive] = useState<Section>(sections[0] ?? "simple_explanation");
   const [copied, setCopied] = useState(false);
+  const id = useId();
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const index = useMemo(() => new Map(res.sources.map((s, i) => [s.id, i + 1])), [res.sources]);
   const gradeNote = langs.map((l) => res.kits[l]?.grade_note).find((g) => g?.trim());
 
   const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
     const i = sections.indexOf(active);
-    const next = e.key === "ArrowRight" ? i + 1 : e.key === "ArrowLeft" ? i - 1 : e.key === "Home" ? 0 : e.key === "End" ? sections.length - 1 : null;
+    const next = e.key === "ArrowRight" || e.key === "ArrowDown" ? i + 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? i - 1 : e.key === "Home" ? 0 : e.key === "End" ? sections.length - 1 : null;
     if (next == null) return;
     e.preventDefault();
     const n = (next + sections.length) % sections.length;
@@ -713,77 +791,89 @@ export function KitView({ res, ui, query }: { res: KitResponse; ui: UiLang; quer
     }
   };
 
+  // On a phone the section names sit in one row: keep the chosen one in view.
+  const choose = (section: Section, el: HTMLElement) => {
+    setActive(section);
+    const row = el.parentElement;
+    row?.scrollTo({ left: el.offsetLeft - row.clientWidth / 2 + el.clientWidth / 2, behavior: "smooth" });
+  };
+
   return (
-    <article className="flex flex-col gap-4" aria-label={first?.topic}>
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div className="min-w-0">
-          <h2 className="font-display text-2xl font-extrabold sm:text-3xl" lang={langs[0]}>
-            {langs.map((l) => res.kits[l]?.topic).join(" · ")}
-          </h2>
-          <p className="mt-1 text-sm text-muted">
-            {res.sources[0] ? `Class ${res.sources[0].class} · ${res.sources[0].subject} · ${res.sources[0].chapter_title}` : null}
-          </p>
-        </div>
-        <div className="flex gap-2 print:hidden">
-          <button type="button" onClick={copy} className="rounded-pill border border-line bg-card px-4 py-2 text-sm font-semibold hover:border-brand">
-            {copied ? t("copied", ui) : t("copy", ui)}
-          </button>
-          <button type="button" onClick={() => window.print()} className="rounded-pill border border-line bg-card px-4 py-2 text-sm font-semibold hover:border-brand">
-            {t("print", ui)}
-          </button>
-        </div>
-      </header>
-
-      {gradeNote && <p className="rounded-xl border border-brand/30 bg-brand-tint px-4 py-3 text-sm text-ink">{gradeNote}</p>}
-      <Outcomes res={res} langs={langs} ui={ui} />
-      <WarningList warnings={res.warnings} />
-
-      <div role="tablist" aria-label="Kit sections" onKeyDown={onKey} className="-mx-1 flex gap-1 overflow-x-auto px-1 pb-1 print:hidden">
-        {sections.map((s, i) => (
-          <button
-            key={s}
-            ref={(el) => {
-              tabRefs.current[i] = el;
-            }}
-            role="tab"
-            id={`tab-${s}`}
-            aria-selected={active === s}
-            aria-controls={`panel-${s}`}
-            tabIndex={active === s ? 0 : -1}
-            onClick={() => setActive(s)}
-            className={`shrink-0 rounded-pill px-4 py-2 text-sm font-semibold transition-colors ${active === s ? "bg-brand text-on-brand" : "bg-card text-ink hover:bg-brand-tint"}`}
-          >
-            {lbl(SECTION_LABELS[s], ui)}
-          </button>
-        ))}
-      </div>
-
-      {/* Screen: the active section. Print: every section. */}
-      {sections.map((s) => (
-        <div
-          key={s}
-          role="tabpanel"
-          id={`panel-${s}`}
-          aria-labelledby={`tab-${s}`}
-          className={`${active === s ? "block" : "hidden"} rounded-card border border-card-border bg-card p-5 shadow-card print:block print:break-inside-avoid sm:p-6`}
-        >
-          <h3 className="sr-only print:not-sr-only print:mb-3 print:font-display print:text-lg print:font-bold">{lbl(SECTION_LABELS[s], ui)}</h3>
-          <div className={`grid gap-6 ${langs.length > 1 ? "lg:grid-cols-2" : ""}`}>
-            {langs.map((l) =>
-              hasSection(res.kits[l], s) ? (
-                <div key={l} lang={l} className="min-w-0">
-                  {langs.length > 1 && <p className="mb-2 text-xs font-bold uppercase tracking-wide text-muted">{LANG_NAMES[l]}</p>}
-                  <SectionBody kit={res.kits[l]!} section={s} index={index} ui={uiFor(l)} query={query ?? (res as { query?: string }).query} />
-                </div>
-              ) : null,
-            )}
+    <article className="flex flex-col gap-6" aria-label={first?.topic}>
+      <header className="flex flex-col gap-4">
+        <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
+          <div className="min-w-0 flex-1 basis-72">
+            <h2 className={query ? "title-lg" : "title-xl"} lang={langs[0]}>
+              {langs.map((l) => res.kits[l]?.topic).join(" · ")}
+            </h2>
+            <p className="mt-1.5 text-muted">{res.sources[0] ? `${t("class", ui)} ${res.sources[0].class} · ${res.sources[0].subject} · ${res.sources[0].chapter_title}` : null}</p>
+          </div>
+          <div className="flex gap-2 print:hidden">
+            <button type="button" onClick={copy} className="btn btn-gray btn-sm">
+              {copied ? t("copied", ui) : t("copy", ui)}
+            </button>
+            <button type="button" onClick={() => window.print()} className="btn btn-gray btn-sm">
+              {t("print", ui)}
+            </button>
           </div>
         </div>
-      ))}
+        {actions}
+        {gradeNote && <p className="note note-tint">{gradeNote}</p>}
+        <Outcomes res={res} langs={langs} ui={ui} />
+        <WarningList warnings={res.warnings} />
+      </header>
+
+      <div className="grid items-start gap-4 lg:grid-cols-[11.5rem_minmax(0,1fr)] lg:gap-6">
+        <div
+          role="tablist"
+          aria-label="Kit sections"
+          onKeyDown={onKey}
+          className="scroll-x sticky top-12 z-10 -mx-4 flex gap-1 bg-ground/90 px-4 py-2 backdrop-blur-xl sm:-mx-8 sm:px-8 lg:top-16 lg:mx-0 lg:flex-col lg:overflow-visible lg:bg-transparent lg:p-0 lg:backdrop-blur-none print:hidden"
+        >
+          {sections.map((s, i) => (
+            <button
+              key={s}
+              ref={(el) => {
+                tabRefs.current[i] = el;
+              }}
+              type="button"
+              role="tab"
+              id={`tab-${s}`}
+              aria-selected={active === s}
+              aria-controls={`panel-${s}`}
+              tabIndex={active === s ? 0 : -1}
+              onClick={(e) => choose(s, e.currentTarget)}
+              className={`relative flex min-h-10 shrink-0 items-center whitespace-nowrap rounded-full px-4 text-[0.9375rem] transition-colors active:opacity-70 lg:rounded-xl lg:px-3.5 ${active === s ? "font-semibold text-on-tint" : "font-medium text-muted hover:text-ink"}`}
+            >
+              {active === s && <motion.span layoutId={`tab-thumb-${id}`} transition={SPRING} className="absolute inset-0 bg-tint" style={{ borderRadius: 12 }} aria-hidden />}
+              <span className="relative">{lbl(SECTION_LABELS[s], ui)}</span>
+            </button>
+          ))}
+        </div>
+
+        {/* Screen: the active section. Print: every section. */}
+        <div className="min-w-0">
+          {sections.map((s) => (
+            <div key={s} role="tabpanel" id={`panel-${s}`} aria-labelledby={`tab-${s}`} className={`${active === s ? "arrive block" : "hidden"} card p-5 sm:p-8 print:mb-4 print:block print:break-inside-avoid`}>
+              <h3 className="sr-only print:not-sr-only print:mb-3 print:text-lg print:font-bold">{lbl(SECTION_LABELS[s], ui)}</h3>
+              <div className={`grid gap-8 ${langs.length > 1 ? "xl:grid-cols-2" : ""}`}>
+                {langs.map((l) =>
+                  hasSection(res.kits[l], s) ? (
+                    <div key={l} lang={l} className="min-w-0">
+                      {langs.length > 1 && <p className="label mb-2">{LANG_NAMES[l]}</p>}
+                      <SectionBody kit={res.kits[l]!} section={s} index={index} ui={uiFor(l)} query={query ?? (res as { query?: string }).query} />
+                    </div>
+                  ) : null,
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
 
       <SourceList sources={res.sources} ui={ui} />
-      <p className="text-xs text-muted">
-        {t("review", ui)} · {t("modelNote", ui)}: {res.meta.model} · {(res.meta.ms / 1000).toFixed(1)} s
+      <p className="num text-sm text-muted">
+        {t("modelNote", ui)}: {res.meta.model} · {(res.meta.ms / 1000).toFixed(1)} s
       </p>
     </article>
   );

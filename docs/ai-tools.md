@@ -1,10 +1,10 @@
 # AI tools used (declaration)
 
-The hackathon rules allow AI coding tools if they are declared. We used:
+We used:
 
 | Tool | Used for |
 |---|---|
-| Claude Code (Anthropic) | Planning, writing and reviewing code, tests and documentation in this repository; reading design tokens from the LearningPanda site; drafting the evaluation question set |
+| Claude Code (Anthropic) | Planning, writing and reviewing code, tests and documentation in this repository; drafting the evaluation question set |
 | Google Gemini API | Runtime only: the agent uses Gemini (`gemini-3.1-flash-lite`, with `gemini-3.5-flash-lite` as fallback) to write teaching kits and to check their grounding |
 | multilingual-e5-small (open-source, via Hugging Face transformers.js) | Runtime only: local search embeddings for English and Hindi, run on the machine without an API |
 

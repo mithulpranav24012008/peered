@@ -1,7 +1,9 @@
 import { requireTeacher } from "@/lib/auth/current";
 import { Workspace, type WorkspaceInitial } from "@/components/workspace";
 import { getProfile } from "@/lib/profile";
+import { listKits } from "@/lib/history";
 import { profileDefaults, subjectsFor } from "@/lib/profile-schema";
+import { pick } from "@/lib/ui-text";
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
@@ -28,5 +30,10 @@ export default async function Home({ searchParams }: { searchParams: SearchParam
     language: lang === "hi" ? "hi" : lang === "both" ? "both" : lang === "en" ? "en" : d.language,
     mySubjects: { "10": subjectsFor(profile, 10), "12": subjectsFor(profile, 12) },
   };
-  return <Workspace teacher={teacher.name} initial={initial} />;
+  const recent = (await listKits(teacher.id, "", 5)).map((k) => ({
+    id: k.id,
+    topic: k.topic,
+    detail: [k.class ? `${pick(initial.language, "Class", "कक्षा")} ${k.class}` : null, k.subject, k.chapter_title].filter(Boolean).join(" · "),
+  }));
+  return <Workspace teacher={teacher.name} initial={initial} recent={recent} />;
 }

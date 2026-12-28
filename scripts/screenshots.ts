@@ -20,7 +20,16 @@ async function signIn(page: Page) {
   await page.goto(`${BASE}/sign-in`);
   await page.getByLabel(/Your name/).fill("Mrs. Sharma");
   await page.getByRole("button", { name: "Continue as demo teacher" }).click();
-  await page.waitForURL(`${BASE}/`);
+  // A new teacher is asked once what they teach; a returning one lands in the workspace.
+  const asked = page.getByRole("heading", { name: "What do you teach?" });
+  await asked.or(page.getByLabel("What do you want to teach?")).first().waitFor();
+  if (await asked.isVisible()) {
+    await page.getByRole("button", { name: "Class 10", exact: true }).click();
+    await page.getByRole("button", { name: "Science", exact: true }).click();
+    await page.getByRole("button", { name: "Social Science", exact: true }).click();
+    await page.getByRole("button", { name: "Save and start" }).click();
+    await page.waitForURL(`${BASE}/`);
+  }
 }
 
 async function main() {
@@ -33,7 +42,6 @@ async function main() {
   await shot(desk, "01-sign-in");
   await signIn(desk);
   await shot(desk, "02-workspace");
-  await desk.getByLabel("Subject").selectOption("Science");
   await desk.getByLabel("Chapter").selectOption("jesc1:9");
   await desk.getByLabel("What do you want to teach?").fill("Explain refraction of light");
   await desk.getByRole("button", { name: "Make teaching kit" }).click();
@@ -55,8 +63,12 @@ async function main() {
   // Phone, Hindi kit.
   const phone = await browser.newPage({ viewport: { width: 390, height: 844 }, colorScheme: "light", deviceScaleFactor: 2, isMobile: true });
   await phone.context().addCookies(await desk.context().cookies());
-  await phone.goto(`${BASE}/`);
+  // The language is set in Settings.
+  await phone.goto(`${BASE}/settings`);
   await phone.getByRole("radio", { name: "हिन्दी" }).click();
+  await phone.getByRole("button", { name: "Save changes" }).click();
+  await phone.getByRole("status").filter({ hasText: "Saved" }).waitFor();
+  await phone.goto(`${BASE}/`);
   await phone.getByLabel("आप क्या पढ़ाना चाहते हैं?").fill("संघवाद किसे कहते हैं?");
   await phone.getByRole("button", { name: "टीचिंग किट बनाइए" }).click();
   await phone.getByRole("tablist", { name: "Kit sections" }).waitFor({ timeout: 120_000 });

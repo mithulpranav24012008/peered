@@ -6,7 +6,7 @@ import { readySolutions, searchQuestions } from "@/lib/questions/store";
 import { PageShell } from "@/components/page-shell";
 import { QuestionBank } from "@/components/question-bank";
 
-export const metadata: Metadata = { title: "Book questions · Panda Teacher Companion" };
+export const metadata: Metadata = { title: "Book questions · PeerED" };
 
 /** Reads the session cookie before rendering (to redirect signed-out visitors), so this route renders per request. */
 export const instant = false;

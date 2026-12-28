@@ -6,7 +6,7 @@ import { teacherLang } from "@/lib/profile";
 import { PageShell } from "@/components/page-shell";
 import { NotesBoard } from "@/components/notes-board";
 
-export const metadata: Metadata = { title: "Notes · Panda Teacher Companion" };
+export const metadata: Metadata = { title: "Notes · PeerED" };
 
 /** Reads the session cookie before rendering (to redirect signed-out visitors), so this route renders per request. */
 export const instant = false;

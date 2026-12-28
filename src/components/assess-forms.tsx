@@ -1,11 +1,16 @@
 "use client";
 
 import { pick } from "@/lib/ui-text";
+import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import type { TestResponse } from "@/agent/assess";
 import { apiFetch } from "@/lib/client/api";
 import type { ChapterGroup } from "@/lib/profile";
 import { ChapterPicker } from "./chapter-picker";
+import { FormSection, Working } from "./ui/form";
+import { Icon } from "./ui/icon";
+import { Segmented } from "./ui/segmented";
+import { Stepper } from "./ui/stepper";
 import { TestView } from "./assess-view";
 import { paperBlueprint, type PaperFormat } from "@/agent/assess-schema";
 
@@ -14,17 +19,6 @@ type Status<T> = { state: "idle" } | { state: "loading" } | { state: "done"; res
 /** Only chapters that are still chosen and have topics ticked. */
 export function chosenTopics(topics: Record<string, string[]>, chapters: string[]) {
   return Object.fromEntries(Object.entries(topics).filter(([k, t]) => chapters.includes(k) && t.length));
-}
-
-const pill = (on: boolean) => `rounded-pill border px-4 py-2 text-sm font-semibold ${on ? "border-brand bg-brand-tint text-brand" : "border-line bg-card hover:border-brand"}`;
-
-function Field({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <fieldset className="min-w-0">
-      <legend className="text-sm font-semibold text-ink">{label}</legend>
-      <div className="mt-2 flex flex-wrap items-center gap-2">{children}</div>
-    </fieldset>
-  );
 }
 
 async function post<T>(url: string, body: unknown, language: string, kind: string): Promise<Status<T>> {
@@ -40,10 +34,10 @@ async function post<T>(url: string, body: unknown, language: string, kind: strin
 }
 
 function Result<T>({ status, wait, render }: { status: Status<T>; wait: string; render: (res: T) => ReactNode }) {
-  if (status.state === "loading") return <div role="status" className="rounded-card border border-card-border bg-card p-6 text-muted shadow-card">{wait}</div>;
+  if (status.state === "loading") return <Working>{wait}</Working>;
   if (status.state === "message")
     return (
-      <p role="alert" className={`rounded-card border p-5 ${status.tone === "error" ? "border-danger/40 bg-danger/5 text-danger" : "border-line bg-card"}`}>
+      <p role="alert" className={`arrive p-5 ${status.tone === "error" ? "rounded-card bg-danger-soft text-ink" : "card"}`}>
         {status.text}
       </p>
     );
@@ -53,33 +47,9 @@ function Result<T>({ status, wait, render }: { status: Status<T>; wait: string; 
 
 function NoSubjects({ lang }: { lang: string }) {
   return (
-    <p className="rounded-card border border-card-border bg-card p-6 shadow-card">
-      {pick(lang, "Add your classes and subjects in", "यहाँ अध्याय चुनने के लिए अपनी कक्षाएँ और विषय")} <a href="/settings" className="text-brand underline">{pick(lang, "Settings", "सेटिंग्स")}</a> {pick(lang, "to pick chapters here.", "में जोड़ें।")}
+    <p className="card p-6">
+      {pick(lang, "Add your classes and subjects in", "यहाँ अध्याय चुनने के लिए अपनी कक्षाएँ और विषय")} <Link href="/settings" className="link">{pick(lang, "Settings", "सेटिंग्स")}</Link> {pick(lang, "to pick chapters here.", "में जोड़ें।")}
     </p>
-  );
-}
-
-/** − n + control for small whole numbers. */
-export function Stepper({ value, min, max, onChange, label, compact = false }: { value: number; min: number; max: number; onChange: (n: number) => void; label: string; compact?: boolean }) {
-  const btn = `flex shrink-0 items-center justify-center rounded-full border border-line bg-card font-bold leading-none hover:border-brand disabled:opacity-40 ${compact ? "h-7 w-7 text-base" : "h-9 w-9 text-lg"}`;
-  return (
-    <span className={`flex items-center ${compact ? "justify-center gap-1" : "gap-2"}`} role="group" aria-label={label}>
-      <button type="button" className={btn} onClick={() => onChange(Math.max(min, value - 1))} disabled={value <= min} aria-label={`${label}: −1`}>
-        −
-      </button>
-      <input
-        type="number"
-        min={min}
-        max={max}
-        value={value}
-        onChange={(e) => onChange(Math.max(min, Math.min(max, Math.round(Number(e.target.value) || 0))))}
-        className={`rounded-pill border border-line bg-surface text-center font-semibold tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none ${compact ? "w-10 px-1 py-1" : "w-16 px-2 py-1.5"}`}
-        aria-label={label}
-      />
-      <button type="button" className={btn} onClick={() => onChange(Math.min(max, value + 1))} disabled={value >= max} aria-label={`${label}: +1`}>
-        +
-      </button>
-    </span>
   );
 }
 
@@ -174,57 +144,51 @@ function TopicPlan({
   };
   const assigned = (f: Format, except = -1) => rows.reduce((n, r, i) => n + (i === except ? 0 : (r.counts[f] ?? 0)), 0);
   const setCount = (i: number, f: Format, n: number) => onChange(rows.map((r, j) => (j === i ? { ...r, counts: { ...r.counts, [f]: n } } : r)));
-  const th = "px-1 py-2 text-center text-xs font-bold uppercase tracking-wide text-muted";
-
   return (
-    <fieldset className="min-w-0">
-      <legend className="text-sm font-semibold text-ink">{L("Questions by topic (optional)", "विषय के अनुसार प्रश्न (वैकल्पिक)")}</legend>
-      <p className="mt-1 text-xs text-muted">
+    <FormSection card title={L("Questions by topic (optional)", "विषय के अनुसार प्रश्न (वैकल्पिक)")}>
+      <p className="-mt-1 max-w-[75ch] text-[0.9375rem] text-muted">
         {L(
           "Pick a topic or subtopic and say how many questions of each kind come from it. Questions you don't assign come from any chosen topic.",
           "कोई विषय या उप-विषय चुनें और बताएँ कि उससे हर प्रकार के कितने प्रश्न आएँ। जो प्रश्न किसी विषय को नहीं दिए, वे किसी भी चुने गए विषय से आएँगे।",
         )}
       </p>
       {!chapters.length ? (
-        <p className="mt-2 text-sm text-muted">{L("Choose chapters first.", "पहले अध्याय चुनें।")}</p>
+        <p className="inset mt-4 px-4 py-3 text-muted">{L("Choose chapters first.", "पहले अध्याय चुनें।")}</p>
       ) : (
         <>
-          <label className="mt-3 flex flex-wrap items-center gap-2 text-sm">
-            <span className="font-semibold">{L("Add a topic", "विषय जोड़ें")}</span>
-            <select
-              value=""
-              onChange={(e) => {
-                const [chapter, topic] = e.target.value.split("|");
-                if (chapter) onChange([...rows, { chapter, topic: topic ?? "", counts: {} }]);
-              }}
-              className="max-w-full rounded-pill border border-line bg-surface px-4 py-2"
-              aria-label={L("Add a topic", "विषय जोड़ें")}
-            >
-              <option value="">{L("Choose a topic or subtopic…", "विषय या उप-विषय चुनें…")}</option>
-              {chapters.map((k) => (
-                <optgroup key={k} label={titleOf(k)}>
-                  {!used.has(`${k}|`) && <option value={`${k}|`}>{L("Whole chapter", "पूरा अध्याय")}</option>}
-                  {offered(k)
-                    .filter((t) => !used.has(`${k}|${t.id}`))
-                    .map((t) => (
-                      <option key={t.id} value={`${k}|${t.id}`}>
-                        {"\u00a0\u00a0".repeat(Math.max(0, t.id.split(".").length - 2))}
-                        {t.id} {t.title}
-                      </option>
-                    ))}
-                  {lists[k] === undefined && <option disabled>{L("Loading topics…", "विषय लोड हो रहे हैं…")}</option>}
-                </optgroup>
-              ))}
-            </select>
-          </label>
+          <select
+            value=""
+            onChange={(e) => {
+              const [chapter, topic] = e.target.value.split("|");
+              if (chapter) onChange([...rows, { chapter, topic: topic ?? "", counts: {} }]);
+            }}
+            className="field mt-4 sm:max-w-md"
+            aria-label={L("Add a topic", "विषय जोड़ें")}
+          >
+            <option value="">{L("Choose a topic or subtopic…", "विषय या उप-विषय चुनें…")}</option>
+            {chapters.map((k) => (
+              <optgroup key={k} label={titleOf(k)}>
+                {!used.has(`${k}|`) && <option value={`${k}|`}>{L("Whole chapter", "पूरा अध्याय")}</option>}
+                {offered(k)
+                  .filter((t) => !used.has(`${k}|${t.id}`))
+                  .map((t) => (
+                    <option key={t.id} value={`${k}|${t.id}`}>
+                      {"\u00a0\u00a0".repeat(Math.max(0, t.id.split(".").length - 2))}
+                      {t.id} {t.title}
+                    </option>
+                  ))}
+                {lists[k] === undefined && <option disabled>{L("Loading topics…", "विषय लोड हो रहे हैं…")}</option>}
+              </optgroup>
+            ))}
+          </select>
           {rows.length > 0 && (
-            <div className="mt-3 overflow-x-auto">
-              <table className="w-full min-w-[36rem] border-collapse text-sm" aria-label={L("Questions by topic", "विषय के अनुसार प्रश्न")}>
+            <div className="scroll-x -mx-5 mt-4 px-5 sm:-mx-7 sm:px-7">
+              <table className="w-full min-w-[36rem] border-collapse text-[0.9375rem]" aria-label={L("Questions by topic", "विषय के अनुसार प्रश्न")}>
                 <thead>
                   <tr className="border-b border-line">
-                    <th className={`${th} text-left`}>{L("Topic", "विषय")}</th>
+                    <th className={`${TH} text-left`}>{L("Topic", "विषय")}</th>
                     {kinds.map((k) => (
-                      <th key={k.f} className={th}>
+                      <th key={k.f} className={`${TH} text-center`}>
                         {k.name}
                       </th>
                     ))}
@@ -234,34 +198,27 @@ function TopicPlan({
                 <tbody>
                   {rows.map((r, i) => (
                     <tr key={`${r.chapter}|${r.topic}`} className="h-14 border-b border-line align-middle">
-                      <td className="px-2 font-semibold leading-tight">{labelOf(r)}</td>
+                      <td className="pr-3 font-medium leading-snug text-ink">{labelOf(r)}</td>
                       {kinds.map((k) => (
-                        <td key={k.f} className="px-1">
-                          <Stepper
-                            compact
-                            value={r.counts[k.f] ?? 0}
-                            min={0}
-                            max={Math.max(0, k.count - assigned(k.f, i))}
-                            label={`${labelOf(r)}: ${k.name}`}
-                            onChange={(n) => setCount(i, k.f, n)}
-                          />
+                        <td key={k.f} className="px-1 text-center">
+                          <Stepper compact value={r.counts[k.f] ?? 0} min={0} max={Math.max(0, k.count - assigned(k.f, i))} label={`${labelOf(r)}: ${k.name}`} onChange={(n) => setCount(i, k.f, n)} />
                         </td>
                       ))}
-                      <td className="px-1 text-center">
-                        <button type="button" onClick={() => onChange(rows.filter((_, j) => j !== i))} className="rounded-full px-2 text-muted hover:text-danger" aria-label={`${L("Remove", "हटाएँ")} ${labelOf(r)}`}>
-                          ×
+                      <td className="text-right">
+                        <button type="button" onClick={() => onChange(rows.filter((_, j) => j !== i))} className="btn h-9 min-h-9 w-9 p-0 text-muted hover:text-danger" aria-label={`${L("Remove", "हटाएँ")} ${labelOf(r)}`}>
+                          <Icon name="close" size={14} />
                         </button>
                       </td>
                     </tr>
                   ))}
                 </tbody>
                 <tfoot>
-                  <tr className="h-10 align-middle text-xs text-muted">
-                    <td className="px-2">{L("Left for any topic", "किसी भी विषय से")}</td>
+                  <tr className="h-11 align-middle text-sm text-muted">
+                    <td>{L("Left for any topic", "किसी भी विषय से")}</td>
                     {kinds.map((k) => {
                       const left = k.count - assigned(k.f);
                       return (
-                        <td key={k.f} className={`px-1 text-center font-semibold tabular-nums ${left < 0 ? "text-danger" : ""}`} data-left={left}>
+                        <td key={k.f} className={`num px-1 text-center font-semibold ${left < 0 ? "text-danger" : ""}`} data-left={left}>
                           {left}
                         </td>
                       );
@@ -274,9 +231,11 @@ function TopicPlan({
           )}
         </>
       )}
-    </fieldset>
+    </FormSection>
   );
 }
+
+const TH = "px-1 py-2 text-sm font-medium text-muted first:pl-0 last:pr-0";
 
 /** Test generator: chapters (and topics), each kind of question with its count, marks and easy/challenging split, time, language. */
 export function TestGenerator({ groups, defaultLanguage }: { groups: ChapterGroup[]; defaultLanguage: "en" | "hi" | "ta" }) {
@@ -316,37 +275,23 @@ export function TestGenerator({ groups, defaultLanguage }: { groups: ChapterGrou
     setStatus(await post<TestResponse>("/api/test", { chapters, sections, topics: chosenTopics(topics, chapters), language }, language, "test"));
   };
 
-  const th = "px-1 py-2 text-center text-xs font-bold uppercase tracking-wide text-muted";
   return (
     <div className="flex flex-col gap-6">
-      <form onSubmit={submit} aria-label={L("Make a test", "परीक्षा बनाइए")} className="flex flex-col gap-5 rounded-card border border-card-border bg-card p-5 shadow-card sm:p-6 print:hidden">
-        <Field label={L("Chapters", "अध्याय")}>
-          <div className="w-full">
-            <ChapterPicker groups={groups} value={chapters} onChange={setChapters} topics={topics} onTopicsChange={setTopics} max={6} lang={language} />
-          </div>
-        </Field>
+      <form onSubmit={submit} aria-label={L("Make a test", "परीक्षा बनाइए")} className="flex flex-col gap-4 print:hidden">
+        <FormSection card title={L("Chapters", "अध्याय")}>
+          <ChapterPicker groups={groups} value={chapters} onChange={setChapters} topics={topics} onTopicsChange={setTopics} max={6} lang={language} />
+        </FormSection>
 
-        {/* min-w-0: a fieldset is never narrower than its content by default, which stops the table scrolling on phones. */}
-        <fieldset className="min-w-0">
-          <legend className="text-sm font-semibold text-ink">{L("Kinds of question (CBSE pattern)", "प्रश्नों के प्रकार (CBSE पैटर्न)")}</legend>
-          <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
-            <span className="text-muted">{L("Quick fill:", "जल्दी भरें:")}</span>
-            {[10, 20, 25, 40, 80].map((m) => (
-              <button
-                key={m}
-                type="button"
-                onClick={() => setRows((rs) => rowsFor(m, rs))}
-                className={pill(false)}
-              >
-                {m} {L("marks", "अंक")}
-              </button>
-            ))}
+        <FormSection card title={L("Kinds of question (CBSE pattern)", "प्रश्नों के प्रकार (CBSE पैटर्न)")}>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <span className="text-[0.9375rem] text-muted">{L("Quick fill:", "जल्दी भरें:")}</span>
+            <Segmented kind="button" label={L("Quick fill:", "जल्दी भरें:")} options={[10, 20, 25, 40, 80].map((m) => ({ value: m, label: `${m} ${L("marks", "अंक")}` }))} value={total} onChange={(m) => setRows((rs) => rowsFor(m, rs))} />
           </div>
-          <p className="mt-2 text-xs text-muted sm:hidden">{L("Swipe the table sideways to see every column.", "सभी कॉलम देखने के लिए तालिका को बगल में खिसकाएँ।")}</p>
-          <div className="mt-3 overflow-x-auto">
-            <table className="w-full min-w-[47rem] table-fixed border-collapse text-sm">
+          <p className="mt-3 text-sm text-muted sm:hidden">{L("Swipe the table sideways to see every column.", "सभी कॉलम देखने के लिए तालिका को बगल में खिसकाएँ।")}</p>
+          <div className="scroll-x -mx-5 mt-3 px-5 sm:-mx-7 sm:px-7">
+            <table className="w-full min-w-[46rem] table-fixed border-collapse text-[0.9375rem]">
               <colgroup>
-                <col className="w-[10.5rem]" />
+                <col className="w-[11.5rem]" />
                 <col />
                 <col />
                 <col />
@@ -356,13 +301,13 @@ export function TestGenerator({ groups, defaultLanguage }: { groups: ChapterGrou
               </colgroup>
               <thead>
                 <tr className="border-b border-line">
-                  <th className={`${th} text-left`}>{L("Kind", "प्रकार")}</th>
-                  <th className={th}>{L("Questions", "प्रश्न")}</th>
-                  <th className={th}>{L("Marks each", "प्रति प्रश्न अंक")}</th>
-                  <th className={th}>{L("Easy", "आसान")}</th>
-                  <th className={th}>{L("Medium", "मध्यम")}</th>
-                  <th className={th}>{L("Challenging", "कठिन")}</th>
-                  <th className={`${th} text-right`}>{L("Marks", "अंक")}</th>
+                  <th className={`${TH} text-left`}>{L("Kind", "प्रकार")}</th>
+                  <th className={`${TH} text-center`}>{L("Questions", "प्रश्न")}</th>
+                  <th className={`${TH} text-center`}>{L("Marks each", "प्रति प्रश्न अंक")}</th>
+                  <th className={`${TH} text-center`}>{L("Easy", "आसान")}</th>
+                  <th className={`${TH} text-center`}>{L("Medium", "मध्यम")}</th>
+                  <th className={`${TH} text-center`}>{L("Challenging", "कठिन")}</th>
+                  <th className={`${TH} text-right`}>{L("Marks", "अंक")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -371,46 +316,46 @@ export function TestGenerator({ groups, defaultLanguage }: { groups: ChapterGrou
                   const name = pick(language, en, h);
                   return (
                     <tr key={f} className={`h-14 border-b border-line align-middle ${r.on ? "" : "text-muted"}`}>
-                      <td className="px-2">
-                        <label className="flex items-center gap-2 whitespace-nowrap font-semibold leading-tight">
-                          <input type="checkbox" checked={r.on} onChange={(e) => setRow(f, { on: e.target.checked })} className="shrink-0 accent-[var(--brand)]" />
+                      <td>
+                        <label className={`flex min-h-11 items-center gap-2.5 whitespace-nowrap font-medium leading-tight ${r.on ? "text-ink" : ""}`}>
+                          <input type="checkbox" checked={r.on} onChange={(e) => setRow(f, { on: e.target.checked })} className="shrink-0" />
                           {name}
                         </label>
                       </td>
                       {r.on ? (
                         <>
-                          <td className="px-1">
+                          <td className="px-1 text-center">
                             <Stepper compact value={r.count} min={1} max={30} label={`${name}: ${L("questions", "प्रश्न")}`} onChange={(n) => setRow(f, { count: n })} />
                           </td>
-                          <td className="px-1">
+                          <td className="px-1 text-center">
                             <Stepper compact value={r.marks} min={1} max={10} label={`${name}: ${L("marks each", "प्रति प्रश्न अंक")}`} onChange={(n) => setRow(f, { marks: n })} />
                           </td>
-                          <td className="px-1">
+                          <td className="px-1 text-center">
                             <Stepper compact value={r.easy} min={0} max={r.count - r.challenging} label={`${name}: ${L("easy", "आसान")}`} onChange={(n) => setRow(f, { easy: n })} />
                           </td>
-                          <td className="px-1 text-center" aria-label={`${name}: ${L("medium", "मध्यम")}`}>
-                            <span className="inline-block w-10 rounded-pill bg-brand-tint py-1 text-center font-semibold tabular-nums text-brand">{r.count - r.easy - r.challenging}</span>
+                          <td className="num px-1 text-center font-semibold text-ink" aria-label={`${name}: ${L("medium", "मध्यम")}`}>
+                            {r.count - r.easy - r.challenging}
                           </td>
-                          <td className="px-1">
+                          <td className="px-1 text-center">
                             <Stepper compact value={r.challenging} min={0} max={r.count - r.easy} label={`${name}: ${L("challenging", "कठिन")}`} onChange={(n) => setRow(f, { challenging: n })} />
                           </td>
-                          <td className="px-2 text-right font-semibold tabular-nums">{r.count * r.marks}</td>
+                          <td className="num text-right font-semibold text-ink">{r.count * r.marks}</td>
                         </>
                       ) : (
-                        <td colSpan={6} className="px-2 text-center text-xs">{L("Not in this paper", "इस प्रश्नपत्र में नहीं")}</td>
+                        <td colSpan={6} className="px-2 text-center text-sm">{L("Not in this paper", "इस प्रश्नपत्र में नहीं")}</td>
                       )}
                     </tr>
                   );
                 })}
               </tbody>
               <tfoot>
-                <tr className="h-12 align-middle">
-                  <td className="px-2 font-bold">{L("Total", "कुल")}</td>
-                  <td className="px-1 text-center font-semibold tabular-nums">
+                <tr className="h-14 align-middle">
+                  <td className="font-semibold text-ink">{L("Total", "कुल")}</td>
+                  <td className="num px-1 text-center font-semibold">
                     {chosen.reduce((a, [, r]) => a + r.count, 0)} {L("questions", "प्रश्न")}
                   </td>
-                  <td colSpan={4} />
-                  <td className={`whitespace-nowrap px-2 text-right font-display text-lg font-bold tabular-nums ${total > 100 ? "text-danger" : "text-brand"}`} aria-live="polite" data-total-marks={total}>
+                  <td colSpan={3} />
+                  <td colSpan={2} className={`num whitespace-nowrap text-right text-xl font-bold tracking-tight ${total > 100 ? "text-danger" : "text-tint"}`} aria-live="polite" data-total-marks={total}>
                     {total} {L("marks", "अंक")}
                   </td>
                 </tr>
@@ -418,7 +363,7 @@ export function TestGenerator({ groups, defaultLanguage }: { groups: ChapterGrou
             </table>
           </div>
           {total > 100 && <p className="mt-1 text-sm text-danger">{L("Keep the paper at 100 marks or less.", "प्रश्नपत्र 100 अंक या उससे कम रखें।")}</p>}
-        </fieldset>
+        </FormSection>
 
         <TopicPlan
           groups={groups}
@@ -429,15 +374,13 @@ export function TestGenerator({ groups, defaultLanguage }: { groups: ChapterGrou
           onChange={setTopicRows}
           language={language}
         />
-        {overAssigned && <p className="-mt-3 text-sm text-danger">{L("More questions are assigned to topics than that kind has. Lower a topic's count or raise the kind's.", "किसी प्रकार के प्रश्नों से अधिक प्रश्न विषयों को दिए गए हैं। विषय की संख्या घटाएँ या उस प्रकार की बढ़ाएँ।")}</p>}
+        {overAssigned && <p className="note note-bad text-sm">{L("More questions are assigned to topics than that kind has. Lower a topic's count or raise the kind's.", "किसी प्रकार के प्रश्नों से अधिक प्रश्न विषयों को दिए गए हैं। विषय की संख्या घटाएँ या उस प्रकार की बढ़ाएँ।")}</p>}
 
-        <div className="flex flex-wrap gap-6">
-        </div>
-        <div className="flex flex-wrap items-center gap-3">
-          <button type="submit" disabled={!canSubmit} className="btn-primary rounded-pill px-7 py-3 font-bold disabled:opacity-50">
+        <div className="flex flex-wrap items-center gap-4 py-1">
+          <button type="submit" disabled={!canSubmit} className="btn btn-primary w-full sm:w-auto sm:px-8">
             {status.state === "loading" ? L("Making the test…", "परीक्षा बन रही है…") : L("Make the test", "परीक्षा बनाइए")}
           </button>
-          <p className="text-sm text-muted">{L("Exactly the questions, marks and difficulty you set; answer key and marking scheme checked against the book; blueprint by chapter, difficulty and thinking level.", "आपके तय किए प्रश्न, अंक और कठिनाई; उत्तर कुंजी और अंक योजना पुस्तक से जाँची गई; अध्याय, कठिनाई और चिंतन स्तर के अनुसार ब्लूप्रिंट।")}</p>
+          <p className="min-w-60 flex-1 text-[0.9375rem] text-muted">{L("Exactly the questions, marks and difficulty you set; answer key and marking scheme checked against the book; blueprint by chapter, difficulty and thinking level.", "आपके तय किए प्रश्न, अंक और कठिनाई; उत्तर कुंजी और अंक योजना पुस्तक से जाँची गई; अध्याय, कठिनाई और चिंतन स्तर के अनुसार ब्लूप्रिंट।")}</p>
         </div>
       </form>
       <Result status={status} wait={L("Reading the chapters, writing the paper and checking every answer against the book… about 10–40 seconds.", "अध्याय पढ़कर प्रश्नपत्र लिखा जा रहा है और हर उत्तर पुस्तक से जाँचा जा रहा है… लगभग 10–40 सेकंड।")} render={(res) => <TestView key={res.meta.ms} res={res} />} />
