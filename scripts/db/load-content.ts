@@ -8,7 +8,7 @@
  *   data/index/fts.sqlite (questions)  → questions (leaving out data/answers/exclude.json; question-fixes.json applied)
  *
  * The content tables are replaced; teachers' data is never touched. With --app-data it also copies teachers,
- * kits, notes and partner token ids from a local data/app.db (a one-time move from the SQLite version).
+ * kits and notes from a local data/app.db (a one-time move from the SQLite version).
  * Afterwards run `npm run questions:import` to load the written answers.
  *
  * Usage: npm run db:load [-- --app-data]
@@ -169,14 +169,13 @@ async function loadAppData(d: Db) {
       table,
     );
   };
-  await copy("teachers", ["id", "name", "created_at", "device", "external_id", "profile"], ["text", "text", "text", "text", "text", "text"]);
+  await copy("teachers", ["id", "name", "created_at", "device", "profile"], ["text", "text", "text", "text", "text"]);
   await copy("kits", ["id", "teacher_id", "created_at", "query", "language", "topic", "class", "subject", "chapter_title", "response", "rating"], [
     "text", "text", "text", "text", "text", "text", "int", "text", "text", "text", "text",
   ]);
   await copy("notes", ["id", "teacher_id", "created_at", "updated_at", "kind", "title", "body", "audio", "audio_type", "duration_s"], [
     "text", "text", "text", "text", "text", "text", "text", "bytea", "text", "int",
   ]);
-  await copy("lp_token_jti", ["jti", "exp"], ["text", "bigint"]);
   a.close();
 }
 

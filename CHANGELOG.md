@@ -20,7 +20,7 @@ Each entry notes the evaluation metric it moved, once the eval harness exists (D
 - **New colours** from Figma's published *Cobalt sky* and *Wildflower meadow* combinations, in light and dark; printing is always light.
 - The start screen lists the kits made last. The kit's sections sit in a column beside the text on computers. A test's blueprint shows each share of the marks as a bar. The lesson strip uses four colours by who is working.
 - The chapter reader starts every section heading on its own line (some showed as "### 11.1 …").
-- **Removed:** the partner sign-in, the embedded pages, the partner API (`/api/v1/*`) and `/api/auth/session-status`. Their settings (`LP_*`) are no longer read. The unused `lp_token_jti` table is left in the database.
+- **Removed:** the partner sign-in, the embedded pages and the partner API, with their settings and database table.
 - Local development: pages and API routes share one PGlite connection, and its vector extension loads in `next dev`.
 
 ## 23 Dec 2026 — The whole app runs on Supabase Postgres
@@ -221,16 +221,10 @@ Each entry notes the evaluation metric it moved, once the eval harness exists (D
 - The workspace sidebar now shows **only a chapter picker**, built from the teacher's Settings subjects (grouped "Class 10 · Science · <book>"); picking a chapter sets the class and subject, and "Any chapter in my subjects" searches all of them. The class and subject pickers remain only for teachers without a profile (possible in a partner embed).
 - The **example in the question box** and the **"Try one" examples** now come from the teacher's own chapters (e.g. "Summarise Lost Spring", "5-mark questions on Indigo" for Class 12 English), in the interface language, a different kind of request each; with a chapter picked, the box suggests questions about that chapter. Clicking an example asks about exactly that chapter. Tests: +2 unit tests (176).
 
-## 20 Dec 2026 — Partner integration (removed on 28 Dec)
+## 20 Dec 2026 — Partner integration
 
-- Studied the partner's app: Next.js 16.5 App Router with Turbopack, its own `/api/auth/*` (`session-status` → `{ loggedIn }`), Google and email sign-in with Cloudflare Turnstile, Fredoka on app screens. We run the same stack (Next.js 16.5 App Router).
-- **`GET /api/auth/session-status`** with the same shape as the partner's.
-- **Sign-in bridge** `GET /auth/<partner>?token=…&next=…`: HS256 JWT from partner (teachers only, ≤ 10 min, one-time `jti`), one teacher per partner user (`teachers.external_id`), safe `next`, clear errors on the sign-in page.
-- **Embed** `/embed/kit` and `/embed/plan`: no header or footer, framable only by `LP_EMBED_ORIGINS`, session held in memory and sent as `Authorization: Session …` (third-party iframes block cookies), `postMessage` events `ptc:ready`, `ptc:resize`, `ptc:kit`, `ptc:plan` to the allowed parent only.
-- **Partner API v1**: `/api/v1/health`, `/syllabus`, `/kits`, `/plans` with API keys and per-key rate limits; optional `teacher` saves to that teacher's history; **OpenAPI 3.1** at `/api/v1/openapi.json`, generated from the same zod validators.
-- Headings now use **Fredoka**, as on the partner's app screens (Plus Jakarta Sans removed).
-- `npm run lp:token` prints test tokens and links; `docs/integration.md` has the token format and partner-side code.
-- Checked live on a stand-in partner page on another origin: the embedded planner signed in from the token, made and saved a plan, and the parent received all four events. Tests: +10 unit tests (171).
+- A sign-in link, embedded pages and an API for a partner site. All of it was removed on 28 December.
+- Headings use **Fredoka** (Plus Jakarta Sans removed).
 
 ## 20 Dec 2026 — Planner works without materials
 

@@ -17,11 +17,9 @@ create table public.teachers (
   name text not null,
   created_at text not null default public.utc_now_text(),
   device text,
-  external_id text,
   profile text
 );
 create index teachers_device on public.teachers (device, name);
-create unique index teachers_external on public.teachers (external_id) where external_id is not null;
 
 create table public.kits (
   id text primary key,
@@ -51,12 +49,6 @@ create table public.notes (
   duration_s integer
 );
 create index notes_teacher on public.notes (teacher_id, updated_at desc);
-
--- One-time ids of partner sign-in tokens. That feature was removed; the table is unused.
-create table public.lp_token_jti (
-  jti text primary key,
-  exp bigint not null
-);
 
 -- ---------------------------------------------------------------- NCERT content (loaded by scripts/db/load-content.ts)
 
@@ -144,7 +136,6 @@ create table public.question_solutions (
 alter table public.teachers enable row level security;
 alter table public.kits enable row level security;
 alter table public.notes enable row level security;
-alter table public.lp_token_jti enable row level security;
 alter table public.catalog_books enable row level security;
 alter table public.chunks enable row level security;
 alter table public.chunk_vocab enable row level security;
