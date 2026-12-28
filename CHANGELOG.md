@@ -2,6 +2,11 @@
 
 Each entry notes the evaluation metric it moved, once the eval harness exists (Day 2+).
 
+## 28 Dec 2026 — New README
+
+- README rebuilt around the problem, four real screens and one annotated kit, with a drawn banner and contents page.
+- Corrected figures in the README and on the About page: they quoted older test runs. The latest is 96% of facts supported on 69 questions (20 Dec). Book answers: 1,752 match the book, 2,745 verified, 117 to check.
+
 ## 28 Dec 2026 — Nothing waits forever
 
 - **Database:** queries go one at a time on each connection, because Supabase's transaction pooler can lose a reply when several are sent at once. A reply that does not come in 10 seconds (30 for a write) ends the wait; a read is asked once more on new connections, and a write is never repeated.

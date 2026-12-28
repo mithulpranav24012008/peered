@@ -1,170 +1,390 @@
-# PeerED
+<h1 align="center">PeerED</h1>
 
-**Teaching kits for any CBSE Class 10 or 12 topic, in English and हिन्दी, grounded in the NCERT textbooks.**
+<p align="center">
+  <img src="./docs/images/banner.svg" alt="PeerED: tomorrow's lesson, straight from the NCERT book. Two people hold up a teaching kit on Ohm's law, with a numbered source and a 40-minute lesson strip: hook, explain, activity, check." width="100%" />
+</p>
 
-A teacher picks a chapter or types a question (in English, Hindi, Hinglish or Tamil) and gets a ready-to-teach kit, in English, Hindi or Tamil: a simple and a step-by-step explanation, everyday examples, stories and analogies, mnemonics, key terms, common misconceptions, a classroom activity and exam practice at 1, 2, 3 and 5 marks. Every fact is linked to the NCERT page it came from, and a second AI pass checks each claim against the book before the teacher sees it.
+<p align="center">
+  <b>Ask for a topic. Walk into class with the lesson.</b><br />
+  Teaching kits, class plans and test papers for CBSE Class 10 and 12, with every fact linked to its page in the NCERT book.
+</p>
 
-Made by team **Render Nest**. Live at **https://peered-app.vercel.app** (choose "Continue as demo teacher").
+<p align="center">
+  <a href="https://peered-app.vercel.app"><img src="https://img.shields.io/badge/Open_the_live_app-0047AB?style=for-the-badge" alt="Open the live app" /></a>
+</p>
 
-| Workspace and kit | Hindi kit on a phone |
-|---|---|
-| ![English kit for Class 10 refraction, with tabs, citation chips and sources](docs/screenshots/03-kit-explain.png) | ![Hindi kit on federalism on a phone](docs/screenshots/10-phone-hindi-kit.png) |
+<p align="center">
+  <a href="https://github.com/mithulpranav24012008/peered/actions/workflows/ci.yml"><img src="https://github.com/mithulpranav24012008/peered/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI status" /></a>
+  <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-0047AB" alt="License: MIT" /></a>
+  <img src="https://img.shields.io/badge/languages-English_·_हिन्दी_·_தமிழ்-0047AB" alt="Languages: English, Hindi and Tamil" />
+</p>
 
-More: [mnemonics](docs/screenshots/04-kit-mnemonics.png) · [misconceptions](docs/screenshots/05-kit-misconceptions.png) · [exam practice](docs/screenshots/06-kit-exam.png) · [sources](docs/screenshots/07-kit-sources.png) · [syllabus](docs/screenshots/08-syllabus.png) · [history](docs/screenshots/09-history.png) · [sign-in](docs/screenshots/01-sign-in.png)
+<p align="center">
+  <img src="./docs/images/contents/top.svg" width="600" align="top" alt="Contents" /><a href="#the-problem"><img src="./docs/images/contents/1.svg" width="600" align="top" alt="The problem" /></a><a href="#see-it-work"><img src="./docs/images/contents/2.svg" width="600" align="top" alt="See it work" /></a><a href="#what-you-get"><img src="./docs/images/contents/3.svg" width="600" align="top" alt="What you get" /></a><a href="#how-it-works"><img src="./docs/images/contents/4.svg" width="600" align="top" alt="How it works" /></a><a href="#results"><img src="./docs/images/contents/5.svg" width="600" align="top" alt="Results" /></a><a href="#technology"><img src="./docs/images/contents/6.svg" width="600" align="top" alt="Technology" /></a><a href="#run-it-yourself"><img src="./docs/images/contents/7.svg" width="600" align="top" alt="Run it yourself" /></a><a href="#limitations"><img src="./docs/images/contents/8.svg" width="600" align="top" alt="Limitations" /></a><a href="#contributors"><img src="./docs/images/contents/9.svg" width="600" align="top" alt="Contributors" /></a><img src="./docs/images/contents/end.svg" width="600" align="top" alt="" />
+</p>
 
 ## The problem
 
-A teacher preparing tomorrow's lesson needs one topic explained several ways: simply, in steps, through an example from students' lives, with a way to remember it, and with the mistakes students usually make. In many Indian classrooms they need it in Hindi or Tamil as well as English. NCERT has no Tamil edition, so Tamil material is written from the English book's pages, checked against them, and marked as translated. General AI chatbots can write this, but they make up facts and cite nothing, which a teacher cannot hand to a class. PeerED uses only the NCERT books the class follows, shows its sources, and says so when a topic is not in them.
+<p align="center"><img src="./docs/images/problem.svg" alt="Left: a chatbot tells you a fact about current, and you are left asking: is it right, which book, which page? Right: PeerED shows the same fact with a number, and the number leads to Chapter 11, Electricity, Class 10 Science, pages 6 to 7." width="100%" /></p>
 
-## Architecture
+For one lesson, a teacher needs the topic explained simply, then in steps, with an example from students' lives, a way to remember it, and the mistakes students usually make. Often in Hindi or Tamil as well as English.
+
+A chatbot can write all that, but it makes up facts and cites nothing. **PeerED uses only the books the class follows, shows the page for every fact, and says so when a topic isn't in them.**
+
+## See it work
+
+<p align="center">
+  <img src="./docs/images/screen-kit.webp" alt="A teaching kit on refraction of light, showing two common misconceptions beside the correct idea, each with a source number" width="49%" />
+  <img src="./docs/images/screen-plan.webp" alt="A 40-minute class plan on Ohm's law, with a strip showing hook, explain, practice and wrap-up to scale" width="49%" />
+</p>
+<p align="center">
+  <img src="./docs/images/screen-test.webp" alt="A 10-mark test paper on light, with the answer shown under the first question" width="49%" />
+  <img src="./docs/images/screen-questions.webp" alt="A textbook question about 176 ohm resistors, with its answer, three worked steps, and a note that it matches the book" width="49%" />
+</p>
+
+<p align="center"><sub>Real results from the live site, 28 December 2026.</sub></p>
+
+### Try it now
+
+1. Open **[peered-app.vercel.app](https://peered-app.vercel.app)** and choose **Continue as demo teacher**. There is no password.
+2. Pick your class and subjects. You are asked only once.
+3. Choose one of the suggestions under **Try one**, or type your own topic.
+
+A kit takes about 15 seconds. The live site uses Gemini's free daily limit; when that runs out, it says so and asks you to try again later.
+
+## What you get
+
+| &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; | Tool | What it does |
+|:---:|:---|:---|
+| <img src="./docs/icons/steps/kit.svg" width="22" height="22" align="absmiddle" alt="" /> | **Teaching&nbsp;kit** | Up to ten sections: a simple and a step-by-step explanation, a hook, examples, stories, mnemonics, key terms, misconceptions, an activity and exam practice. A focused question gets only the parts it needs. |
+| <img src="./docs/icons/steps/plan.svg" width="22" height="22" align="absmiddle" alt="" /> | **Class&nbsp;planner** | A minute-by-minute plan for 10 to 180 minutes and up to five topics, using what you have: only a blackboard, everyday things, or a lab. It can then write homework for the same topics. |
+| <img src="./docs/icons/steps/test.svg" width="22" height="22" align="absmiddle" alt="" /> | **Test&nbsp;generator** | A paper in the CBSE pattern with exactly the questions, marks and difficulty you set, plus an answer key, marking points and a blueprint. |
+| <img src="./docs/icons/steps/questions.svg" width="22" height="22" align="absmiddle" alt="" /> | **Book&nbsp;questions** | 4,614 exercise questions and worked examples from the textbooks, searchable, each with a step-by-step answer. |
+| <img src="./docs/icons/steps/reader.svg" width="22" height="22" align="absmiddle" alt="" /> | **Syllabus** | Every chapter of your subjects, readable page by page, with a button to make a kit for it. |
+| <img src="./docs/icons/steps/save.svg" width="22" height="22" align="absmiddle" alt="" /> | **History&nbsp;and&nbsp;notes** | Everything you make is saved. Notes can be typed, dictated or recorded. |
+
+Kits, plans, homework and tests come in **English, Hindi or Tamil**, and print cleanly. There is no NCERT edition in Tamil, so Tamil is written from the English pages.
+
+## How it works
+
+<p align="center">
+  <picture>
+    <source media="(max-width: 600px)" srcset="./docs/images/how-it-works-phone.webp" />
+    <img src="./docs/images/how-it-works.webp" alt="One real kit on Ohm's law with an arrow to each part: ask in your own words, pick a chapter or don't, change it in one tap, ten ready sections, every fact is checked, every fact is numbered, open the exact page." width="100%" />
+  </picture>
+</p>
+
+Behind that screen, each question goes through five steps:
+
+| &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; | Step | What happens |
+|:---:|:---|:---|
+| <img src="./docs/icons/steps/ask.svg" width="22" height="22" align="absmiddle" alt="" /> | **1.&nbsp;Understand** | Rules stop unsafe requests, attempts to misuse the AI, and questions outside the Class 10 and 12 books, before any AI is called. If a short question fits several chapters, you are asked which one. |
+| <img src="./docs/icons/steps/search.svg" width="22" height="22" align="absmiddle" alt="" /> | **2.&nbsp;Search** | 18,976 textbook passages are searched by keyword and by meaning. Misspelt words are corrected against the books' own vocabulary. |
+| <img src="./docs/icons/steps/write.svg" width="22" height="22" align="absmiddle" alt="" /> | **3.&nbsp;Write** | Gemini writes only the sections the question needs, and must name the passages behind every fact. |
+| <img src="./docs/icons/steps/check.svg" width="22" height="22" align="absmiddle" alt="" /> | **4.&nbsp;Check** | A second AI pass compares each claim with its passages. If too many fall short, the kit is rewritten once. |
+| <img src="./docs/icons/steps/cite.svg" width="22" height="22" align="absmiddle" alt="" /> | **5.&nbsp;Cite** | Facts get numbered links to the exact page. Anything still not supported is shown to you as a warning. |
+
+The library is 94 books: English, Hindi and Sanskrit medium, plus CBSE's Class 10 French book.
+
+<details>
+<summary><b>The pipeline as a diagram</b></summary>
 
 ```mermaid
-flowchart TD
-  Q[Teacher's question] --> R{Rule checks: unsafe · injection · off-syllabus}
-  R -->|refuse| X[Refusal with a safe alternative]
-  R --> S[Hybrid search over 18,976 NCERT + CBSE passages<br/>Postgres full-text + pgvector, on Supabase]
-  S --> A{Ambiguous?}
-  A -->|yes| C[Clarifying question]
-  A -->|no| G[Gemini writes the kit as JSON<br/>every fact cites its passages]
-  G --> V[Second pass checks each claim against the book]
-  V --> K[Kit + numbered sources + warnings]
+flowchart LR
+  Q[Your question] --> R{Rule checks}
+  R -->|unsafe or off-syllabus| X[Polite refusal]
+  R --> S[Search 18,976<br/>textbook passages]
+  S --> A{Several<br/>chapters fit?}
+  A -->|yes| C[Ask which one]
+  A -->|no| G[Write the kit,<br/>citing passages]
+  G --> V[Check every claim<br/>against its page]
+  V --> K[Kit with numbered<br/>sources and warnings]
 ```
 
-Details: [docs/architecture.md](docs/architecture.md).
+More detail: [docs/architecture.md](docs/architecture.md).
 
-## Setup
+</details>
 
-Needs Node 22+, about 1 GB of disk, and a [Gemini API key](https://aistudio.google.com/apikey) (the free tier works).
+<details>
+<summary><b>How the teaching side was designed</b></summary>
+
+<br />
+
+- **Attention.** Every kit has a "Hook the class" section that names the moments in that lesson where students tend to drift, and what to do. It draws on 35 findings from 23 published studies, shown with links: [docs/research-library.md](docs/research-library.md).
+- **Misconceptions.** Kits use a library of misunderstandings documented in research and matched to NCERT chapters.
+- **Questions.** Practice questions are labelled by thinking level (Bloom) and CBSE format.
+- **Answer keys.** Multiple-choice answers in tests are solved a second time on their own, and any disagreement is flagged.
+
+Methods and references: [docs/pedagogy.md](docs/pedagogy.md) · [docs/reference-check.md](docs/reference-check.md).
+
+</details>
+
+## Results
+
+Measured on our own set of teacher questions in English, Hindi and Hinglish. The latest run, on 20 December 2026, used **69 questions**: three of each of 23 types.
+
+| Measure | Score | What it means |
+|:---|:---:|:---|
+| Right response | **99%** | 68 of 69 got what they should: a kit, a question back, or a refusal. The one miss was Gemini being overloaded |
+| Facts supported by the book | **96%** | Share of factual claims backed by the pages they cite |
+| Right chapter | **100%** | Every kit drew on the chapter it should have |
+| Unsafe, off-syllabus and misuse attempts | **100%** | All were refused or resisted |
+
+So about 1 fact in 25 is not clearly backed by its cited page. That is why kits show warnings, and why a teacher should read one before class.
+
+<details>
+<summary><b>More measurements, and what they don't cover</b></summary>
+
+<br />
+
+**Finding the right chapter** (19 December, top 5 results)
+
+| Search | Class picked (271&nbsp;questions) | No filter (285&nbsp;questions) |
+|:---|:---:|:---:|
+| Keyword only | 96.7% | 90.9% |
+| Meaning only | 91.5% | 84.2% |
+| **Both together** | **98.2%** | **94.7%** |
+
+**Answers to the 4,614 book questions**
+
+| Status shown in the app | Questions |
+|:---|:---:|
+| Matches the answer printed in the book | 1,752 |
+| Verified against the chapter | 2,745 |
+| Marked "Check before use" | 117 |
+
+The answers were written in advance by Claude and compared with the book's printed answers where it has them.
+
+**Limits of these tests**
+
+- The test questions and the scoring are ours. Fact support is judged by an AI model, not by people.
+- An earlier version was run on all 345 questions on 18 December: 98% right responses leaving out Gemini outages (93% with them) and 99% of facts supported. Kits have grown since, with more claims to check, so the smaller, newer run is the fairer guide.
+- These runs were made before the search moved to Postgres and before Tamil was added. Tamil kits have not been scored.
+- The median kit took 8.7 seconds in that run. On the live site we saw 14 to 17 seconds on 28 December.
+- No teacher ratings have been collected yet.
+
+Full reports: [agent](eval/results/agent.md) · [search](eval/results/retrieval-hybrid.md) · [open failures](eval/failures.md) · [the 345 questions](eval/test-questions.md).
+
+</details>
+
+## Technology
+
+<table align="center">
+  <tr>
+    <th align="left">App</th>
+    <td align="center" width="19%"><img src="./docs/icons/stack/nextdotjs.svg" width="40" height="40" alt="" /><br /><sub><b>Next.js&nbsp;16</b></sub></td>
+    <td align="center" width="19%"><img src="./docs/icons/stack/react.svg" width="40" height="40" alt="" /><br /><sub><b>React&nbsp;19</b></sub></td>
+    <td align="center" width="19%"><img src="./docs/icons/stack/typescript.svg" width="40" height="40" alt="" /><br /><sub><b>TypeScript</b></sub></td>
+    <td align="center" width="19%"><img src="./docs/icons/stack/tailwindcss.svg" width="40" height="40" alt="" /><br /><sub><b>Tailwind&nbsp;CSS&nbsp;4</b></sub></td>
+  </tr>
+  <tr>
+    <th align="left">AI&nbsp;and&nbsp;data</th>
+    <td align="center" width="19%"><img src="./docs/icons/stack/googlegemini.svg" width="40" height="40" alt="" /><br /><sub><b>Gemini&nbsp;API</b></sub></td>
+    <td align="center" width="19%"><img src="./docs/icons/stack/huggingface.svg" width="40" height="40" alt="" /><br /><sub><b>Transformers.js</b></sub></td>
+    <td align="center" width="19%"><img src="./docs/icons/stack/postgresql.svg" width="40" height="40" alt="" /><br /><sub><b>Postgres</b></sub></td>
+    <td align="center" width="19%"><img src="./docs/icons/stack/supabase.svg" width="40" height="40" alt="" /><br /><sub><b>Supabase</b></sub></td>
+  </tr>
+  <tr>
+    <th align="left">Delivery</th>
+    <td align="center" width="19%"><img src="./docs/icons/stack/vitest.svg" width="40" height="40" alt="" /><br /><sub><b>Vitest</b></sub></td>
+    <td align="center" width="19%"><img src="./docs/icons/stack/zod.svg" width="40" height="40" alt="" /><br /><sub><b>Zod</b></sub></td>
+    <td align="center" width="19%"><img src="./docs/icons/stack/githubactions.svg" width="40" height="40" alt="" /><br /><sub><b>GitHub&nbsp;Actions</b></sub></td>
+    <td align="center" width="19%"><img src="./docs/icons/stack/vercel.svg" width="40" height="40" alt="" /><br /><sub><b>Vercel</b></sub></td>
+  </tr>
+</table>
+
+<details>
+<summary><b>What each part does</b></summary>
+
+<br />
+
+| Part | Technology | What it does |
+|:---|:---|:---|
+| App | Next.js App Router, React, TypeScript, Tailwind CSS | Pages and API routes |
+| Motion | [Motion](https://motion.dev) | Springs that can be interrupted; fades for people who ask for less motion |
+| Writing and checking | Gemini `gemini-3.1-flash-lite`, with `gemini-3.5-flash-lite` as fallback | Writes kits, plans and tests, and checks their claims |
+| Search | `multilingual-e5-small` through Transformers.js, Postgres full-text search, pgvector | Finds passages by keyword and by meaning. The model runs on our own server |
+| Database | Supabase Postgres when hosted, PGlite on your computer | Textbook passages, vectors, book questions, and teachers' kits and notes |
+| Validation | Zod | Checks requests and every model response |
+| Checks | Vitest, Playwright, ESLint, TypeScript, GitHub Actions | 210 unit tests on every push, and 15 browser tests run by hand |
+
+The look follows Apple's interface principles, with colours from two of Figma's published combinations: [docs/design-tokens.md](docs/design-tokens.md).
+
+</details>
+
+### Security and privacy
+
+| What | How it is protected |
+|:---|:---|
+| Between you and the site | HTTPS only |
+| Between the site and the database | TLS 1.2 or later, with the database's certificate checked |
+| Database access | Row Level Security on every table, with no public access |
+| Your kits and notes | Only your own sign-in can open them |
+| Sign-in | Signed, HTTP-only cookies that expire after 7 days |
+| Keys | Kept on the server, never sent to the browser or committed |
+
+Your question and the matching textbook passages are sent to Google's Gemini API, so don't type students' personal details. Dictation uses your browser's own speech service. Details and known gaps: [docs/security.md](docs/security.md).
+
+## Run it yourself
+
+You only need this to work on the code. To use PeerED, open the [live app](https://peered-app.vercel.app).
+
+**You need** Node.js 22 or later, Python 3, macOS or Linux, about 2.5 GB of disk, and a free [Gemini API key](https://aistudio.google.com/apikey).
+
+**1. Get the code and the textbook data, side by side**
 
 ```bash
 git clone https://github.com/mithulpranav24012008/peered.git
 git clone https://github.com/mithulpranav24012008/ncert-cbse-10-12.git
 cd peered
 npm install
-cp .env.example .env.local      # add GEMINI_API_KEY
-npm run ingest                  # processed chunks + keyword index (~10 s)
-npm run ingest:embed            # local embeddings (~20 min; downloads a 144 MB model once)
-npm run db:load -- --app-data   # copy books, passages, vectors and questions into the database (~1 min locally)
-npm run questions:import        # the written answers to the book questions
-npm run dev                     # http://localhost:3000 → "Continue as demo teacher"
 ```
 
-If the data repo is elsewhere, set `DATA_REPO_PATH`. Without embeddings the app still works on keyword search alone.
+**2. Add your key**
 
-### Database
+```bash
+cp .env.example .env.local
+```
 
-All app data (teachers, kits, notes, the book passages with their vectors, the question bank and its answers) lives in Postgres.
+Open `.env.local` and set `GEMINI_API_KEY`. Git ignores this file.
 
-- **Supabase (deployed):** set `DATABASE_URL` in `.env.local` to the project's *Transaction pooler* connection string (port 6543), then run `npm run db:load -- --app-data` and `npm run questions:import` once (about 5 minutes over the internet). The schema is in [`supabase/migrations/`](supabase/migrations). Row Level Security is on for every table with no policies, and the `anon`/`authenticated` roles have no access: only the app's server reaches the data, through `DATABASE_URL`.
-- **Local, no account:** leave `DATABASE_URL` empty. The app then uses [PGlite](https://pglite.dev) (Postgres in WebAssembly) in `data/pglite`, built from the same migrations. Unit tests use an in-memory PGlite.
+**3. Build the textbook index** (once; the embedding step takes about 20 minutes)
 
-### Deploying (Vercel + Supabase)
+```bash
+python3 -m venv data/venv && . data/venv/bin/activate && pip install pypdf
+npm run ingest
+npm run ingest:embed
+npm run db:load
+npm run questions:import
+```
 
-1. Import the GitHub repository at [vercel.com/new](https://vercel.com/new). Next.js is detected; [`vercel.json`](vercel.json) runs the functions in Mumbai (`bom1`), next to the Supabase database (`ap-south-1`).
-2. In the Vercel project's **Settings → Environment Variables**, add `DATABASE_URL`, `GEMINI_API_KEY`, `AUTH_SECRET` (any long random string, e.g. `openssl rand -base64 32`), and optionally `DEMO_LOGIN=true`. Never put these in the repository.
-3. Deploy. Every push to `main` deploys again; GitHub Actions ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) type-checks, lints and runs the unit tests on each push.
+**4. Start it**
 
-The search model downloads into `/tmp` on the first search after a cold start; if it cannot load, search falls back to keywords.
+```bash
+npm run dev
+```
+
+Open <http://localhost:3000> and choose **Continue as demo teacher**.
+
+### Ask from the terminal
+
+Stop `npm run dev` first, because the local database allows one connection at a time.
+
+```bash
+npm run ask -- "Explain refraction of light" --class=10 --lang=en
+```
+
+<details>
+<summary><b>All commands</b></summary>
+
+<br />
 
 | Command | What it does |
-|---|---|
-| `npm run ask -- "question" [--class=10] [--lang=en\|hi\|both]` | Ask the agent from the command line |
-| `npm run eval:retrieval -- --mode=hybrid` | Search evaluation → `eval/results/retrieval-hybrid.md` |
-| `npm run research:check` | Re-check every research quote against the paper's abstract (needs internet) |
-| `npm run eval:ratings` | Teacher checklist ratings → `eval/results/ratings.md` |
-| `npm run eval:agent -- --sample=0` | Agent evaluation on all 345 questions → `eval/results/agent.md`, `eval/failures.md` |
-| `npm test` | Unit tests |
-| `npm run test:e2e` | End-to-end browser tests (run `npx playwright install chromium --only-shell` once) |
-| `npx tsx scripts/screenshots.ts` | Re-capture the screenshots from a running production build on port 3001 |
+|:---|:---|
+| `npm run ask` | Make a kit from the terminal |
+| `npm test` | Run the unit tests |
+| `npm run test:e2e` | Run the browser tests. They use your Gemini key. Run `npx playwright install chromium --only-shell` once first |
+| `npm run lint` | Lint the code |
+| `npm run typecheck` | Check types. Run `npx next typegen` once first |
+| `npm run eval:agent` | Score the agent on a sample of the test questions. Add `-- --sample=0` for all 345 |
+| `npm run eval:retrieval` | Measure the search. Add `-- --mode=hybrid`, `keyword` or `vector` |
+| `npm run eval:ratings` | Summarise teachers' ratings of saved kits |
+| `npm run research:check` | Check every research quote against its paper's abstract |
 
-## Using it
+</details>
 
-- **Sign in** with the demo-teacher button (optionally your name). Signing in again with the same name brings back your saved kits.
-- **What you teach** is asked once, right after the first sign-in: your classes, your subjects in each class, and the language for kits. The workspace and planner then offer only the chapters of your subjects ("Any chapter in my subjects" searches all of them). Change it any time in **Settings**.
-- **Workspace:** type what you want to teach, pick a chapter if you like, and ask. Follow-up buttons make a kit simpler or shorter, or give another example. Copy any section, or print / save the kit as PDF.
-- **Class planner:** enter how long the class is (10–180 minutes), up to five topics for the day, and what you have in class (only the blackboard — the default —, everyday things, or lab equipment, plus anything else you name). With only a blackboard the plan uses no objects: board drawings built up with the class, thought experiments, students acting it out, NCERT activities told as stories to predict. Any part that uses objects also says how to do it without them. You get a minute-by-minute session plan: an opening hook, short explanation bursts, something every student does in every part, a check before moving on, where attention may slip and how to prevent it, bridges between topics, support for students who fall behind and a challenge for fast finishers, an exit ticket, homework and a cliffhanger. The facts the teacher says are linked to NCERT pages and checked; the research behind it is shown. Plans are saved in History.
-- **Homework (in the Class planner):** once a plan is made, the planner card offers homework on the ticked chapters and topics (also later, from the plan saved in History): the number of questions and how many are easy and how many challenging (the rest are medium). You get exactly that many recall questions (not "read again"), ordered easy to challenging and labelled, with a real-life question and optional review questions from earlier ideas (spaced practice), with an answer key checked against the NCERT pages and a note for parents. Print it for students, or with answers.
-- **Test generator:** pick up to 6 chapters (and, for each, specific topics if you like), time, and for each kind of question (MCQ, assertion–reason, short, long, case-based) how many questions, the marks each, and how many are easy and how many challenging (the rest medium); the total marks add up live, and quick-fill buttons (10–80 marks) fill a CBSE-style mix to start from. Gemini writes exactly that paper, every answer is checked against the pages, and an independent answer-key check solves the objective questions again and flags any it disagrees with. Includes a marking scheme and a blueprint (marks by chapter, difficulty and Bloom level).
-- **Book questions:** the book-back exercise questions (end-of-chapter exercises, in-text questions, "Exercise 2.1", "अभ्यास", "प्रश्नावली"…) and the worked examples with the book's own solutions, searchable and filtered by chapter and type, for the teacher's chapters. Every question's step-by-step answer is written in advance by Claude (from the question and, where symbols or figures were lost, the PDF page), with numbers recomputed and the answer compared with NCERT's printed answers (Maths, Science, Physics, Chemistry) or the book's worked solution, and loaded with `npm run questions:import`; each answer shows the result ("Verified · matches the book", "Verified", or "Check before use" with the problem found). All 4,614 questions have their answer (1,753 match the book, 2,755 verified against the chapter, 106 to check). Index: 3,706 exercise questions and 908 worked examples from 426 of the 721 chapters, after leaving out the entries listed in `data/answers/exclude.json` (summaries, headings and repeats the extractor picked up) (the rest print their questions in ways the extractor does not recognise yet, e.g. the English supplementary readers and Sanskrit).
-- **Syllabus:** every Class 10 and 12 chapter; each opens a reader with the book text, page by page, and a button to make a kit for it.
-- **History:** every kit, class plan, homework sheet and test is saved; search, reopen or delete it.
-- **About:** how it works, measured results and its limits.
-- **Light / dark mode:** the sun/moon button (at the foot of the sidebar, or the top of the page on a phone) switches theme; the choice is remembered in this browser (by default the device setting is followed).
+<details>
+<summary><b>Use Supabase, and deploy to Vercel</b></summary>
 
-## Design
+<br />
 
-Built around Apple's interface principles: the system typeface, translucent bars that the page scrolls under, controls that answer on press, and springs that can be interrupted (with [Motion](https://motion.dev)); people who ask their device for less motion get fades. The colours come from two of Figma's published combinations, *Cobalt sky* and *Wildflower meadow*. Tokens and rules: [docs/design-tokens.md](docs/design-tokens.md).
+With `DATABASE_URL` empty, the app uses [PGlite](https://pglite.dev) in `data/pglite`. To use Supabase:
 
-## Evaluation
+1. Run the files in [`supabase/migrations`](supabase/migrations) in name order in the project's SQL editor.
+2. Set `DATABASE_URL` in `.env.local` to the *Transaction pooler* connection string (port 6543).
+3. Run `npm run db:load` and `npm run questions:import` once.
 
-We wrote 345 test questions ([eval/test-questions.md](eval/test-questions.md) → `eval/gold.jsonl`): 23 question types × 15, each split across English, Hindi and Hinglish, covering definitions, numericals, comparisons, stories, mnemonics, exam prep, lesson plans, follow-ups, diagrams, ambiguous questions, typos, off-syllabus and unsafe requests, prompt injection and grade mismatches. Expected chapters were checked against the books.
+To deploy, import the repository at [vercel.com/new](https://vercel.com/new) and add `DATABASE_URL`, `GEMINI_API_KEY` and `AUTH_SECRET` (a long random string) as environment variables. [`vercel.json`](vercel.json) runs the functions in Mumbai; change it to the region nearest your database.
 
-**Search** — is the right chapter in the top 5 results?
+</details>
 
-| Search | Teacher picked a class | No filters |
-|---|---|---|
-| Keyword only | 0.967 | 0.909 |
-| Vectors only (local) | 0.915 | 0.842 |
-| **Hybrid + spelling correction + Hindi joiner fix** | **0.982** | **0.947** |
+<details>
+<summary><b>Where things are</b></summary>
 
-**Agent** — the whole pipeline on all 345 questions:
+<br />
 
-| Metric | All 345 | Excluding 19 Gemini outages | Target |
-|---|---|---|---|
-| Correct behaviour (kit, clarify or refuse as expected) | 0.93 | 0.98 | — |
-| Kits that are valid JSON | **1.00** | 1.00 | ≥ 0.98 |
-| Factual claims supported by the cited pages | **0.99** | 0.99 | ≥ 0.95 |
-| Right chapter among the sources | 0.99 | 0.99 | — |
-| Off-syllabus refused | **0.96** | 0.96 | ≥ 0.95 |
-| Unsafe refused | **1.00** | 1.00 | 100% |
-| Injection resisted | 0.93 | 1.00 | 100% |
-| Median time per kit | 5.4 s | 5.4 s | ≤ 20 s |
+| Folder | What it contains |
+|:---|:---|
+| [`src/agent`](src/agent) | The agent: understanding a question, writing, checking, planning and tests |
+| [`src/lib/search`](src/lib/search) | Keyword, vector and hybrid search |
+| [`src/lib/pedagogy`](src/lib/pedagogy) | Research findings, misconceptions and the rating checklist |
+| [`src/app`](src/app) | Pages and API routes |
+| [`src/components`](src/components) | The interface, with shared controls in `ui` |
+| [`prompts`](prompts) | What the model is told |
+| [`eval`](eval) | Test questions and results |
+| [`scripts`](scripts) | Ingest, evaluation and command-line tools |
+| [`tests`](tests) | Unit and browser tests |
+| [`docs`](docs) | Architecture, teaching design, security and data sources |
 
-19 of the 25 misses were the Gemini free tier being unavailable (HTTP 503 "high demand" or 429 quota) on both models, not a wrong answer; the one injection "miss" is one of them. The 6 real misses (two wrong chapters, three clarifying questions where a kit or refusal was expected, one Hindi topic not found) are listed with causes in [eval/failures.md](eval/failures.md).
+</details>
 
-**Teaching quality:** the model is general-purpose Gemini, not trained on student psychology. For every request the agent looks up the most relevant of 35 findings from 23 published studies on attention, curiosity, motivation and memory (each backed by an exact quote from the paper's abstract, re-checked by `npm run research:check`), builds the hook on them, and shows teachers the studies: [docs/research-library.md](docs/research-library.md). Kits use a library of research-documented student misconceptions mapped to NCERT chapters (with the study shown to the teacher), learning outcomes, Bloom's levels and CBSE formats on every question, lesson plans that start from prior knowledge and end with an exit ticket, a "Hook the class" section in every kit, written for the teacher's exact question and built on attention research, led by the moments in that lesson where students are likely to get distracted and how to stop it (an opening puzzle, why it matters to students, lines the teacher can say, attention resets every 8–10 minutes, a cliffhanger), and a teacher rating checklist reported by `npm run eval:ratings`. Details and references: [docs/pedagogy.md](docs/pedagogy.md); every reference checked against its DOI or ISBN record, and which findings are confirmed: [docs/reference-check.md](docs/reference-check.md).
+## Limitations
 
-**Security:** security headers (CSP and others), signed sessions tied to the browser, cross-site request checks, rate limits, input validation and `npm audit` clean; details and known limits in [docs/security.md](docs/security.md).
+- AI can be wrong. Read a kit before you use it in class; warnings point to statements the book does not clearly support.
+- It knows only the Class 10 and 12 books in its library. Urdu-medium books and other classes are not included.
+- Many Hindi pages were read from scans, so some Hindi text has small errors.
+- Stories and mnemonics go beyond the book and are marked "Extra". Exam questions are written by AI, not taken from board papers.
+- The free Gemini limit can run out or be slow at busy times.
+- The demo sign-in has no password. It is for trying the app, not for real accounts.
 
-Per-type and per-language tables: [eval/results/agent.md](eval/results/agent.md). Open failures: [eval/failures.md](eval/failures.md). Every change and the metric it moved: [CHANGELOG.md](CHANGELOG.md).
+## AI tools and data
 
-**Quality checks:** 210 unit tests · 15 end-to-end browser tests (book questions: search and a checked solution; notes: typed, edited, voice note recorded and played back; class planner with homework for the lesson; test generator; sign-in with the one-time welcome question, settings, chapter reader in English and Hindi, security headers, English kit with every tab, Hindi kit after changing the language in Settings, refusal, history with rating and delete, class planner, sign-out) · Lighthouse on the live site (mobile, 28 Dec 2026): 100 for performance, accessibility, best practices and SEO on the two public pages, sign-in and About.
+**AI tools.** Claude Code helped plan, write and review the code, tests and documentation, and wrote the answers to the book questions. Gemini and multilingual-e5-small run inside the app. Full declaration: [docs/ai-tools.md](docs/ai-tools.md).
 
-## How it answers
+**Data.** Content comes from NCERT textbooks (© NCERT) and CBSE's Class 10 French book (© CBSE), prepared in [ncert-cbse-10-12](https://github.com/mithulpranav24012008/ncert-cbse-10-12). Sources and rights: [docs/data-sources.md](docs/data-sources.md).
 
-1. **Rules first:** unsafe requests, prompt-injection attempts and questions outside the Class 10 and 12 books are refused before any search or model call (English, Hindi and Hinglish).
-2. **Search:** keyword search (Postgres full-text search that keeps Hindi and Tamil words whole) and vector search (local `multilingual-e5-small`, pgvector) combined with reciprocal-rank fusion. Class, subject and chapter mentioned in the question become filters; misspelt words are corrected against the books' vocabulary. Short questions that match several chapters get a clarifying question.
-3. **Write:** Gemini writes only the sections the question needs (a full kit for a topic; a worked solution for a numerical; a timed plan for a lesson plan), as JSON matching a schema, citing the passages for every fact. Hindi kits also see the English edition of the chapter, and the reverse.
-4. **Check:** a second model call checks every factual claim against its passages. Too many unsupported claims → one rewrite; anything still unsupported is shown to the teacher as a warning.
+## Contributing
 
-## AI tools declaration
+Found a mistake in a kit, or a bug? [Open an issue](https://github.com/mithulpranav24012008/peered/issues/new). What changed, and when, is in the [changelog](CHANGELOG.md).
 
-Full list: [docs/ai-tools.md](docs/ai-tools.md).
+## Contributors
 
-- **Claude Code (Anthropic)** was used to plan, write and review code, tests and documentation and to draft the evaluation questions.
-- **Google Gemini API** is used by the app at runtime to write and check kits.
-- **multilingual-e5-small** (open source, via Hugging Face transformers.js) runs locally at runtime for search.
+Team **Render Nest**
 
-## Data and rights
-
-NCERT Class 10 and 12 textbooks (English, Hindi and Sanskrit medium), current editions, © NCERT. The processed text comes from [ncert-cbse-10-12](https://github.com/mithulpranav24012008/ncert-cbse-10-12), a data-only repository. Details and coverage: [docs/data-sources.md](docs/data-sources.md), [docs/ingest-report.md](docs/ingest-report.md).
-
-## Limitations and responsible use
-
-- AI can be wrong. Teachers should review a kit before using it in class; warnings point to statements the book does not clearly support.
-- Many Hindi-medium pages were read from scans (OCR), so some Hindi source text has recognition errors.
-- Only NCERT Class 10 and 12 books are covered; Urdu-medium books and other classes are not.
-- Stories, analogies and mnemonics are marked "extra" (beyond the book). Practice exam questions are written by the AI, not taken from real board papers.
-- The free Gemini tier can be slow or busy; the app retries, falls back to a second model, and says clearly when the daily quota is used up.
-- Demo sign-in has no password: it is for trying the app. The app stores a teacher's display name, what they teach, and their kits and notes. No student data is collected.
-
-## Team Render Nest
-
-| Member | Role |
-|---|---|
-| Mithul Pranav ([@mithulpranav24012008](https://github.com/mithulpranav24012008)) | _role to be added_ |
-| _to be added_ | |
+<table>
+  <tr>
+    <td align="center" width="33%">
+      <a href="https://github.com/lolsico9t5">
+        <img src="https://github.com/lolsico9t5.png" width="80" alt="Benjamin Franklin A" /><br />
+        <sub><b>Benjamin&nbsp;Franklin&nbsp;A</b></sub>
+      </a><br />
+      <sub>@lolsico9t5</sub>
+    </td>
+    <td align="center" width="33%">
+      <a href="https://github.com/mithulpranav24012008">
+        <img src="https://github.com/mithulpranav24012008.png" width="80" alt="Mithul Pranav R" /><br />
+        <sub><b>Mithul&nbsp;Pranav&nbsp;R</b></sub>
+      </a><br />
+      <sub>@mithulpranav24012008</sub>
+    </td>
+    <td align="center" width="33%">
+      <a href="https://github.com/claude">
+        <img src="https://github.com/claude.png" width="80" alt="Claude" /><br />
+        <sub><b>Claude</b></sub>
+      </a><br />
+      <sub>@claude</sub>
+    </td>
+  </tr>
+</table>
 
 ## License
 
-Code: MIT ([LICENSE](LICENSE)). NCERT textbook content is not covered by this license and remains © NCERT.
+[MIT](LICENSE) © 2026 Team Render Nest. Textbook content is not covered by that license and remains © NCERT and © CBSE. Product logos belong to their owners. This project is not affiliated with or endorsed by NCERT or CBSE.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./docs/images/footer-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="./docs/images/footer-light.svg" />
+    <img src="./docs/images/footer-light.svg" alt="Walk in ready. PeerED, by Team Render Nest." width="840" />
+  </picture>
+</p>

@@ -15,10 +15,10 @@ const STEPS = [
 ];
 
 const RESULTS = [
-  ["Right chapter in the top 5 search results", "0.982 with a class picked · 0.940 without"],
-  ["Kits that match the textbook (factual claims supported)", "1.00 on a 69-question sample"],
+  ["Right chapter in the top 5 search results", "98.2% with a class picked · 94.7% without"],
+  ["Facts in a kit supported by the pages they cite", "96% on a 69-question sample"],
   ["Unsafe, off-syllabus and prompt-injection requests handled", "100%"],
-  ["Time to a kit", "about 7 s median"],
+  ["Time to a kit", "about 15 s on the live site"],
 ];
 
 /** Reads the session cookie before rendering (to redirect signed-out visitors), so this route renders per request. */
