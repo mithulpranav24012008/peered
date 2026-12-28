@@ -128,7 +128,7 @@ We wrote 345 test questions ([eval/test-questions.md](eval/test-questions.md) �
 
 Per-type and per-language tables: [eval/results/agent.md](eval/results/agent.md). Open failures: [eval/failures.md](eval/failures.md). Every change and the metric it moved: [CHANGELOG.md](CHANGELOG.md).
 
-**Quality checks:** 215 unit tests · 15 end-to-end browser tests (book questions: search and a checked solution; notes: typed, edited, voice note recorded and played back; class planner with homework for the lesson; test generator; sign-in with the one-time welcome question, settings, chapter reader in English and Hindi, security headers, English kit with every tab, Hindi kit after changing the language in Settings, refusal, history with rating and delete, class planner, sign-out) · Lighthouse on a production build (mobile): performance 94–95, accessibility 100, best practices 100 on every page.
+**Quality checks:** 206 unit tests · 15 end-to-end browser tests (book questions: search and a checked solution; notes: typed, edited, voice note recorded and played back; class planner with homework for the lesson; test generator; sign-in with the one-time welcome question, settings, chapter reader in English and Hindi, security headers, English kit with every tab, Hindi kit after changing the language in Settings, refusal, history with rating and delete, class planner, sign-out) · Lighthouse on the live site (mobile, 28 Dec 2026): 100 for performance, accessibility, best practices and SEO on the two public pages, sign-in and About.
 
 ## How it answers
 
