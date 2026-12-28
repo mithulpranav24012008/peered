@@ -2,6 +2,12 @@
 
 Each entry notes the evaluation metric it moved, once the eval harness exists (Day 2+).
 
+## 28 Dec 2026 — Nothing waits forever
+
+- **Database:** queries go one at a time on each connection, because Supabase's transaction pooler can lose a reply when several are sent at once. A reply that does not come in 10 seconds (30 for a write) ends the wait; a read is asked once more on new connections, and a write is never repeated.
+- **Search:** a new server waits at most 8 seconds for the search model to download, and uses keyword search until it is ready.
+- **Encryption:** the connection to the database now requires TLS 1.2 or later and checks Supabase's certificate. The driver was never told to use it before.
+
 ## 28 Dec 2026 — PeerED: new name, logo and interface
 
 - The app is now called **PeerED**, with its own mark: two people whose shoulders make an open book.

@@ -13,6 +13,7 @@ Review done on 18 Dec 2026. Scope: the Next.js app, its API, sign-in, stored dat
 | Access control | All app pages and `/api/query`, `/api/history*` require a session; history is read and deleted only by its owner | `src/lib/auth/current.ts`, `src/lib/history.ts` |
 | Abuse limits | 12 questions per minute per teacher; 10 sign-ins per minute per client; 500-character questions; 30 s / 60 s model timeouts | `src/app/api/*` |
 | Input validation | zod schemas with `.strict()` on every request body; chapter and book ids checked against patterns before use | `src/lib/api/schemas.ts` |
+| Database connection | TLS 1.2 or later, with the server's certificate checked against Supabase's own root | `src/lib/db-tls.ts` |
 | SQL | Parameterised statements everywhere; `LIKE` wildcards escaped; the only interpolated values are integer row ids from the database itself | `src/lib/search/`, `src/lib/history.ts` |
 | XSS | React escapes all text, including AI output; the one `dangerouslySetInnerHTML` is a fixed theme script with no user data | `src/app/layout.tsx` |
 | Secrets | Gemini key only in `.env.local` (git-ignored), read on the server only, never sent to the browser or logged; `/api/health` reports only whether a key is set | `src/lib/gemini/client.ts` |

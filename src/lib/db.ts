@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import { databaseTls } from "./db-tls";
 
 /**
  * The app's one database: Postgres. In production it is Supabase (DATABASE_URL, the transaction pooler);
@@ -58,10 +59,50 @@ async function open(): Promise<Db> {
   return process.env.DATABASE_URL ? openPostgres(process.env.DATABASE_URL) : openPglite();
 }
 
+/** Reads normally take well under a second; a write can carry a voice recording of up to 10 MB. */
+const replyMs = (read: boolean) => Number(process.env.DATABASE_REPLY_MS ?? (read ? 10_000 : 30_000));
+const isRead = (text: string) => /^\s*select\b/i.test(text);
+class NoReply extends Error {}
+
+/**
+ * The pooler has been seen to lose a reply, which would leave a page waiting forever. A read with no reply in
+ * time is asked once more on new connections. Writes are not repeated: they may have gone through.
+ */
 async function openPostgres(url: string): Promise<Db> {
+  const pool = await connect(url);
+  let current = pool;
+  return {
+    async query<T>(text: string, params: unknown[] = []) {
+      const used = current;
+      try {
+        return await inTime(used.query<T>(text, params), replyMs(isRead(text)));
+      } catch (err) {
+        if (!(err instanceof NoReply) || !isRead(text)) throw err;
+        console.warn("[db] no reply in time; asking again on a new connection");
+        if (current === used) {
+          current = await connect(url);
+          void used.close().catch(() => {});
+        }
+        return inTime(current.query<T>(text, params), replyMs(true));
+      }
+    },
+    transaction: (fn) => current.transaction(fn),
+    close: () => current.close(),
+  };
+}
+
+function inTime<T>(work: Promise<T>, ms: number): Promise<T> {
+  let timer: NodeJS.Timeout;
+  const late = new Promise<never>((_, reject) => (timer = setTimeout(() => reject(new NoReply("The database did not reply in time.")), ms)));
+  return Promise.race([work, late]).finally(() => clearTimeout(timer));
+}
+
+async function connect(url: string): Promise<Db> {
   const { default: postgres } = await import("postgres");
-  // The Supabase transaction pooler does not keep prepared statements between transactions.
-  const sql = postgres(url, { prepare: false, max: Number(process.env.DATABASE_POOL_MAX ?? 5), idle_timeout: 20, onnotice: () => {} });
+  // The Supabase transaction pooler does not keep prepared statements between transactions, and it can lose replies
+  // when several queries are sent at once on one connection (a page then waits forever).
+  // max_pipeline: 1 makes extra queries wait for a free connection instead.
+  const sql = postgres(url, { ssl: databaseTls(url), prepare: false, max: Number(process.env.DATABASE_POOL_MAX ?? 5), max_pipeline: 1, idle_timeout: 20, onnotice: () => {} });
   const wrap = (s: typeof sql | import("postgres").TransactionSql): Db => ({
     async query<T>(text: string, params: unknown[] = []) {
       return (await s.unsafe(text, params as never[])) as unknown as T[];
