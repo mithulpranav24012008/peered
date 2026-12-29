@@ -1,7 +1,7 @@
 /**
  * Student misconceptions reported in science-education research, keyed to NCERT chapters.
  *
- * Each entry is written in our own words and mapped by Team Render Nest to the English-medium NCERT
+ * Each entry is written in our own words and mapped by Render Nest to the English-medium NCERT
  * chapter it belongs to (Hindi-medium editions are matched through their pair book). Every citation was
  * checked against its published record; `check` says how far the finding itself was checked (see
  * FindingCheck and docs/reference-check.md). The agent is given the entries for the chapters it

@@ -23,7 +23,7 @@ export default async function SignInPage() {
       </header>
       <SignIn />
       <footer className="py-6 text-sm text-muted">
-        PeerED, by Team Render Nest ·{" "}
+        PeerED, a Render Nest product ·{" "}
         <Link href="/about" className="link">
           About
         </Link>

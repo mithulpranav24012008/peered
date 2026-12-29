@@ -1,6 +1,6 @@
 # Style examples (English)
 
-Written by Team Render Nest for this project. Each section shows the quality and format we want. They are about other topics: copy the style, never the facts.
+Written by Render Nest for this project. Each section shows the quality and format we want. They are about other topics: copy the style, never the facts.
 
 ## mnemonics
 

@@ -53,7 +53,7 @@ flowchart TD
 | Ingestion | `scripts/ingest/` | Loads the processed NCERT data repo, re-chunks to ~420 tokens with 50-token overlap, links English ↔ Hindi editions, cleans chapter titles (`data-overrides/`), builds FTS5 + vocabulary, embeds locally |
 | Search | `src/lib/search/` | `keyword.ts` (Postgres full-text search, `ts_rank` weighted by chapter title and section), `vector.ts` (pgvector cosine), `hybrid.ts` (fusion), `hints.ts` (class/subject/chapter from the question), `spell.ts` (spelling correction, synonyms) |
 | Agent | `src/agent/` | `understand.ts`, `router.ts` (rules), `retrieve.ts`, `generate.ts` (Gemini, structured output, fallback model, timeouts), `verify.ts` (grounding check), `schema.ts` (zod kit schema), `index.ts` (pipeline) |
-| Prompts | `prompts/` | System prompts and English/Hindi style examples, written by the team |
+| Prompts | `prompts/` | System prompts and English/Hindi style examples, written by Render Nest |
 | API | `src/app/api/` | Validated with zod, sign-in required, rate-limited, no question text in logs |
 | UI | `src/app/`, `src/components/` | Workspace, kit view (tabs, citations, print), syllabus, history, about; English/Hindi interface; light/dark |
 | Auth | `src/lib/auth/` | Demo-teacher sign-in, HMAC-signed cookies |

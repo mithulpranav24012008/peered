@@ -1,6 +1,6 @@
 # Style examples (Hindi)
 
-Written by Team Render Nest for this project. Each section shows the quality and format we want in Hindi. They are about other topics: copy the style, never the facts. Hindi mnemonics use the first syllable (अक्षर) of each Hindi word, not English letters.
+Written by Render Nest for this project. Each section shows the quality and format we want in Hindi. They are about other topics: copy the style, never the facts. Hindi mnemonics use the first syllable (अक्षर) of each Hindi word, not English letters.
 
 ## mnemonics
 

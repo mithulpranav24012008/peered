@@ -6,7 +6,8 @@
 
 <p align="center">
   <b>Ask for a topic. Walk into class with the lesson.</b><br />
-  Teaching kits, class plans and test papers for CBSE Class 10 and 12, with every fact linked to its page in the NCERT book.
+  Teaching kits, class plans and test papers for CBSE Class 10 and 12, with every fact linked to its page in the NCERT book.<br />
+  <sub>A <b>Render Nest</b> product</sub>
 </p>
 
 <p align="center">
@@ -347,7 +348,7 @@ Found a mistake in a kit, or a bug? [Open an issue](https://github.com/mithulpra
 
 ## Contributors
 
-Team **Render Nest**
+PeerED is a product of **Render Nest**, built by:
 
 <table>
   <tr>
@@ -377,12 +378,12 @@ Team **Render Nest**
 
 ## License
 
-[MIT](LICENSE) © 2026 Team Render Nest. Textbook content is not covered by that license and remains © NCERT and © CBSE. Product logos belong to their owners. This project is not affiliated with or endorsed by NCERT or CBSE.
+[MIT](LICENSE) © 2026 Render Nest. Textbook content is not covered by that license and remains © NCERT and © CBSE. Product logos belong to their owners. This project is not affiliated with or endorsed by NCERT or CBSE.
 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="./docs/images/footer-dark.svg" />
     <source media="(prefers-color-scheme: light)" srcset="./docs/images/footer-light.svg" />
-    <img src="./docs/images/footer-light.svg" alt="Walk in ready. PeerED, by Team Render Nest." width="840" />
+    <img src="./docs/images/footer-light.svg" alt="Walk in ready. PeerED, a Render Nest product." width="840" />
   </picture>
 </p>

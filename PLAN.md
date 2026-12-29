@@ -1,6 +1,6 @@
 # PLAN — PeerED
 
-Team **Render Nest** · original build plan, December 2026
+A **Render Nest** product · original build plan, December 2026
 Repo: `mithulpranav24012008/peered`
 
 > **Status: building.** Plan written 3 Dec 2026 (planning only, no code). Coding started on 18 Dec 2026, when the build window opened. Progress is tracked in CHANGELOG.md.
@@ -134,5 +134,5 @@ Commits after each milestone, using `mithulpranav24012008` with the GitHub norep
 1. **Urdu and Sanskrit:** default is to exclude the 41 Urdu-medium books and include the 5 Sanskrit subject books. OK?
 2. **Gemini API key:** who creates it in Google AI Studio and puts it in `.env`? It is never committed.
 3. **Sign-in:** default is a local "demo teacher" sign-in plus Google sign-in when someone creates Google OAuth credentials. Do you want Google sign-in set up, or is the demo sign-in enough for this phase?
-4. **Team list:** names and roles of the other Render Nest members, for the README.
+4. **Contributors:** names and roles of the other people at Render Nest, for the README.
 5. **Start date:** confirm we start coding on 18 Dec, not before.
