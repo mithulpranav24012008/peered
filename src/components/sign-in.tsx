@@ -115,7 +115,7 @@ function Sample({ language }: { language: Lang }) {
           </p>
           <div className="mt-6 flex h-14 gap-0.5 overflow-hidden rounded-2xl">
             {LESSON.map((p) => (
-              <span key={p.en} className="flex min-w-14 flex-col justify-center px-1.5 text-[0.8125rem] font-semibold leading-tight sm:px-4" style={{ width: `${(p.min / 40) * 100}%`, background: p.bg, color: p.fg }}>
+              <span key={p.en} className="flex min-w-16 flex-col justify-center px-1.5 text-[0.8125rem] font-semibold leading-tight sm:px-4" style={{ width: `${(p.min / 40) * 100}%`, background: p.bg, color: p.fg }}>
                 <span className="truncate">{pick(language, p.en, p.hi, "ta" in p ? p.ta : undefined)}</span>
                 <span className="num font-medium">{p.min}′</span>
               </span>

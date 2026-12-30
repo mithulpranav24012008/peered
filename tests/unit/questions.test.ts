@@ -1,11 +1,24 @@
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
-import { describe, expect, it } from "vitest";
+import { afterAll, describe, expect, it } from "vitest";
 
 // Reads the real question bank: the local copy loaded by `npm run db:load`.
 const local = path.join(process.cwd(), "data", "pglite");
-process.env.PGLITE_DIR = local;
+// Work on a copy: a running preview has the original open, and two programs on one PGlite folder damage it.
+const copy = fs.mkdtempSync(path.join(os.tmpdir(), "peered-questions-"));
+if (fs.existsSync(path.join(local, "PG_VERSION"))) {
+  fs.cpSync(local, copy, { recursive: true, mode: fs.constants.COPYFILE_FICLONE });
+  fs.rmSync(path.join(copy, "postmaster.pid"), { force: true });
+}
+process.env.PGLITE_DIR = copy;
+import { closeDb } from "@/lib/db";
 import { getQuestion, searchQuestions } from "@/lib/questions/store";
+
+afterAll(async () => {
+  await closeDb();
+  fs.rmSync(copy, { recursive: true, force: true });
+});
 
 describe.skipIf(!fs.existsSync(path.join(local, "PG_VERSION")))("book questions index", () => {
   it("finds exercise questions by words, only in the allowed chapters", async () => {
