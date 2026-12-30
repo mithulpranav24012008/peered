@@ -40,6 +40,19 @@ export async function loadCatalog(): Promise<Catalog> {
   return (await load()).catalog;
 }
 
+let names: { at: number; list: string[] } | null = null;
+
+/** Chapter names in every edition, longest first ("अध्याय 9 (Heredity)" gives "Heredity"). Empty if the catalog is not loaded. */
+export async function chapterNames(): Promise<string[]> {
+  const c = await load().catch(() => null);
+  if (!c || !cache) return [];
+  if (names?.at === cache.at) return names.list;
+  const all = Object.values(c.catalog).flatMap((subjects) => subjects.flatMap((s) => s.books.flatMap((b) => b.chapters.flatMap((ch) => [ch.title, ch.pair_title ?? ""]))));
+  const list = [...new Set(all.map((t) => (t.match(/^(?:अध्याय|Chapter)\s*\d+\s*\((.+)\)$/)?.[1] ?? t).trim()))].filter((t) => t.length >= 6).sort((a, b) => b.length - a.length);
+  names = { at: cache.at, list };
+  return list;
+}
+
 async function load(): Promise<{ catalog: Catalog; books: BookEntry[] }> {
   if (cache && Date.now() - cache.at < TTL_MS) return cache;
   const books = (await many<{ entry: BookEntry | string }>("SELECT entry FROM catalog_books ORDER BY sort")).map((r) =>

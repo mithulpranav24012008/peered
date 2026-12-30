@@ -59,7 +59,7 @@ async function open(): Promise<Db> {
   return process.env.DATABASE_URL ? openPostgres(process.env.DATABASE_URL) : openPglite();
 }
 
-/** Reads normally take well under a second; a write can carry a voice recording of up to 10 MB. */
+/** Reads normally take well under a second; a write can carry a voice recording of up to 4 MB. */
 const replyMs = (read: boolean) => Number(process.env.DATABASE_REPLY_MS ?? (read ? 10_000 : 30_000));
 const isRead = (text: string) => /^\s*select\b/i.test(text);
 class NoReply extends Error {}

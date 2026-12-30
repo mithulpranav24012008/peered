@@ -3,7 +3,8 @@ import { z } from "zod";
 const Filters = z
   .object({
     classes: z.array(z.union([z.literal(10), z.literal(12)])).max(2).optional(),
-    subjects: z.array(z.string().max(60)).max(5).optional(),
+    // "Any chapter" sends every subject the teacher has (a profile holds up to 20).
+    subjects: z.array(z.string().max(60)).max(20).optional(),
     book_codes: z.array(z.string().regex(/^[a-z]{4,5}\d$/)).max(5).optional(),
     chapter: z.number().int().min(1).max(40).optional(),
   })
@@ -86,7 +87,7 @@ const TopicAllocation = z
 export const TestSection = z
   .object({
     format: z.enum(["mcq", "assertion_reason", "short_answer", "long_answer", "case_based"]),
-    count: z.number().int().min(1, "Each kind needs at least 1 question.").max(30),
+    count: z.number().int().min(1, "Each kind needs at least 1 question.").max(30, "Ask for at most 30 questions of one kind."),
     marks: z.number().int().min(1).max(10),
     easy: z.number().int().min(0),
     challenging: z.number().int().min(0),

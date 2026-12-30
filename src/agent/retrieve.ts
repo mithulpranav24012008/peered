@@ -22,7 +22,7 @@ export async function retrieve(query: string, u: Understanding, base: SearchFilt
   if (CRAFT_WORDS.test(query) && u.terms.length) query = u.terms.join(" ");
   let hits = await search(query, { filters, limit, withText: true });
   // If the subject/chapter hint was too narrow (e.g. a wrong guess), retry with the teacher's picks only.
-  if (hits.length === 0 && (filters.subjects || filters.chapter != null)) {
+  if (hits.length === 0 && (filters.subjects || filters.chapter != null || filters.chapter_keys)) {
     hits = await search(query, { filters: base, limit, withText: true });
   }
   return { hits, filters, mode: hits.some((h) => h.ranks.vector) ? "hybrid" : "keyword" };

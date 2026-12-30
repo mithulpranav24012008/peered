@@ -70,7 +70,7 @@ export default async function SyllabusPage({ searchParams }: { searchParams: Sea
             <summary className="flex min-h-16 items-center justify-between gap-3 px-5 py-3 sm:px-7">
               <span className="title-md">{s.name}</span>
               <span className="flex items-center gap-2 text-[0.9375rem] text-muted">
-                {s.books.length} {s.books.length === 1 ? "book" : "books"} <Icon name="chevron" size={16} className="chevron" />
+                {s.books.length === 1 ? pick(lang, "1 book", "1 पुस्तक") : pick(lang, `${s.books.length} books`, `${s.books.length} पुस्तकें`)} <Icon name="chevron" size={16} className="chevron" />
               </span>
             </summary>
             <div className="grid gap-x-10 gap-y-7 px-3 pb-5 sm:px-5 lg:grid-cols-2">

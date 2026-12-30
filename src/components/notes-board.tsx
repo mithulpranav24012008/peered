@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { apiFetch } from "@/lib/client/api";
 import { pick } from "@/lib/ui-text";
 import type { Note, NoteKind } from "@/lib/notes";
+import { AUDIO_BITS_PER_SECOND, MAX_AUDIO_BYTES } from "@/lib/note-limits";
 import { Icon } from "./ui/icon";
 import { SPRING } from "./ui/motion";
 import { Segmented } from "./ui/segmented";
@@ -179,7 +180,7 @@ export function NotesBoard({ initial, language }: { initial: Note[]; language: L
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       const type = recorderType();
-      const rec = new MediaRecorder(stream, type ? { mimeType: type } : undefined);
+      const rec = new MediaRecorder(stream, { ...(type ? { mimeType: type } : {}), audioBitsPerSecond: AUDIO_BITS_PER_SECOND });
       const chunks: Blob[] = [];
       const started = Date.now();
       rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
@@ -229,6 +230,7 @@ export function NotesBoard({ initial, language }: { initial: Note[]; language: L
       let r: Response;
       if (mode === "voice") {
         if (!clip) return;
+        if (clip.blob.size > MAX_AUDIO_BYTES) throw new Error(L("That recording is too large to save. Record a shorter one.", "यह रिकॉर्डिंग सहेजने के लिए बहुत बड़ी है। छोटी रिकॉर्डिंग करें।"));
         const form = new FormData();
         const ext = clip.blob.type.includes("mp4") ? "m4a" : clip.blob.type.includes("ogg") ? "ogg" : "webm";
         form.append("audio", clip.blob, `voice-note.${ext}`);
@@ -245,7 +247,8 @@ export function NotesBoard({ initial, language }: { initial: Note[]; language: L
       reset();
       setMessage({ tone: "info", text: L("Note saved.", "नोट सहेजा गया।") });
     } catch (err) {
-      setMessage({ tone: "error", text: (err as Error).message });
+      // A failed fetch throws a TypeError whose text is for developers.
+      setMessage({ tone: "error", text: err instanceof TypeError ? L("Could not reach the server. Check your internet connection and try again.", "सर्वर से संपर्क नहीं हो सका। इंटरनेट जाँचें और फिर से कोशिश करें।") : (err as Error).message });
     } finally {
       setSaving(false);
     }
@@ -420,19 +423,20 @@ function NoteCard({ note, language, onChange, onDelete }: { note: Note; language
   const saveEdit = async () => {
     setBusy(true);
     setError(null);
-    const r = await apiFetch(`/api/notes/${note.id}`, { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ title, body }) });
-    const data = await r.json().catch(() => null);
+    const r = await apiFetch(`/api/notes/${note.id}`, { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ title, body }) }).catch(() => null);
+    const data = await r?.json().catch(() => null);
     setBusy(false);
-    if (!r.ok) return setError(data?.message ?? L("Could not save the change.", "बदलाव सहेजा नहीं जा सका।"));
+    if (!r?.ok) return setError(data?.message ?? L("Could not save the change.", "बदलाव सहेजा नहीं जा सका।"));
     onChange(data.note);
     setEditing(false);
   };
 
   const remove = async () => {
     setBusy(true);
-    const r = await apiFetch(`/api/notes/${note.id}`, { method: "DELETE" });
+    setError(null);
+    const r = await apiFetch(`/api/notes/${note.id}`, { method: "DELETE" }).catch(() => null);
     setBusy(false);
-    if (r.ok) onDelete();
+    if (r?.ok) onDelete();
     else setError(L("Could not delete the note.", "नोट हटाया नहीं जा सका।"));
   };
 

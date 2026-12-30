@@ -2,6 +2,18 @@
 
 Each entry notes the evaluation metric it moved, once the eval harness exists (Day 2+).
 
+## 30 Dec 2026 — 20 bugs fixed
+
+Found by reading all of the code and reproducing each one; every fix has a test (`tests/unit/bug-fixes.test.ts`, `tests/e2e/regressions.spec.ts`).
+
+- **Kits:** Tamil kits are shown instead of an error; teachers with more than 5 subjects can ask; "Make it simpler" works on a Class 12 kit when Class 10 is selected; the Tamil buttons and Tamil requests (lesson plan, questions, summary) are understood.
+- **Finding the chapter:** a chapter number is the one printed in the book, in the class named ("Chapter 7 of Class 12 maths" is Integrals); Social Science chapters come from the book named.
+- **Refusals:** ordinary questions are no longer refused ("electronic configuration", "weathering", "stock market"). Checked on all 4,614 book questions.
+- **Homework and tests:** made-up page references are flagged; 2-question homework works; a failed second attempt keeps the first draft (kits and plans too); the test table always fits its marks and limits.
+- **Reliability:** a plan with more parts than minutes no longer hangs the server; Book questions and Notes show a message when something fails; recordings stay under the host's size limit.
+- **Lists and languages:** all notes and up to 500 saved items are listed; Settings, Welcome and History are in Hindi and Tamil.
+- Search accuracy is unchanged (same result on all 556 benchmark checks).
+
 ## 28 Dec 2026 — New README
 
 - README rebuilt around the problem, four real screens and one annotated kit, with a drawn banner and contents page.

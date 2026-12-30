@@ -31,7 +31,7 @@ export const HomeworkSchema = z.object({
         answer: Answer,
       }),
     )
-    .min(3),
+    .min(1),
   parent_note: z.string().describe("One sentence a parent can read: what this homework practises"),
 });
 export type Homework = z.infer<typeof HomeworkSchema>;
@@ -142,6 +142,42 @@ export function paperBlueprint(total: number, formats: PaperFormat[]): Blueprint
     }
   }
   return rows.filter((r) => r.count > 0).sort((a, b) => order.indexOf(a.format) - order.indexOf(b.format) || a.marks - b.marks);
+}
+
+/** Most questions of one kind in a test (the API and the form use the same limit). */
+export const MAX_PER_KIND = 30;
+
+/**
+ * One row per kind for the test form, adding up to exactly `total` with at most MAX_PER_KIND questions of a kind.
+ * Starts from paperBlueprint; when that needs two short-answer rows, too many questions or misses the total
+ * (40 MCQs of 1 mark, 10 marks of 4-mark cases), other marks per question are tried, closest to the CBSE mix.
+ */
+export function paperRows(total: number, formats: PaperFormat[]): BlueprintRow[] {
+  const plan = paperBlueprint(total, formats);
+  const kinds = [...new Set(plan.map((r) => r.format))];
+  if (kinds.length === plan.length && plan.every((r) => r.count <= MAX_PER_KIND) && plan.reduce((a, r) => a + r.count * r.marks, 0) === total) return plan;
+  const wanted = kinds.length ? kinds : formats;
+  const usual: Record<PaperFormat, number[]> = { mcq: [1, 2, 3, 4], assertion_reason: [1, 2, 3, 4], short_answer: [2, 3, 4, 5], long_answer: [5, 4, 6, 8, 10], case_based: [4, 5, 6, 8, 10] };
+  const ideal = wanted.map((f) => plan.filter((r) => r.format === f).reduce((a, r) => a + r.count * r.marks, 0) || total / wanted.length);
+  let best: { rows: BlueprintRow[]; score: number } | null = null;
+  const walk = (i: number, left: number, rows: BlueprintRow[], score: number) => {
+    if (best && score >= best.score) return;
+    if (i === wanted.length) {
+      if (left === 0) best = { rows: [...rows], score };
+      return;
+    }
+    usual[wanted[i]].forEach((marks, rank) => {
+      const mid = Math.round(ideal[i] / marks);
+      const last = i === wanted.length - 1;
+      const counts = last ? (left % marks === 0 ? [left / marks] : []) : Array.from({ length: 7 }, (_, k) => mid - 3 + k);
+      for (const count of counts) {
+        if (count < 1 || count > MAX_PER_KIND || count * marks > left) continue;
+        walk(i + 1, left - count * marks, [...rows, { format: wanted[i], count, marks }], score + rank * 3 + Math.abs(count * marks - ideal[i]));
+      }
+    });
+  };
+  walk(0, total, [], 0);
+  return (best as { rows: BlueprintRow[] } | null)?.rows ?? plan;
 }
 
 /** Counts (one per mark value) that add up exactly to `total`, closest to `ideal` and using every format if possible. */

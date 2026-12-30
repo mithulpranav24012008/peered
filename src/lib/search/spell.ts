@@ -31,7 +31,7 @@ async function loadVocab(): Promise<Vocab> {
   try {
     rows = await many<{ term: string; cnt: number }>("SELECT term, doc AS cnt FROM chunk_vocab WHERE doc >= 3");
   } catch {
-    rows = []; // index built before the vocabulary table existed: no correction
+    return { has, byLength }; // no correction this time; tried again on the next search
   }
   for (const r of rows) {
     has.add(r.term);

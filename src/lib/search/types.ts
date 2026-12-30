@@ -7,6 +7,8 @@ export interface SearchFilters {
   book_codes?: string[];
   /** Restrict to one chapter (with book_codes). */
   chapter?: number;
+  /** Restrict to these chapters ("leph2:1"), when the same printed number is a different chapter in each book. */
+  chapter_keys?: string[];
   /** Include Urdu-medium books even without an Urdu filter (e.g. the question is in Urdu). */
   includeUrdu?: boolean;
 }

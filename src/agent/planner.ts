@@ -196,13 +196,19 @@ export async function runPlanner(req: PlanRequest): Promise<PlanResponse | Refus
 
   // 4. Generate, check the facts the teacher will say, retry once if too much is unsupported.
   let gen = await generate(req, sources, findings);
-  let badIds = dropBadIds(gen.plan, new Set(sources.map((s) => s.id)));
+  const badIds = dropBadIds(gen.plan, new Set(sources.map((s) => s.id)));
   let check = await checkGrounding(planClaims(gen.plan), sources, badIds);
   if (check.unsupportedRatio > MAX_UNSUPPORTED && gen.plan.in_syllabus) {
     const feedback = check.unsupported.slice(0, 8).map((x) => `"${x.claim.text.slice(0, 160)}" — ${x.reason}`);
-    gen = await generate(req, sources, findings, feedback);
-    badIds = dropBadIds(gen.plan, new Set(sources.map((s) => s.id)));
-    check = await checkGrounding(planClaims(gen.plan), sources, badIds);
+    // If the second attempt fails, the first plan is kept, with its warnings.
+    try {
+      const again = await generate(req, sources, findings, feedback);
+      const badAgain = dropBadIds(again.plan, new Set(sources.map((s) => s.id)));
+      check = await checkGrounding(planClaims(again.plan), sources, badAgain);
+      gen = again;
+    } catch (err) {
+      console.warn(`[plan] second attempt failed, keeping the first: ${(err as Error)?.message?.slice(0, 100)}`);
+    }
   }
   if (!gen.plan.in_syllabus) return refusal("not_in_books", msg);
 

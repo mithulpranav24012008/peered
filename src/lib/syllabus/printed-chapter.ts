@@ -12,6 +12,15 @@ const PRINTED_OFFSET: Record<string, number> = {
   lhch2: 5,
 };
 
+/** Does this book print other chapter numbers than the app's? */
+export const hasPrintedOffset = (bookCode: string) => bookCode in PRINTED_OFFSET;
+
+/** The app's chapter number for a printed one, or null when that chapter is in an earlier part (Physics "chapter 2" is not in Part II). */
+export function appChapter(bookCode: string, printed: number): number | null {
+  const n = printed - (PRINTED_OFFSET[bookCode] ?? 0);
+  return n >= 1 ? n : null;
+}
+
 /** The chapter number as printed in the book. */
 export function printedChapter(bookCode: string, chapter: number): number;
 export function printedChapter(bookCode: string, chapter: number | null): number | null;

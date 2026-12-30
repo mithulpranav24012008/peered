@@ -102,5 +102,9 @@ export const cookieOptions = {
 export function sessionFromRequest(request: Request): Session | null {
   const cookie = request.headers.get("cookie") ?? "";
   const m = cookie.match(new RegExp(`(?:^|;\\s*)${SESSION_COOKIE}=([^;]+)`));
-  return decodeSession(m ? decodeURIComponent(m[1]) : undefined);
+  try {
+    return decodeSession(m ? decodeURIComponent(m[1]) : undefined);
+  } catch {
+    return null; // a damaged cookie: signed out, not a server error
+  }
 }

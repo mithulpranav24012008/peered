@@ -79,7 +79,15 @@ export function planClaims(plan: SessionPlan): Claim[] {
  */
 export function fixTimeline<T extends { start_minute: number; end_minute: number }>(segments: T[], total: number): { segments: T[]; moved: number } {
   if (!segments.length) return { segments, moved: 0 };
-  const sorted = [...segments].sort((a, b) => a.start_minute - b.start_minute);
+  let sorted = [...segments].sort((a, b) => a.start_minute - b.start_minute);
+  // Every part needs at least a minute: with more parts than minutes, leave out the shortest middle parts
+  // (the opening and the closing stay).
+  const room = Math.max(1, Math.floor(total));
+  if (sorted.length > room) {
+    const middle = sorted.slice(1, -1).map((s, i) => ({ i: i + 1, len: s.end_minute - s.start_minute }));
+    const drop = new Set(middle.sort((a, b) => a.len - b.len || b.i - a.i).slice(0, sorted.length - room).map((m) => m.i));
+    sorted = sorted.filter((_, i) => !drop.has(i)).slice(0, room);
+  }
   const lengths = sorted.map((s) => Math.max(1, s.end_minute - s.start_minute));
   const sum = lengths.reduce((a, b) => a + b, 0);
   // Scale to the total with the largest-remainder method, every part at least 1 minute.

@@ -7,6 +7,7 @@ import { getKit } from "@/lib/history";
 import { PageShell } from "@/components/page-shell";
 import { SavedKit } from "@/components/saved-kit";
 import { teacherLang } from "@/lib/profile";
+import { pick } from "@/lib/ui-text";
 
 export const metadata: Metadata = { title: "Saved kit · PeerED" };
 
@@ -20,20 +21,21 @@ export default async function SavedKitPage({ params }: { params: Promise<{ id: s
   const { id } = await params;
   const kit = await getKit(teacher.id, id);
   if (!kit) notFound();
+  const lang = await teacherLang(teacher.id);
   const when = new Date(`${kit.created_at}Z`).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" });
   return (
     <PageShell
-      lang={await teacherLang(teacher.id)}
+      lang={lang}
       teacher={teacher.name}
       title={{ plan: "Saved class plan", homework: "Saved homework", test: "Saved test" }[kit.response.kind as string] ?? "Saved kit"}
       titleHi={{ plan: "सहेजी गई कक्षा योजना", homework: "सहेजा गया गृहकार्य", test: "सहेजी गई परीक्षा" }[kit.response.kind as string] ?? "सहेजी गई किट"}
       intro={
         <>
-          You asked “{kit.query}” on {when}. <Link href="/history" className="link">Back to history</Link>
+          {pick(lang, "You asked", "आपने पूछा")}: “{kit.query}” · {when}. <Link href="/history" className="link">{pick(lang, "Back to history", "इतिहास पर वापस")}</Link>
         </>
       }
     >
-      <SavedKit id={kit.id} res={kit.response} rating={kit.rating} query={kit.query} />
+      <SavedKit id={kit.id} res={kit.response} pageLang={lang} rating={kit.rating} query={kit.query} />
     </PageShell>
   );
 }

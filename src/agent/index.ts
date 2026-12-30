@@ -8,6 +8,7 @@ import { pick, taIf } from "../lib/ui-text";
 import type { Kit } from "./schema";
 import type { AgentRequest, AgentResponse, ClarifyResponse, KitResponse, Warning } from "./types";
 import { understand } from "./understand";
+import { chapterNames } from "../lib/syllabus/catalog";
 import { numberMismatch, verifyKit } from "./verify";
 
 /** Regenerate once when more than this share of factual claims is unsupported. */
@@ -45,7 +46,8 @@ function targetLanguages(lang: AgentRequest["language"], detected: "en" | "hi" |
 
 export async function runAgent(req: AgentRequest): Promise<AgentResponse> {
   const t0 = Date.now();
-  const u = understand(req.query);
+  // Chapter names are left out when working out the kind of request ("Explain Differential Equations" is not a comparison).
+  const u = understand(req.query, await chapterNames());
   const detected = language2(u.language);
   // Messages (refusals, questions back) are in English or Hindi; Tamil requests get English messages.
   const msgLang = uiFor(req.language && req.language !== "both" ? req.language : detected);
@@ -69,14 +71,14 @@ export async function runAgent(req: AgentRequest): Promise<AgentResponse> {
     const prev = req.previous;
     query = `${prev.topic} ${req.query}`;
     if (u.intent === "explain" || u.followUp !== "add") intent = prev.intent;
-    if (prev.chapters[0]) base = { ...base, book_codes: [prev.chapters[0].book_code], chapter: prev.chapters[0].chapter };
+    if (prev.chapters[0]) base = { book_codes: [prev.chapters[0].book_code], chapter: prev.chapters[0].chapter }; // the kit's own chapter, whatever class or subject the page has selected
     if (u.followUp === "language") {
-      const wantsHi = /hindi|हिंदी|हिन्दी/i.test(req.query);
-      const wantsEn = /english|अंग्रेज़ी|अंग्रेजी/i.test(req.query);
+      const wantsHi = /hindi|हिंदी|हिन्दी|இந்தி|ஹிந்தி/i.test(req.query);
+      const wantsEn = /english|अंग्रेज़ी|अंग्रेजी|ஆங்கில/i.test(req.query);
       const also = /\balso\b|भी|bhi/i.test(req.query);
-      const wantsTa = /tamil|தமிழ்/i.test(req.query);
+      const wantsTa = /tamil|தமிழ்|தமிழில்|तमिल/i.test(req.query);
       const target: "en" | "hi" | "ta" = wantsTa ? "ta" : wantsHi ? "hi" : wantsEn ? "en" : prev.language === "en" ? "hi" : "en";
-      languages = also ? ["en", "hi"] : [target];
+      languages = also ? (target === "ta" || prev.language === "ta" ? [...new Set([prev.language, target])] : ["en", "hi"]) : [target];
     } else if (!req.language) {
       languages = [prev.language];
     }
@@ -139,10 +141,16 @@ export async function runAgent(req: AgentRequest): Promise<AgentResponse> {
       let gen = await generateKit(input);
       let check = await verifyKit(gen.kit, sources);
       if (check.unsupportedRatio > MAX_UNSUPPORTED && gen.kit.in_syllabus) {
-        regenerated = true;
         const feedback = check.unsupported.slice(0, 8).map((x) => `"${x.claim.text.slice(0, 160)}" — ${x.reason}`);
-        gen = await generateKit({ ...input, feedback });
-        check = await verifyKit(gen.kit, sources);
+        // If the second attempt fails, the first kit is kept, with its warnings.
+        try {
+          const again = await generateKit({ ...input, feedback });
+          check = await verifyKit(again.kit, sources);
+          gen = again;
+          regenerated = true;
+        } catch (err) {
+          console.warn(`[kit] second attempt failed, keeping the first: ${(err as Error)?.message?.slice(0, 100)}`);
+        }
       }
       kits[lang] = gen.kit;
       modelUsed = gen.model;

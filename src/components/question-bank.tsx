@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { apiFetch } from "@/lib/client/api";
 import { pick } from "@/lib/ui-text";
@@ -16,21 +17,28 @@ type Lang = "en" | "hi" | "ta";
 
 /** Book questions: search the exercises and worked examples of the teacher's chapters; solve with checks. */
 export function QuestionBank({ groups, language, initial }: { groups: ChapterGroup[]; language: Lang; initial: { total: number; items: Item[] } }) {
+  const router = useRouter();
   const L = (en: string, hi: string) => pick(language, en, hi);
   const [q, setQ] = useState("");
   const [chapter, setChapter] = useState("");
   const [kind, setKind] = useState<"" | "exercise" | "example">("");
   const [data, setData] = useState(initial);
   const [loading, setLoading] = useState(false);
+  const [failed, setFailed] = useState(false);
   const first = useRef(true);
+  const latest = useRef(0);
 
   const load = async (offset = 0) => {
+    const id = ++latest.current;
     setLoading(true);
+    setFailed(false);
     const sp = new URLSearchParams({ q, chapter, kind, offset: String(offset) });
-    const r = await apiFetch(`/api/questions?${sp}`);
-    const d = (await r.json().catch(() => null)) as { total: number; items: Item[] } | null;
+    const r = await apiFetch(`/api/questions?${sp}`).catch(() => null);
+    const d = r?.ok ? ((await r.json().catch(() => null)) as { total: number; items: Item[] } | null) : null;
+    if (id !== latest.current) return; // a newer search has started
     setLoading(false);
-    if (!d) return;
+    if (r?.status === 401) return router.replace("/sign-in");
+    if (!d) return setFailed(true);
     setData((prev) => (offset ? { total: d.total, items: [...prev.items, ...d.items] } : d));
   };
 
@@ -90,7 +98,15 @@ export function QuestionBank({ groups, language, initial }: { groups: ChapterGro
         </div>
       </div>
 
-      {data.items.length === 0 && !loading ? (
+      {failed && (
+        <div role="alert" className="flex flex-wrap items-center gap-4 rounded-card bg-danger-soft p-5 text-ink">
+          <p className="min-w-0 flex-1">{L("The questions could not be loaded. Check your internet connection and try again.", "प्रश्न लोड नहीं हो सके। इंटरनेट जाँचें और फिर से कोशिश करें।")}</p>
+          <button type="button" onClick={() => load(0)} className="btn btn-primary btn-sm">
+            {L("Try again", "फिर से कोशिश करें")}
+          </button>
+        </div>
+      )}
+      {data.items.length === 0 && !loading && !failed ? (
         <p className="card p-6 text-muted">{L("No questions match. Try other words or another chapter.", "कोई प्रश्न नहीं मिला। दूसरे शब्द या अध्याय आज़माएँ।")}</p>
       ) : (
         <ul className={`flex flex-col gap-4 transition-opacity duration-200 ${loading ? "opacity-50" : ""}`}>

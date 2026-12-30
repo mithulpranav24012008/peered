@@ -20,12 +20,12 @@ export interface HistoryItem {
 export async function saveKit(teacherId: string, query: string, res: KitResponse): Promise<string> {
   const id = crypto.randomUUID();
   const langs = Object.keys(res.kits);
-  const first = res.kits.en ?? res.kits.hi;
+  const first = res.kits.en ?? res.kits.hi ?? res.kits.ta;
   const top = res.sources[0];
   await many(
     `INSERT INTO kits (id, teacher_id, query, language, topic, class, subject, chapter_title, response)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
-    [id, teacherId, query, langs.length > 1 ? "both" : langs[0], first?.topic ?? query, top?.class ?? null, top?.subject ?? null, top?.chapter_title ?? null, JSON.stringify(res)],
+    [id, teacherId, query, langs.length > 1 ? (langs.includes("ta") ? langs.join("+") : "both") : langs[0], first?.topic ?? query, top?.class ?? null, top?.subject ?? null, top?.chapter_title ?? null, JSON.stringify(res)],
   );
   return id;
 }
@@ -58,7 +58,7 @@ export async function saveAssessment(teacherId: string, res: HomeworkResponse | 
 }
 
 /** A teacher's saved kits, newest first, optionally filtered by text in the question, topic or chapter. */
-export async function listKits(teacherId: string, search = "", limit = 100): Promise<HistoryItem[]> {
+export async function listKits(teacherId: string, search = "", limit = 500): Promise<HistoryItem[]> {
   const like = `%${search.replace(/[%_\\]/g, (c) => `\\${c}`)}%`;
   return many<HistoryItem>(
     `SELECT id, created_at, query, language, topic, class, subject, chapter_title FROM kits

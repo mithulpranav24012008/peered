@@ -1,4 +1,5 @@
 import { changed, many, one } from "./db";
+import { MAX_AUDIO_BYTES } from "./note-limits";
 
 /**
  * A teacher's notes. Three kinds: typed, dictated (the browser turns speech into text; only the text is
@@ -22,8 +23,8 @@ export interface Note {
 export const NOTE_LIMITS = {
   title: 120,
   body: 20_000,
-  /** Recorded audio, after the browser's compression (about 5 minutes of speech). */
-  audioBytes: 10 * 1024 * 1024,
+  /** Recorded audio (see note-limits.ts). */
+  audioBytes: MAX_AUDIO_BYTES,
   audioSeconds: 300,
   perTeacher: 500,
 } as const;
@@ -76,8 +77,8 @@ export async function listNotes(teacherId: string, q = ""): Promise<Note[]> {
   const like = `%${q.trim().replace(/[%_\\]/g, (c) => `\\${c}`)}%`;
   const rows = await many<NoteRow>(
     `SELECT ${COLUMNS} FROM notes WHERE teacher_id = $1 AND ($2 = '' OR title ILIKE $3 OR body ILIKE $3)
-     ORDER BY updated_at DESC, created_at DESC LIMIT 200`,
-    [teacherId, q.trim(), like],
+     ORDER BY updated_at DESC, created_at DESC LIMIT $4`,
+    [teacherId, q.trim(), like, NOTE_LIMITS.perTeacher],
   );
   return rows.map(row);
 }

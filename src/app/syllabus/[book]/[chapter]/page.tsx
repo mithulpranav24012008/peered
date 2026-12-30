@@ -97,13 +97,13 @@ export default async function ChapterReader({ params }: { params: Promise<{ book
 
       <nav aria-label="Chapters" className="flex flex-wrap justify-between gap-3">
         {view.prev != null ? (
-          <Link href={`/syllabus/${view.book.book_code}/${view.prev}`} className="btn btn-gray">← Chapter {view.prev}</Link>
+          <Link href={`/syllabus/${view.book.book_code}/${view.prev}`} className="btn btn-gray">← {T("Chapter", "अध्याय")} {printedChapter(view.book.book_code, view.prev)}</Link>
         ) : <span />}
         {view.next != null && (
-          <Link href={`/syllabus/${view.book.book_code}/${view.next}`} className="btn btn-gray">Chapter {view.next} →</Link>
+          <Link href={`/syllabus/${view.book.book_code}/${view.next}`} className="btn btn-gray">{T("Chapter", "अध्याय")} {printedChapter(view.book.book_code, view.next)} →</Link>
         )}
       </nav>
-      <p className="text-sm text-muted">Text © NCERT, extracted from the official textbook PDFs for teaching use.</p>
+      <p className="text-sm text-muted">{T("Text © NCERT, extracted from the official textbook PDFs for teaching use.", "पाठ © NCERT, शिक्षण के लिए आधिकारिक पाठ्यपुस्तक PDF से लिया गया।")}</p>
     </PageShell>
   );
 }

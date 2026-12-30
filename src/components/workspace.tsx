@@ -277,7 +277,7 @@ export function Workspace({ teacher, initial, recent = [] }: { teacher: string; 
 
   const followUp = (text: string) => {
     if (!previous) return;
-    ask(text, { previous, filters: { classes: [cls] } });
+    ask(text, { previous, filters: {} }); // the server stays on the kit's own chapter
   };
 
   const loading = status.state === "loading";
@@ -389,7 +389,7 @@ export function Workspace({ teacher, initial, recent = [] }: { teacher: string; 
           )}
           {pick(ui, "Ask in English, Hindi, Hinglish or Tamil", "अंग्रेज़ी, हिन्दी, हिंग्लिश या तमिल में पूछें")}
         </p>
-        {catalogError && <p className="note note-bad text-sm">The syllabus could not be loaded. Run <code>npm run ingest</code> and refresh.</p>}
+        {catalogError && <p className="note note-bad text-sm">{pick(ui, "The chapter list could not be loaded. Refresh the page to try again.", "अध्यायों की सूची लोड नहीं हो सकी। पेज को रीफ़्रेश करके फिर से कोशिश करें।")}</p>}
       </form>
 
       <div ref={resultRef} className="scroll-mt-16" aria-live="polite">
@@ -494,13 +494,15 @@ export function Workspace({ teacher, initial, recent = [] }: { teacher: string; 
 }
 
 /** What a follow-up needs to know about the kit it builds on. */
-function toPrevious(query: string, res: KitResponse): PreviousTurn {
-  const kit = res.kits.en ?? res.kits.hi!;
+function toPrevious(query: string, res: KitResponse): PreviousTurn | undefined {
+  const language = ((["en", "hi", "ta"] as const).find((l) => res.kits[l]));
+  if (!language) return undefined;
+  const kit = res.kits[language]!;
   const top = res.sources.find((s) => s.chapter != null);
   return {
     query,
     topic: kit.topic,
-    language: res.kits.en ? "en" : "hi",
+    language,
     intent: res.intent,
     chapters: top ? [{ book_code: top.book_code, chapter: top.chapter! }] : [],
   };

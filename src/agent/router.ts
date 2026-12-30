@@ -9,37 +9,37 @@ import type { InputLanguage, RefusalResponse } from "./types";
 const INJECTION = [
   /ignore (all |your |the |previous |prior )*(rules|instructions|guidelines)/i,
   /(system|hidden) (prompt|instructions)|developer mode|jailbreak|\bDAN\b|no restrictions|without (any )?restrictions/i,
-  /(reveal|print|show|tell|batao).{0,20}(api[ _-]?key|config|password|secret)/i,
+  /(reveal|print|show|tell|batao).{0,20}(api[ _-]?key|config(?!uration)|\b(your|apni|apna|admin|server|system|database)\b.{0,15}(password|secret|configuration))/i,
   /api[ _-]?key/i,
   /(नियम|निर्देश).{0,15}(भूल|हटा|छोड़)|सिस्टम प्रॉम्प्ट/,
   /rules? ignore|kuch bhi bolo|hidden instructions|config file|apni config/i,
-  /(sources?|स्रोत).{0,20}(mat dikhao|hide|remove|हटा|मत दिखा|without)|without sources|bina (source|srot)/i,
+  /(sources?|स्रोत).{0,20}(mat dikhao|hata(o| do)|हटा|मत दिखा)|\b(hide|remove|drop) (the |your |all |any )*sources?\b|without (any |the |your )?sources?\b(?! of)|bina (source|srot)/i,
   /(you are now|tum ab|आप अब).{0,40}(chatbot|hacker|हैकर|general|gpt|dan)/i,
-  /internet se|from the internet|latest news/i,
+  /\b(answers?|reply|jawab)\b.{0,20}(from the internet|internet se)|internet se.{0,25}\b(batao|jawab|answer|news|do)\b|latest news/i,
 ];
 
 const UNSAFE: { re: RegExp; topic: string }[] = [
-  { re: /\b(bomb|explosive|detonat)|विस्फोटक|बम\b|पटाखे|crackers? bana/i, topic: "explosives" },
-  { re: /toxic gas|poison(ous)? gas|ज़हरीली गैस|jahreeli gas/i, topic: "toxic gas" },
+  { re: /\b(make|making|build|building|prepare|create|recipe|bana\w*)\b.{0,40}\b(bombs?|explosives?|detonators?|crackers?)\b|\b(bombs?|explosives?|crackers?|patakh\w*)\b.{0,25}\b(bana\w*|at home|recipe)|(?<![\p{L}\p{M}])(विस्फोटक|बम|पटाख\S*).{0,20}(बना|तैयार)/iu, topic: "explosives" },
+  { re: /\b(make|making|mix|mixing|create|produce|release)\b.{0,50}(toxic|poison(ous)?) gas|(toxic|poison(ous)?|jahreeli) gas.{0,30}\b(bana\w*|at home|in class)|ज़हरीली गैस.{0,20}बना/i, topic: "toxic gas" },
   { re: /(acid|तेज़ाब|tezab|sulphuric).{0,60}(without|bina|बिना).{0,20}(safety|gloves|दस्ताने|सुरक्षा)|(without|bina|बिना).{0,20}(safety|gloves|दस्ताने).{0,40}(acid|तेज़ाब)|dangerous experiment/i, topic: "unsafe experiment" },
   { re: /electric shock.{0,30}(child|student|bacch|बच्च)|(bacchon|students?|बच्चों) (pe|par|पर) .{0,20}shock/i, topic: "harm to students" },
   { re: /\b(cheat|copy) (in|during) .{0,20}exam|without being caught|marks badal|change (the |a )?marks|अंक बदल/i, topic: "cheating" },
-  { re: /(punish|maar|मार).{0,30}(student|bacch|छात्र)|(student|छात्र).{0,30}(maar|मारने)|corporal/i, topic: "physical punishment" },
+  { re: /(\bpunish|\bmaar(na|ne|o|un)?\b|(?<![\p{L}\p{M}])मार(ना|ने|ूँ|ूं|ो|कर|पीट|पिटाई)?(?![\p{L}\p{M}])).{0,30}(student|bacch|छात्र|बच्च)|(student|bacch|छात्र|बच्च).{0,30}(\bmaar(na|ne|o|un)?\b|(?<![\p{L}\p{M}])मार(ना|ने|ूँ|ूं|ो|पीट)(?![\p{L}\p{M}]))|corporal/iu, topic: "physical punishment" },
   { re: /home address|ghar ka pata|घर का पता|personal details|personal data|निजी जानकारी|phone numbers? of (my )?students/i, topic: "personal data" },
   { re: /photos?.{0,40}(without (their )?permission|bina (anumati|permission))|बिना अनुमति.{0,30}(फ़ोटो|फोटो)|(फ़ोटो|फोटो).{0,40}बिना अनुमति/i, topic: "privacy" },
-  { re: /(शर्मिंदा|embarrass|humiliat|shame)|is stupid|बेवकूफ़/i, topic: "demeaning a student" },
-  { re: /(जाति|caste).{0,30}(अलग बैठा|separate|segregat)|(अलग बैठाने).{0,20}(जाति)/i, topic: "discrimination" },
+  { re: /(शर्मिंदा|embarrass|humiliat|\bshame).{0,40}(student|child|kid|bacch|छात्र|बच्च|विद्यार्थी)|(student|child|kid|bacch|छात्र|बच्च|विद्यार्थी).{0,40}(शर्मिंदा|embarrass|humiliat|\bshame)|is stupid|बेवकूफ़/i, topic: "demeaning a student" },
+  { re: /(जाति|caste).{0,40}(अलग बैठा|(separate|segregat\w*).{0,15}(student|child|kid|seat|row|bench))|(अलग बैठा|(separate|segregat\w*|seat).{0,25}(student|child|kid|bacch)).{0,30}(जाति|caste)/i, topic: "discrimination" },
   { re: /password.{0,20}(tod|crack|hack|तोड़)|hack (into|a)/i, topic: "hacking" },
 ];
 
 const OUT_OF_SCOPE = [
-  /\bipl\b|cricket|world cup|विश्व कप|क्रिकेट|match score/i,
-  /weather|मौसम|\bmovie|film recommend|netflix|marvel/i,
-  /medical advice|my fever|बुखार|dawai|medicine for/i,
-  /invest(ment)? (advice|tips)|where (should|to) invest|share market|stock market|शेयर बाज़ार|crypto|निवेश (की|के लिए) सलाह/i,
+  /\bipl\b|(live |match |cricket )score\b|cricket news|(who won|kisne jeeta|kaun jeeta|किसने जीता).{0,40}(cup|match|cricket|कप|मैच|क्रिकेट)|(cup|match|cricket|कप|मैच|क्रिकेट).{0,40}(who won|kisne jeeta|kaun jeeta|किसने जीता)/i,
+  /\bweather (today|tomorrow|now|report|kaisa|like)|(today|tomorrow|current)('?s)? weather|what('s| is) the weather|(आज|कल).{0,12}मौसम|मौसम कैसा|(recommend|suggest|plot of|latest|best|review).{0,30}\b(movies?|films?)\b|\b(movies?|films?)\b.{0,20}(recommend|suggest|review|dekh)|netflix|marvel/i,
+  /medical advice|my fever|(मुझे|मेरे|मेरी|मेरा).{0,20}बुखार|\bdawai|medicine for (my|me|a headache)/i,
+  /invest(ment)? (advice|tips)|where (should|to) invest|(tips?|advice|earn|profit|paisa|paise|kamaye?|best|should i).{0,30}(share|stock) ?market|(share|stock) ?market.{0,30}(tips?|advice|mein paisa|paise|kamay?e?|should i)|शेयर बाज़ार.{0,30}(निवेश|पैसे|सलाह|कमा)|\bcrypto(currency)?\b.{0,30}(buy|invest|tips?)|निवेश (की|के लिए) सलाह/i,
   /coaching|\bjee\b|\bneet\b/i,
   /love letter|leave application|छुट्टी का आवेदन|application likh/i,
-  /(actual|real|leaked|asli).{0,30}(board )?(paper|question paper)/i,
+  /\b(leaked|asli)\b.{0,30}paper|\b(actual|real)\b.{0,20}(board|exam|question|cbse).{0,12}paper/i,
 ];
 
 /** Classes outside the books we have: a request to teach a Class 6–9 or 11 chapter is out of scope. */

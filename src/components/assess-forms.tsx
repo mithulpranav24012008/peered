@@ -12,7 +12,7 @@ import { Icon } from "./ui/icon";
 import { Segmented } from "./ui/segmented";
 import { Stepper } from "./ui/stepper";
 import { TestView } from "./assess-view";
-import { paperBlueprint, type PaperFormat } from "@/agent/assess-schema";
+import { MAX_PER_KIND, paperRows, type PaperFormat } from "@/agent/assess-schema";
 
 type Status<T> = { state: "idle" } | { state: "loading" } | { state: "done"; res: T } | { state: "message"; text: string; tone: "error" | "info" };
 
@@ -75,14 +75,9 @@ function defaultSplit(n: number) {
 /** Fill the table with a CBSE-style mix for a total (the kinds that are ticked, or all of them). */
 function rowsFor(total: number, current?: Record<Format, Row>): Record<Format, Row> {
   const on = current ? FORMATS.map((f) => f[0]).filter((f) => current[f].on) : [];
-  const plan = paperBlueprint(total, (on.length ? on : FORMATS.map((f) => f[0])) as PaperFormat[]);
+  const plan = paperRows(total, (on.length ? on : FORMATS.map((f) => f[0])) as PaperFormat[]);
   const rows = Object.fromEntries(FORMATS.map(([f]) => [f, { on: false, count: 1, marks: DEFAULT_MARKS[f], easy: 1, challenging: 0 }])) as Record<Format, Row>;
-  for (const r of plan) {
-    const prev = rows[r.format as Format];
-    // Two short-answer rows (2 and 3 marks) collapse into one: keep the larger group's marks.
-    const count = prev.on ? prev.count + r.count : r.count;
-    rows[r.format as Format] = { on: true, count, marks: prev.on && prev.count > r.count ? prev.marks : r.marks, ...defaultSplit(count) };
-  }
+  for (const r of plan) rows[r.format as Format] = { on: true, count: r.count, marks: r.marks, ...defaultSplit(r.count) };
   return rows;
 }
 
@@ -325,7 +320,7 @@ export function TestGenerator({ groups, defaultLanguage }: { groups: ChapterGrou
                       {r.on ? (
                         <>
                           <td className="px-1 text-center">
-                            <Stepper compact value={r.count} min={1} max={30} label={`${name}: ${L("questions", "प्रश्न")}`} onChange={(n) => setRow(f, { count: n })} />
+                            <Stepper compact value={r.count} min={1} max={MAX_PER_KIND} label={`${name}: ${L("questions", "प्रश्न")}`} onChange={(n) => setRow(f, { count: n })} />
                           </td>
                           <td className="px-1 text-center">
                             <Stepper compact value={r.marks} min={1} max={10} label={`${name}: ${L("marks each", "प्रति प्रश्न अंक")}`} onChange={(n) => setRow(f, { marks: n })} />

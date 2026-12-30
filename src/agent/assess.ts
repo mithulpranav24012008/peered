@@ -289,15 +289,27 @@ async function generateChecked<T>(
   let gen = await callModel(name, schema, message());
   let doc = parse(schema, gen.text, language);
   const ids = new Set(sources.map((s) => s.id));
-  let [check, keyProblems] = await Promise.all([checkGrounding(claimsOf(doc), sources, dropBadIds(doc as object, ids)), checkAnswerKey(keyItems(doc))]);
+  // Made-up source ids are removed first, so an answer left without a source counts as unsupported.
+  const checkDoc = (d: T) => {
+    const badIds = dropBadIds(d as object, ids);
+    return Promise.all([checkGrounding(claimsOf(d), sources, badIds), checkAnswerKey(keyItems(d))]);
+  };
+  let [check, keyProblems] = await checkDoc(doc);
   if ((check.unsupportedRatio > MAX_UNSUPPORTED || keyProblems.length) && (doc as { in_syllabus: boolean }).in_syllabus) {
     const feedback = [
       ...keyProblems.map((k) => `Question ${k.id}: the answer key is wrong or the question has more than one correct answer — ${k.problem}. Rewrite this question so exactly one answer is correct, and give that answer.`),
       ...check.unsupported.slice(0, 8).map((x) => `"${x.claim.text.slice(0, 160)}" — ${x.reason}`),
     ];
-    gen = await callModel(name, schema, message(feedback));
-    doc = parse(schema, gen.text, language);
-    [check, keyProblems] = await Promise.all([checkGrounding(claimsOf(doc), sources, dropBadIds(doc as object, ids)), checkAnswerKey(keyItems(doc))]);
+    // If the second attempt fails (quota, a busy model, bad JSON), the first draft is kept, with its warnings.
+    try {
+      const again = await callModel(name, schema, message(feedback));
+      const fixed = parse(schema, again.text, language);
+      [check, keyProblems] = await checkDoc(fixed);
+      gen = again;
+      doc = fixed;
+    } catch (err) {
+      console.warn(`[${name}] second attempt failed, keeping the first: ${(err as Error)?.message?.slice(0, 100)}`);
+    }
   }
   return { doc, check, keyProblems, model: gen.model };
 }
