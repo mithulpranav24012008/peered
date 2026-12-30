@@ -362,7 +362,10 @@ export function Workspace({ teacher, initial, recent = [] }: { teacher: string; 
         <h1 className={status.state === "idle" ? "title-xl" : "title-lg"}>
           <label htmlFor="query">{t("askLabel", ui)}</label>
         </h1>
-        <div className="card overflow-hidden transition-shadow focus-within:shadow-[0_0_0_4px_color-mix(in_srgb,var(--tint)_18%,transparent)]">
+        <div className="card p-4 sm:p-5">
+          <label htmlFor="query" className="label mb-1.5 block">
+            {pick(ui, "Type your question", "अपना प्रश्न लिखें")}
+          </label>
           <textarea
             id="query"
             ref={box}
@@ -377,9 +380,9 @@ export function Workspace({ teacher, initial, recent = [] }: { teacher: string; 
             rows={status.state === "idle" ? 3 : 2}
             maxLength={500}
             placeholder={placeholder}
-            className="block w-full resize-none bg-transparent px-5 pt-5 text-lg leading-relaxed text-ink outline-none [field-sizing:content] placeholder:text-muted sm:px-6"
+            className={`block max-h-[45dvh] w-full resize-none rounded-[14px] border-[1.5px] border-muted bg-card px-4 py-3 text-lg leading-relaxed text-ink outline-none transition-[border-color,box-shadow] [field-sizing:content] placeholder:text-muted hover:border-tint focus:border-tint focus:shadow-[0_0_0_4px_color-mix(in_srgb,var(--tint)_18%,transparent)] ${status.state === "idle" ? "min-h-29" : "min-h-22"}`}
           />
-          <div className="flex flex-wrap items-center gap-2.5 p-3 sm:px-4 sm:pb-4">
+          <div className="mt-3 flex flex-wrap items-center gap-2.5">
             {chapterSelect}
             <button type="submit" disabled={loading || !query.trim()} className="btn btn-primary w-full sm:ml-auto sm:w-auto">
               {t("make", ui)}

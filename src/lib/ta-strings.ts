@@ -613,4 +613,5 @@ export const TA: Record<string, string> = {
   "Max. marks": "அதிகபட்ச மதிப்பெண்கள்",
   "No microphone was found. Connect one and try again.": "மைக்ரோஃபோன் எதுவும் கிடைக்கவில்லை. ஒன்றை இணைத்து மீண்டும் முயலுங்கள்.",
   "Homework takes at most 4 chapters: the first 4 of this plan are used.": "வீட்டுப்பாடத்தில் அதிகபட்சம் 4 அத்தியாயங்கள்: இந்தத் திட்டத்தின் முதல் 4 எடுத்துக்கொள்ளப்படும்.",
+  "Type your question": "உங்கள் வினாவைத் தட்டச்சு செய்யுங்கள்",
 };

@@ -2,6 +2,10 @@
 
 Each entry notes the evaluation metric it moved, once the eval harness exists (Day 2+).
 
+## 30 Dec 2026 — A question box that looks like one
+
+- **Workspace:** the question box has a border, a label ("Type your question") and room for three lines; it looked like plain text.
+
 ## 30 Dec 2026 — Bug hunt with independent reviewers, in four rounds
 
 Each round was fixed and tested before the next. Right chapter on the 254 benchmark questions with a known chapter: 248 (252 questions, 236 right, before). Tests: `tests/unit/subagent-hunt.test.ts`, `tests/e2e/regressions.spec.ts`.
