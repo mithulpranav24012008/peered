@@ -287,3 +287,16 @@ describe("second review", () => {
     expect(html("x^2y, 1.6 x 10^-19C, H_2SO_4")).toBe("x<sup>2</sup>y, 1.6 x 10<sup>-19</sup>C, H<sub>2</sub>SO<sub>4</sub>");
   });
 });
+
+describe("live-site hunt", () => {
+  it("shows no heading marks or control characters in a book question", async () => {
+    const { questionParagraphs } = await import("@/lib/questions/text");
+    expect(questionParagraphs("Match the following: ### Column A ### Column B \u0007 x\n2. Next")).toEqual(["Match the following:", "Column A", "Column B x", "2. Next"]);
+    expect(questionParagraphs("Write a C# program; #1 rule")).toEqual(["Write a C# program; #1 rule"]);
+  });
+
+  it("deploys both halves of the search runtime's shared package", () => {
+    // Without dist/cjs (and its package.json) search by meaning fails on the live site only. `npm run check:bundle` proves it.
+    expect(fs.readFileSync(path.resolve(__dirname, "../../next.config.ts"), "utf8")).toContain("onnxruntime-common/dist/cjs/**/*\"");
+  });
+});

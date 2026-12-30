@@ -2,6 +2,12 @@
 
 Each entry notes the evaluation metric it moved, once the eval harness exists (Day 2+).
 
+## 30 Dec 2026 — Search by meaning works on the live site
+
+- **Search:** the live site was missing half of a package the search model needs, so it quietly matched words only, and most Tamil questions found nothing. It is now deployed, `npm run check:bundle` loads the model from only the deployed files (CI runs it on every push), and `/api/health?search=1` reports it.
+- **Book questions:** 289 questions no longer show raw `###` marks, and stray control characters are left out.
+- Known: NCERT's own server no longer has 5 chapter PDFs (Health and Physical Education 6, 8 and 13; Words and Expressions 4 and 9) and shows its home page instead.
+
 ## 30 Dec 2026 — Bug hunt in five rounds, and faster pages
 
 Each round was fixed and tested before the next; the fifth found nothing. Tests: `tests/unit/bug-fixes.test.ts`, `tests/e2e/regressions.spec.ts`.

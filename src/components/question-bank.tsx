@@ -8,6 +8,7 @@ import { chapterPdfUrl } from "@/lib/syllabus/pdf";
 import { printedChapter } from "@/lib/syllabus/printed-chapter";
 import type { ChapterGroup } from "@/lib/profile";
 import type { BookQuestion, Solution } from "@/lib/questions/store";
+import { questionParagraphs } from "@/lib/questions/text";
 import { MathText } from "./math-text";
 import { Icon } from "./ui/icon";
 import { Segmented } from "./ui/segmented";
@@ -144,9 +145,13 @@ function QuestionCard({ item, language }: { item: Item; language: Lang }) {
           {item.page ? pick(language, `Open page ${item.page} ↗`, `पृष्ठ ${item.page} खोलें ↗`) : L("Open the PDF ↗", "PDF खोलें ↗")}
         </a>
       </div>
-      <p className="mt-2.5 text-[1.0625rem] leading-relaxed text-ink" lang={item.medium}>
-        <MathText text={item.text} />
-      </p>
+      <div className="mt-2.5 flex flex-col gap-1.5 text-[1.0625rem] leading-relaxed text-ink" lang={item.medium}>
+        {questionParagraphs(item.text).map((t, i) => (
+          <p key={i}>
+            <MathText text={t} />
+          </p>
+        ))}
+      </div>
 
       {item.kind === "example" && item.book_solution && (
         <details className="inset mt-4 px-4 py-2.5">
@@ -154,9 +159,13 @@ function QuestionCard({ item, language }: { item: Item; language: Lang }) {
             {L("Solution from the book", "पुस्तक का हल")}
             <Icon name="chevron" size={16} className="chevron text-muted" />
           </summary>
-          <p className="whitespace-pre-wrap pb-1 pt-2 text-[0.9375rem]" lang={item.medium}>
-            <MathText text={item.book_solution} />
-          </p>
+          <div className="flex flex-col gap-1.5 pb-1 pt-2 text-[0.9375rem]" lang={item.medium}>
+            {questionParagraphs(item.book_solution).map((t, i) => (
+              <p key={i}>
+                <MathText text={t} />
+              </p>
+            ))}
+          </div>
         </details>
       )}
 

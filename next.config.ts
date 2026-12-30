@@ -48,6 +48,9 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: {
     "/**": [
       "./prompts/**/*",
+      // onnxruntime-node loads the CommonJS half of this package; tracing finds only the ES modules.
+      "./node_modules/onnxruntime-common/package.json",
+      "./node_modules/onnxruntime-common/dist/cjs/**/*",
       "./node_modules/onnxruntime-node/package.json",
       "./node_modules/onnxruntime-node/dist/**/*",
       "./node_modules/onnxruntime-node/bin/*/linux/x64/**/*",
