@@ -197,21 +197,28 @@ export async function checkAnswerKey(items: KeyItem[]): Promise<{ id: number; pr
   const list = items
     .map((q) => `#${q.id}\nQUESTION: ${q.question}${q.options.length ? `\nOPTIONS: ${q.options.map((o, i) => `(${"abcde"[i]}) ${o}`).join("  ")}` : ""}\nGIVEN ANSWER: ${q.answer}`)
     .join("\n\n");
-  try {
-    const res = await withRetry(
+  const ask = (model: string, timeoutMs: number) =>
+    withRetry(
       () =>
         gemini().models.generateContent({
-          model: models.generate,
+          model,
           contents: list,
           config: {
             systemInstruction: answerCheckPrompt!,
             responseMimeType: "application/json",
             responseJsonSchema: z.toJSONSchema(KeyVerdicts, { target: "draft-7" }),
             temperature: 0,
+            abortSignal: AbortSignal.timeout(timeoutMs),
           },
         }),
-      { retries: 1 },
+      { retries: 1, baseDelayMs: 1000 },
     );
+  try {
+    // It runs beside the fact check: a stalled call must not hold up the paper.
+    const res = await ask(models.generate, 15_000).catch((err) => {
+      console.warn(`[answer-check] ${models.generate} did not answer (${(err as Error)?.name}); asking ${models.fallback}`);
+      return ask(models.fallback, 20_000);
+    });
     const verdicts = KeyVerdicts.parse(JSON.parse(res.text ?? "{}")).results;
     const saysCorrect = (p: string) => /\b(given answer|answer) (is|are) correct\b|which is correct\b/i.test(p) && !/\b(but|however|also)\b.*\b(correct|quadratic|true)\b.*\b(option|too|as well)\b/i.test(p);
     return verdicts

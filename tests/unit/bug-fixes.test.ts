@@ -11,13 +11,14 @@ process.env.APP_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "peered-bugs-")
 process.env.GEMINI_API_KEY = "test-key-never-sent";
 
 // A stand-in for Gemini: the first draft is fine, any later one fails; `supported` is what the fact check says.
-const ai = vi.hoisted(() => ({ drafts: 0, draft: "", supported: true }));
+const ai = vi.hoisted(() => ({ drafts: 0, draft: "", supported: true, stall: 0 }));
 vi.mock("@google/genai", async (original) => ({
   ...(await original<object>()),
   GoogleGenAI: class {
     models = {
-      generateContent: async (r: { contents: string }) => {
+      generateContent: async (r: { contents: string; config?: { abortSignal?: AbortSignal } }) => {
         if (r.contents.startsWith("CLAIMS")) {
+          if (ai.stall-- > 0) await new Promise((_, no) => r.config?.abortSignal?.addEventListener("abort", () => no(new Error("aborted"))));
           const n = r.contents.split("\n\nSOURCES")[0].split("\n").length - 1;
           return { text: JSON.stringify({ results: Array.from({ length: n }, (_, index) => ({ index, supported: ai.supported, reason: "not in the book" })) }) };
         }
@@ -289,6 +290,21 @@ describe("second review", () => {
 });
 
 describe("live-site hunt", () => {
+  it("does not wait long for a fact check that has stalled: the other model is asked", async () => {
+    const { checkGrounding } = await import("@/agent/verify");
+    const asked: number[] = [];
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
+    ai.stall = 1;
+    const claim = { section: "summary" as const, text: "A fact", source_ids: [SOURCE] };
+    const t0 = Date.now();
+    const run = checkGrounding([claim], []).then((r) => (asked.push(Date.now() - t0), r));
+    await vi.advanceTimersByTimeAsync(16_000);
+    const r = await run;
+    vi.useRealTimers();
+    expect([r.skipped, r.unsupported.length]).toEqual([false, 0]);
+    expect(asked[0]).toBeLessThan(16_000);
+  });
+
   it("shows no heading marks or control characters in a book question", async () => {
     const { questionParagraphs } = await import("@/lib/questions/text");
     expect(questionParagraphs("Match the following: ### Column A ### Column B \u0007 x\n2. Next")).toEqual(["Match the following:", "Column A", "Column B x", "2. Next"]);

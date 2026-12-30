@@ -57,12 +57,15 @@ const VerdictSchema = z.object({
 let verifyPrompt: string | null = null;
 
 /** Ask the fast model which claims are not supported by the sources. */
-async function checkClaims(claims: Claim[], sources: SearchHit[], model: string): Promise<{ index: number; supported: boolean; reason: string }[]> {
+/** The check normally takes 2-5 s. A call that has stalled is dropped after this long and the other model is asked. */
+const FIRST_TRY_MS = 12_000;
+
+async function checkClaims(claims: Claim[], sources: SearchHit[], model: string, timeoutMs: number): Promise<{ index: number; supported: boolean; reason: string }[]> {
   verifyPrompt ??= fs.readFileSync(path.join(process.cwd(), "prompts", "system", "verify.md"), "utf8");
   const list = claims.map((c, i) => `${i}. [cites: ${c.source_ids.join(", ") || "none"}] ${c.text}`).join("\n");
-  // A stalled call must not hang the request: give up after 30 s (the kit is then marked "not fully checked").
+  // A stalled call must not hang the request (after the second model too, the kit is marked "not fully checked").
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), Number(process.env.VERIFY_TIMEOUT_MS ?? 30_000));
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const res = await withRetry(
       () =>
@@ -77,7 +80,7 @@ async function checkClaims(claims: Claim[], sources: SearchHit[], model: string)
             abortSignal: controller.signal,
           },
         }),
-      { retries: 2 },
+      { retries: 1, baseDelayMs: 1000 },
     );
     return VerdictSchema.parse(JSON.parse(res.text ?? "{}")).results;
   } finally {
@@ -88,10 +91,11 @@ async function checkClaims(claims: Claim[], sources: SearchHit[], model: string)
 /** Check claims with the fast model, then with the fallback model if the first is overloaded. */
 async function checkWithFallback(claims: Claim[], sources: SearchHit[]) {
   try {
-    return await checkClaims(claims, sources, models.fast);
+    return await checkClaims(claims, sources, models.fast, FIRST_TRY_MS);
   } catch (err) {
     if (models.fallback === models.fast) throw err;
-    return await checkClaims(claims, sources, models.fallback);
+    console.warn(`[verify] ${models.fast} did not answer (${(err as Error)?.name}); asking ${models.fallback}`);
+    return await checkClaims(claims, sources, models.fallback, Number(process.env.VERIFY_TIMEOUT_MS ?? 30_000));
   }
 }
 
