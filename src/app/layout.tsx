@@ -17,15 +17,12 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   viewportFit: "cover", // the tab bar pads itself for the home indicator
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f4f6f9" },
-    { media: "(prefers-color-scheme: dark)", color: "#0a0b0d" },
-  ],
+  themeColor: "#f4f6f9", // light; the theme toggle changes it with the page
 };
 
 /**
  * Applies the teacher's saved light/dark choice before the first paint, so the page never flashes the
- * wrong theme. With no saved choice, the device setting (prefers-color-scheme) decides.
+ * wrong theme. With no saved choice the page is light, whatever the device setting.
  */
 const THEME_SCRIPT = `(function(){try{var t=localStorage.getItem("ptc-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}})()`;
 

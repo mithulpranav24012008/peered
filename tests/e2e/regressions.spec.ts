@@ -120,3 +120,18 @@ test("chapter buttons use the printed numbers, and Settings and History follow t
     await expect(page.getByText(/Which classes|Save changes|No kits yet|Open the workspace/)).toHaveCount(0);
   }
 });
+
+test("light is the default even on a device set to dark, and a chosen dark mode is remembered", async ({ browser }) => {
+  const page = await (await browser.newContext({ colorScheme: "dark" })).newPage();
+  const ground = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  await page.goto("/sign-in");
+  await expect.poll(ground).toBe("rgb(244, 246, 249)");
+  await page.getByRole("button", { name: "Switch to dark mode" }).click();
+  await expect.poll(ground).toBe("rgb(10, 11, 13)");
+  await page.reload();
+  await expect.poll(ground).toBe("rgb(10, 11, 13)");
+  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute("content", "#0a0b0d");
+  await page.getByRole("button", { name: "Switch to light mode" }).click();
+  await page.reload();
+  await expect.poll(ground).toBe("rgb(244, 246, 249)");
+});

@@ -10,25 +10,27 @@ type Theme = "light" | "dark";
 const STORAGE_KEY = "ptc-theme";
 const EVENT = "ptc-theme-change";
 
-/** The theme on screen: the teacher's choice (data-theme on <html>) or else the device setting. */
+/** The browser's own bar, in the page's ground colour (--ground in globals.css). */
+const BAR = { light: "#f4f6f9", dark: "#0a0b0d" };
+
+/** The theme on screen: dark only when the teacher turned it on, whatever the device setting. */
 function currentTheme(): Theme {
-  const chosen = document.documentElement.getAttribute("data-theme");
-  if (chosen === "light" || chosen === "dark") return chosen;
-  return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  return document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
+}
+
+function colourBar() {
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", BAR[currentTheme()]);
 }
 
 function subscribe(onChange: () => void) {
-  const media = window.matchMedia("(prefers-color-scheme: dark)");
-  media.addEventListener("change", onChange);
+  colourBar(); // a saved dark choice, applied before this script ran
   window.addEventListener(EVENT, onChange);
-  return () => {
-    media.removeEventListener("change", onChange);
-    window.removeEventListener(EVENT, onChange);
-  };
+  return () => window.removeEventListener(EVENT, onChange);
 }
 
 function setTheme(theme: Theme) {
   document.documentElement.setAttribute("data-theme", theme);
+  colourBar();
   try {
     localStorage.setItem(STORAGE_KEY, theme);
   } catch {

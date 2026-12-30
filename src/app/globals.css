@@ -41,38 +41,7 @@
   color-scheme: light;
 }
 
-/* Dark: true neutral surfaces; the sky blue becomes the tint. Applied by the device setting or the toggle. */
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --ground: #0a0b0d;
-    --card: #17191c;
-    --inset: #202327;
-    --fill: #26292e;
-    --fill-strong: #32363c;
-    --thumb: #4a5058;
-    --line: #2a2e33;
-    --ink: #f3f5f7;
-    --text: #d9dee4;
-    --muted: #9dabb9;
-    --tint: #82c8e5;
-    --tint-press: #a3d8ee;
-    --on-tint: #06222e;
-    --tint-soft: #15303c;
-    --gold-soft: #3a2c08;
-    --on-gold: #ffd36b;
-    --success: #6fd3a8;
-    --success-soft: #11302a;
-    --warning: #ffc470;
-    --warning-soft: #362811;
-    --danger: #ff9a91;
-    --danger-soft: #3b1a18;
-    --bar: rgba(10, 11, 13, 0.7);
-    --scrim: rgba(0, 0, 0, 0.6);
-    --float: 0 0 0 1px rgba(255, 255, 255, 0.07), 0 16px 40px rgba(0, 0, 0, 0.55);
-    --thumb-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
-    color-scheme: dark;
-  }
-}
+/* Dark: true neutral surfaces; the sky blue becomes the tint. Only when the teacher turns it on; light is the default on every device. */
 :root[data-theme="dark"] {
   --ground: #0a0b0d;
   --card: #17191c;
@@ -106,8 +75,7 @@
 /* Paper is always light, whatever the screen shows. */
 @media print {
   :root,
-  :root[data-theme="dark"],
-  :root:not([data-theme="light"]) {
+  :root[data-theme="dark"] {
     --ground: #fff;
     --card: #fff;
     --inset: #f4f6f9;

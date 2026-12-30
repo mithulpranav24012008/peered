@@ -2,6 +2,10 @@
 
 Each entry notes the evaluation metric it moved, once the eval harness exists (Day 2+).
 
+## 30 Dec 2026 — Light by default
+
+- Every page opens in light mode, even on a device set to dark. Dark mode is on only when chosen with the moon button, and is remembered in that browser.
+
 ## 30 Dec 2026 — 20 bugs fixed
 
 Found by reading all of the code and reproducing each one; every fix has a test (`tests/unit/bug-fixes.test.ts`, `tests/e2e/regressions.spec.ts`).
