@@ -1,9 +1,11 @@
+import fs from "node:fs";
 import path from "node:path";
 
 /**
  * Local multilingual embeddings (no API, no quota, works offline).
  * Model: multilingual-e5-small (ONNX, quantised), 384 dimensions, supports Hindi and English.
- * The weights (~135 MB) download from Hugging Face on first use into data/models (git-ignored), or /tmp on Vercel.
+ * The weights (~135 MB) are deployed with the app (./model). Without that folder they download from Hugging Face on
+ * first use into data/models (git-ignored), or /tmp on Vercel.
  *
  * e5 models expect a prefix: "query: " for questions and "passage: " for documents.
  */
@@ -29,6 +31,13 @@ async function getExtractor(waitMs?: number): Promise<Extractor> {
   extractor ??= (async () => {
     const { pipeline, env } = await import("@huggingface/transformers");
     // On Vercel only /tmp is writable: the model downloads there once per server instance.
+    // Deployed with the app (scripts/fetch-model.mjs): read it from there and never from the network.
+    const bundled = path.join(process.cwd(), "model");
+    if (!process.env.LOCAL_EMBED_MODEL && fs.existsSync(path.join(bundled, LOCAL_EMBED_MODEL, "onnx", "model_quantized.onnx"))) {
+      env.localModelPath = bundled;
+      env.allowLocalModels = true;
+      env.allowRemoteModels = false;
+    }
     env.cacheDir = process.env.MODEL_CACHE_DIR ?? (process.env.VERCEL ? "/tmp/models" : path.join(process.cwd(), "data", "models"));
     return (await pipeline("feature-extraction", LOCAL_EMBED_MODEL, { dtype: "q8" })) as unknown as Extractor;
   })();
@@ -41,6 +50,11 @@ async function getExtractor(waitMs?: number): Promise<Extractor> {
   let timer: NodeJS.Timeout;
   const late = new Promise<never>((_, reject) => (timer = setTimeout(() => reject(new Error("the search model is still loading")), waitMs ?? Math.max(0, loadingSince + loadWaitMs() - Date.now()))));
   return Promise.race([mine, late]).finally(() => clearTimeout(timer));
+}
+
+/** Start loading the model in the background, so the first question does not wait for it. */
+export function warmSearchModel(): void {
+  void getExtractor().catch(() => {});
 }
 
 /** Normalised embeddings for document passages. */

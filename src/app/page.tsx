@@ -1,4 +1,6 @@
+import { after } from "next/server";
 import { requireTeacher } from "@/lib/auth/current";
+import { warmSearchModel } from "@/lib/search/local-embed";
 import { Workspace, type WorkspaceInitial } from "@/components/workspace";
 import { getProfile } from "@/lib/profile";
 import { listKits } from "@/lib/history";
@@ -17,6 +19,7 @@ export const instant = false;
 /** The teaching workspace. Links from the syllabus and history pages can pre-fill it: /?class=10&subject=Science&chapter=jesc1:9 */
 export default async function Home({ searchParams }: { searchParams: SearchParams }) {
   const teacher = await requireTeacher("/");
+  if (process.env.VERCEL) after(warmSearchModel); // ready by the time the question is typed
   const sp = await searchParams;
   // Links (syllabus, history) can set class, subject and chapter; otherwise start from what the teacher teaches.
   const profile = await getProfile(teacher.id);

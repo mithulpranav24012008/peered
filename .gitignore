@@ -19,6 +19,8 @@
 
 # production
 /build
+# the search model, fetched before each build (scripts/fetch-model.mjs)
+/model/
 
 # misc
 .DS_Store

@@ -48,6 +48,8 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: {
     "/**": [
       "./prompts/**/*",
+      // The search model (scripts/fetch-model.mjs), so a new server does not have to download it.
+      "./model/**/*",
       // onnxruntime-node loads the CommonJS half of this package; tracing finds only the ES modules.
       "./node_modules/onnxruntime-common/package.json",
       "./node_modules/onnxruntime-common/dist/cjs/**/*",
@@ -56,7 +58,8 @@ const nextConfig: NextConfig = {
       "./node_modules/onnxruntime-node/bin/*/linux/x64/**/*",
     ],
   },
-  outputFileTracingExcludes: { "/**": ["./data/**/*"] },
+  // PGlite is the offline database; a deployment uses Supabase.
+  outputFileTracingExcludes: { "/**": ["./data/**/*", ...(process.env.VERCEL ? ["./node_modules/@electric-sql/**/*"] : [])] },
   // The Homework generator page was merged into the Class planner (homework for the planned topics).
   async redirects() {
     return [{ source: "/homework", destination: "/plan", permanent: false }];

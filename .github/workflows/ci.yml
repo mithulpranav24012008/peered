@@ -32,5 +32,3 @@ jobs:
         env:
           PGLITE_DIR: memory
       - run: npm run check:bundle
-        env:
-          CHECK_IMPORT_ONLY: "1"
