@@ -29,12 +29,12 @@ export function saveQueryCache() {
 }
 
 /** Embed a search query with the local model, cached in memory and on disk by model and text. */
-export async function embedQuery(text: string): Promise<Float32Array> {
+export async function embedQuery(text: string, waitMs?: number): Promise<Float32Array> {
   loadDisk();
   const key = `${LOCAL_EMBED_MODEL}|${text.trim().toLowerCase()}`;
   const hit = memory.get(key);
   if (hit) return hit;
-  const v = await embedLocalQuery(text);
+  const v = await embedLocalQuery(text, waitMs);
   memory.set(key, v);
   return v;
 }

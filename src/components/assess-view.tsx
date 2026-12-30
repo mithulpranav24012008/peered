@@ -4,27 +4,15 @@ import { pick, lbl } from "@/lib/ui-text";
 import { uiFor } from "@/lib/lang";
 import { useMemo, useState, type ReactNode } from "react";
 import type { HomeworkResponse, TestResponse } from "@/agent/assess";
-import { blueprint, totalMarks } from "@/agent/assess-schema";
+import { blueprint, totalMarks } from "@/agent/paper";
 import type { BloomLevel } from "@/lib/pedagogy/levels";
 import { Cites, SourceList, WarningList } from "./kit-view";
 import type { UiLang } from "./i18n";
+import { MathText } from "./math-text";
 import { Disclosure } from "./ui/motion";
 
 const L = (ui: UiLang, en: string, hi: string, ta?: string) => pick(ui, en, hi, ta);
 
-/** Maths as written by the model ("x^2", "a_{n}", "x^{3}") shown with real superscripts and subscripts. */
-export function MathText({ text }: { text: string }) {
-  const parts = text.split(/(\^\{[^}]{1,20}\}|\^[-+]?[0-9a-zA-Z]{1,4}|_\{[^}]{1,20}\}|_[0-9a-zA-Z]{1,3}(?![a-zA-Z]))/g);
-  return (
-    <>
-      {parts.map((p, i) => {
-        const m = p.match(/^([\^_])\{?([^}]*)\}?$/);
-        if (!m || i % 2 === 0) return p;
-        return m[1] === "^" ? <sup key={i}>{m[2]}</sup> : <sub key={i}>{m[2]}</sub>;
-      })}
-    </>
-  );
-}
 const OPT = ["a", "b", "c", "d", "e"];
 
 const BLOOM: Record<BloomLevel, { en: string; hi: string }> = {

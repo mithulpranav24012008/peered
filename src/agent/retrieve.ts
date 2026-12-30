@@ -16,7 +16,8 @@ export interface Retrieved {
 
 /** Search with the teacher's picks plus hints from the question; keeps hits with their text. */
 export async function retrieve(query: string, u: Understanding, base: SearchFilters, limit = 8): Promise<Retrieved> {
-  const filters = hintsToFilters(u.hints, base, await listBooks());
+  // With chapters already chosen, a number inside a chapter's name ("अध्याय 1 (Amines)") is not a hint.
+  const filters = base.chapter_keys?.length ? { ...base } : hintsToFilters(u.hints, base, await listBooks());
   // "My students get bored in X, how do I hook them?": the sentence is mostly about the lesson, which pulls
   // the meaning-based search off the topic. Search with the topic words only.
   if (CRAFT_WORDS.test(query) && u.terms.length) query = u.terms.join(" ");

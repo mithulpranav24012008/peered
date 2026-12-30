@@ -28,7 +28,7 @@ export default async function QuestionsPage() {
       intro="The exercise questions and worked examples of your chapters, each with its step-by-step answer, checked against the book's own answer where it prints one."
       introHi="आपके अध्यायों के अभ्यास प्रश्न और हल किए गए उदाहरण, हर एक अपने चरणबद्ध उत्तर के साथ, और जहाँ पुस्तक उत्तर देती है वहाँ उससे जाँचा गया।"
     >
-      <QuestionBank groups={groups} language={lang} initial={initial} />
+      <QuestionBank key={`${lang}|${groups.map((g) => g.label).join("|")}`} groups={groups} language={lang} initial={initial} />
     </PageShell>
   );
 }

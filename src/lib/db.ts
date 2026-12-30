@@ -32,11 +32,14 @@ export function db(): Promise<Db> {
 
 /** First row or null. */
 export async function one<T = Record<string, unknown>>(text: string, params: unknown[] = []): Promise<T | null> {
-  return ((await (await db()).query<T>(text, params))[0] ?? null) as T | null;
+  return ((await many<T>(text, params))[0] ?? null) as T | null;
 }
 
+/** Postgres text cannot hold the null character (it can arrive in pasted text); leave it out. */
+const storable = (params: unknown[]) => params.map((p) => (typeof p === "string" && p.includes("\0") ? p.replaceAll("\0", "") : p));
+
 export async function many<T = Record<string, unknown>>(text: string, params: unknown[] = []): Promise<T[]> {
-  return (await db()).query<T>(text, params);
+  return (await db()).query<T>(text, storable(params));
 }
 
 /** Number of rows changed by an INSERT/UPDATE/DELETE that ends in RETURNING 1. */

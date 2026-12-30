@@ -2,7 +2,7 @@
 
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
-import { apiFetch } from "@/lib/client/api";
+import { apiFetch, failureText } from "@/lib/client/api";
 import { pick } from "@/lib/ui-text";
 import type { Note, NoteKind } from "@/lib/notes";
 import { AUDIO_BITS_PER_SECOND, MAX_AUDIO_BYTES } from "@/lib/note-limits";
@@ -74,6 +74,7 @@ export function NotesBoard({ initial, language }: { initial: Note[]; language: L
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<{ tone: "error" | "info"; text: string } | null>(null);
   const [query, setQuery] = useState("");
+  const [visible, setVisible] = useState(40);
 
   // Dictation
   const [listening, setListening] = useState(false);
@@ -242,7 +243,7 @@ export function NotesBoard({ initial, language }: { initial: Note[]; language: L
         r = await apiFetch("/api/notes", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ kind: mode, title, body }) });
       }
       const data = await r.json().catch(() => null);
-      if (!r.ok) throw new Error(data?.message ?? L("Could not save the note.", "नोट सहेजा नहीं जा सका।"));
+      if (!r.ok) throw new Error(failureText(language, r.status, data));
       setNotes((n) => [data.note as Note, ...n]);
       reset();
       setMessage({ tone: "info", text: L("Note saved.", "नोट सहेजा गया।") });
@@ -260,7 +261,7 @@ export function NotesBoard({ initial, language }: { initial: Note[]; language: L
     : notes;
 
   return (
-    <div className="grid items-start gap-x-8 gap-y-8 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+    <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-x-8 gap-y-8 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
       <section aria-label={L("New note", "नया नोट")} className="card flex flex-col gap-5 p-5 sm:p-7 xl:sticky xl:top-16">
         <Segmented
           kind="tab"
@@ -384,7 +385,7 @@ export function NotesBoard({ initial, language }: { initial: Note[]; language: L
         ) : (
           <ul className="flex flex-col gap-3">
             <AnimatePresence initial={false} mode="popLayout">
-              {shown.map((n) => (
+              {shown.slice(0, visible).map((n) => (
                 <NoteCard
                   key={n.id}
                   note={n}
@@ -395,6 +396,11 @@ export function NotesBoard({ initial, language }: { initial: Note[]; language: L
               ))}
             </AnimatePresence>
           </ul>
+        )}
+        {shown.length > visible && (
+          <button type="button" onClick={() => setVisible((v) => v + 40)} className="btn btn-gray self-center px-8">
+            {L("Show more", "और दिखाएँ")}
+          </button>
         )}
       </section>
     </div>
@@ -426,7 +432,7 @@ function NoteCard({ note, language, onChange, onDelete }: { note: Note; language
     const r = await apiFetch(`/api/notes/${note.id}`, { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ title, body }) }).catch(() => null);
     const data = await r?.json().catch(() => null);
     setBusy(false);
-    if (!r?.ok) return setError(data?.message ?? L("Could not save the change.", "बदलाव सहेजा नहीं जा सका।"));
+    if (!r?.ok) return setError(failureText(language, r?.status ?? null, data));
     onChange(data.note);
     setEditing(false);
   };
@@ -437,12 +443,12 @@ function NoteCard({ note, language, onChange, onDelete }: { note: Note; language
     const r = await apiFetch(`/api/notes/${note.id}`, { method: "DELETE" }).catch(() => null);
     setBusy(false);
     if (r?.ok) onDelete();
-    else setError(L("Could not delete the note.", "नोट हटाया नहीं जा सका।"));
+    else setError(failureText(language, r?.status ?? null));
   };
 
   return (
     <motion.li layout="position" initial={{ opacity: 0, y: -12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.97 }} transition={SPRING} className="card p-5" aria-label={heading}>
-      <h3 className="title-sm">{heading}</h3>
+      <h3 className="title-sm wrap-anywhere">{heading}</h3>
       <p className="num mt-0.5 text-sm text-muted">
         {kindLabel} · <time dateTime={`${note.updated_at.replace(" ", "T")}Z`}>{when(note.updated_at)}</time>
         {note.duration_s != null && ` · ${fmt(note.duration_s)}`}
@@ -471,7 +477,7 @@ function NoteCard({ note, language, onChange, onDelete }: { note: Note; language
         </div>
       ) : (
         <>
-          {note.body && <p className="mt-2.5 whitespace-pre-wrap text-ink">{note.body}</p>}
+          {note.body && <p className="mt-2.5 whitespace-pre-wrap wrap-anywhere text-ink">{note.body}</p>}
           <div className="-mb-1.5 -ml-3 mt-2 flex gap-1">
             <button type="button" onClick={() => setEditing(true)} className="btn btn-quiet btn-sm px-3">
               {L("Edit", "बदलें")}

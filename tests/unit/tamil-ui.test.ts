@@ -10,14 +10,16 @@ const STR = String.raw`"((?:[^"\\\n]|\\.)*)"`;
 
 /** Every English label that has a Hindi version next to it in the components. */
 function englishLabels(): Set<string> {
-  const dir = path.join(process.cwd(), "src", "components");
+  const root = path.join(process.cwd(), "src");
   const found = new Set<string>();
-  for (const f of readdirSync(dir).filter((n) => /\.tsx?$/.test(n))) {
-    const s = readFileSync(path.join(dir, f), "utf8");
-    for (const m of s.matchAll(new RegExp(String.raw`\b(?:pick\([^,()]+,|L\((?:ui,)?)\s*` + STR, "g"))) found.add(JSON.parse(`"${m[1]}"`));
+  // about/text.ts carries its own Tamil (its type requires it).
+  const files = ["components", "app", "lib/client"].flatMap((d) => readdirSync(path.join(root, d), { recursive: true, encoding: "utf8" }).map((f) => path.join(root, d, f)));
+  for (const f of files.filter((n) => /\.tsx?$/.test(n) && !n.endsWith(path.join("about", "text.ts")))) {
+    const s = readFileSync(f, "utf8");
+    for (const m of s.matchAll(new RegExp(String.raw`\b(?:pick\([^,()]+,|[LT]\((?:ui,)?)\s*` + STR, "g"))) found.add(JSON.parse(`"${m[1]}"`));
     for (const m of s.matchAll(new RegExp(String.raw`\b(?:en|label):\s*` + STR + String.raw`\s*,\s*hi:`, "g"))) found.add(JSON.parse(`"${m[1]}"`));
   }
-  return new Set([...found].filter((x) => /[A-Za-z]/.test(x) && x !== "s"));
+  return new Set([...found].filter((x) => /[A-Za-z]/.test(x) && x !== "s" && x !== "English"));
 }
 
 describe("Tamil interface", () => {

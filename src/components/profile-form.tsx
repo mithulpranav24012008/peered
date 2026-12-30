@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
-import { apiFetch } from "@/lib/client/api";
+import { apiFetch, failureText } from "@/lib/client/api";
 import type { TeacherProfile } from "@/lib/profile-schema";
 import { pick, uiOf } from "@/lib/ui-text";
 import { FormSection } from "./ui/form";
@@ -59,7 +59,7 @@ export function ProfileForm({ initial, defaultLanguage, subjects, mode, next = "
     const data = await r?.json().catch(() => null);
     if (!r?.ok) {
       setState("error");
-      setMessage(data?.message ?? L("Could not save. Please try again.", "सहेजा नहीं जा सका। फिर से कोशिश करें।"));
+      setMessage(failureText(ui, r?.status ?? null, data));
       return;
     }
     if (mode === "welcome") {

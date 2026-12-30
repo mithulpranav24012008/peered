@@ -96,12 +96,12 @@ export function AppShell({ teacher, lang = "en", title, children }: { teacher?: 
   const signOutLabel = pick(lang, "Sign out", "साइन आउट");
 
   return (
-    <div className="relative min-h-full flex-1 lg:pl-64 print:pl-0">
+    <div lang={lang} className="relative min-h-full flex-1 lg:pl-64 print:pl-0">
       <motion.aside layoutRoot className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-line px-3 pb-3 pt-4 lg:flex print:hidden">
         <div className="px-2">
           <Brand />
         </div>
-        <nav aria-label="Main" className="mt-6 flex flex-1 flex-col gap-5 overflow-y-auto">
+        <nav aria-label={pick(lang, "Main menu", "मुख्य मेन्यू")} className="mt-6 flex flex-1 flex-col gap-5 overflow-y-auto">
           {GROUPS.map((g) => (
             <div key={g.label.en} className="flex flex-col gap-0.5">
               <p className="px-2.5 pb-1 text-[0.8125rem] font-medium text-muted">{pick(lang, g.label.en, g.label.hi)}</p>
@@ -154,7 +154,7 @@ export function AppShell({ teacher, lang = "en", title, children }: { teacher?: 
       {/* When this leaves the screen, the large title is under the top bar. */}
       <span ref={sentinel} className="pointer-events-none absolute left-0 top-0 h-14 w-px lg:h-20" aria-hidden />
 
-      <motion.nav layoutRoot aria-label="Main" className="material fixed inset-x-0 bottom-0 z-30 border-t border-line pb-[env(safe-area-inset-bottom)] lg:hidden print:hidden">
+      <motion.nav layoutRoot aria-label={pick(lang, "Main menu", "मुख्य मेन्यू")} className="material fixed inset-x-0 bottom-0 z-30 border-t border-line pb-[env(safe-area-inset-bottom)] lg:hidden print:hidden">
         <div className="mx-auto flex max-w-xl">
           {TABS.map((i) => {
             const on = isActive(path, i.href);

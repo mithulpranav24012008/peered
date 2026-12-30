@@ -23,8 +23,10 @@ export default async function HistoryPage({ searchParams }: { searchParams: Sear
   await connection();
   const sp = await searchParams;
   const q = (typeof sp.q === "string" ? sp.q : "").slice(0, 100);
-  const items = await listKits(teacher.id, q);
-  const lang = await teacherLang(teacher.id);
+  // 50 at a time ("Show more" asks for 50 more), so the page stays light however much is saved.
+  const shown = Math.min(500, Math.max(50, Number(sp.show) || 50));
+  const [found, lang] = await Promise.all([listKits(teacher.id, q, shown + 1), teacherLang(teacher.id)]);
+  const items = found.slice(0, shown);
   const L = (en: string, hi: string) => pick(lang, en, hi);
 
   return (
@@ -64,6 +66,11 @@ export default async function HistoryPage({ searchParams }: { searchParams: Sear
             </li>
           ))}
         </ul>
+      )}
+      {found.length > shown && (
+        <Link href={`/history?${new URLSearchParams({ ...(q ? { q } : {}), show: String(shown + 50) })}`} scroll={false} className="btn btn-gray self-center px-8">
+          {L("Show more", "और दिखाएँ")}
+        </Link>
       )}
     </PageShell>
   );

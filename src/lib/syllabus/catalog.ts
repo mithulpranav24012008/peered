@@ -40,6 +40,24 @@ export async function loadCatalog(): Promise<Catalog> {
   return (await load()).catalog;
 }
 
+/** Chapters ("jesc1:11") with the same chapter of the other-language edition, and each one's title. Unknown ones are left out. */
+export async function bothEditions(keys: string[]): Promise<{ key: string; title: string }[]> {
+  if (!keys.length) return [];
+  const books = Object.values(await loadCatalog()).flatMap((subjects) => subjects.flatMap((s) => s.books));
+  const out = new Map<string, string>();
+  for (const key of keys) {
+    const [code, n] = key.split(":");
+    const book = books.find((b) => b.book_code === code);
+    const chapter = book?.chapters.find((c) => c.chapter === Number(n));
+    if (!book || !chapter) continue;
+    out.set(key, chapter.title);
+    const pair = books.find((b) => b.book_code === book.pair_book_code);
+    // The topic names the ticked edition's title, so the pair goes by that title too.
+    if (pair?.chapters.some((c) => c.chapter === Number(n))) out.set(`${pair.book_code}:${n}`, chapter.title);
+  }
+  return [...out].map(([key, title]) => ({ key, title }));
+}
+
 let names: { at: number; list: string[] } | null = null;
 
 /** Chapter names in every edition, longest first ("अध्याय 9 (Heredity)" gives "Heredity"). Empty if the catalog is not loaded. */

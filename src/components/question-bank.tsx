@@ -8,7 +8,7 @@ import { chapterPdfUrl } from "@/lib/syllabus/pdf";
 import { printedChapter } from "@/lib/syllabus/printed-chapter";
 import type { ChapterGroup } from "@/lib/profile";
 import type { BookQuestion, Solution } from "@/lib/questions/store";
-import { MathText } from "./assess-view";
+import { MathText } from "./math-text";
 import { Icon } from "./ui/icon";
 import { Segmented } from "./ui/segmented";
 

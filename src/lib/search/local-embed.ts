@@ -22,7 +22,7 @@ let loaded = false;
 const loadWaitMs = () => Number(process.env.EMBED_WAIT_MS ?? (process.env.VERCEL ? 8_000 : Infinity));
 const GIVE_UP_MS = 90_000;
 
-async function getExtractor(): Promise<Extractor> {
+async function getExtractor(waitMs?: number): Promise<Extractor> {
   // A download that stalled is started again instead of being waited for by every later search.
   if (extractor && !loaded && Date.now() - loadingSince > GIVE_UP_MS && loadWaitMs() < Infinity) extractor = null;
   if (!extractor) loadingSince = Date.now();
@@ -39,7 +39,7 @@ async function getExtractor(): Promise<Extractor> {
   );
   if (loaded || loadWaitMs() === Infinity) return mine;
   let timer: NodeJS.Timeout;
-  const late = new Promise<never>((_, reject) => (timer = setTimeout(() => reject(new Error("the search model is still loading")), Math.max(0, loadingSince + loadWaitMs() - Date.now()))));
+  const late = new Promise<never>((_, reject) => (timer = setTimeout(() => reject(new Error("the search model is still loading")), waitMs ?? Math.max(0, loadingSince + loadWaitMs() - Date.now()))));
   return Promise.race([mine, late]).finally(() => clearTimeout(timer));
 }
 
@@ -54,8 +54,8 @@ export async function embedPassages(texts: string[]): Promise<Float32Array[]> {
 }
 
 /** Normalised embedding for a search query. */
-export async function embedLocalQuery(text: string): Promise<Float32Array> {
-  const ex = await getExtractor();
+export async function embedLocalQuery(text: string, waitMs?: number): Promise<Float32Array> {
+  const ex = await getExtractor(waitMs);
   const out = await ex(`query: ${text}`, { pooling: "mean", normalize: true });
   return Float32Array.from(out.tolist()[0]);
 }

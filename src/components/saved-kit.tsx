@@ -39,7 +39,7 @@ export function SavedKit({ id, res, rating, query, pageLang = "en" }: { /** The 
         <>
           <PlanView res={res} />
           {/* After the class: homework on the planned topics. */}
-          <PlanHomework plan={res} language={res.plan.language} />
+          <PlanHomework plan={res} language={res.plan.language} ui={pageLang} />
         </>
       ) : res.kind === "homework" ? (
         <HomeworkView res={res} />
@@ -48,7 +48,7 @@ export function SavedKit({ id, res, rating, query, pageLang = "en" }: { /** The 
       ) : (
         <>
           <KitView res={res} ui={ui} query={query} />
-          <KitRatingForm historyId={id} initial={rating} ui={ui} />
+          <KitRatingForm historyId={id} initial={rating} ui={pageLang} />
         </>
       )}
       <div className="flex flex-wrap items-center gap-3 print:hidden">

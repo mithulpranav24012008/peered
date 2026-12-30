@@ -1,13 +1,15 @@
 "use client";
 
 import { useState } from "react";
-import { apiFetch } from "@/lib/client/api";
+import { apiFetch, failureText } from "@/lib/client/api";
 import { pick } from "@/lib/ui-text";
 import { editionMedium } from "@/lib/syllabus/editions";
 import type { PlanResponse } from "@/agent/planner";
 import type { HomeworkResponse } from "@/agent/assess";
 import { Stepper } from "./ui/stepper";
-import { HomeworkView } from "./assess-view";
+import dynamic from "next/dynamic";
+
+const HomeworkView = dynamic(() => import("./assess-view").then((m) => m.HomeworkView));
 
 type State = { state: "idle" } | { state: "loading" } | { state: "done"; res: HomeworkResponse } | { state: "message"; text: string };
 
@@ -19,14 +21,17 @@ type State = { state: "idle" } | { state: "loading" } | { state: "done"; res: Ho
 export function PlanHomework({
   plan,
   language,
+  ui = language,
   onResult,
 }: {
   plan: PlanResponse;
   language: "en" | "hi" | "ta";
+  /** The language of this panel's own text, when it differs from the homework's. */
+  ui?: "en" | "hi" | "ta";
   /** When given, the homework sheet is handed to the parent to show (e.g. below the plan) instead of here. */
   onResult?: (res: HomeworkResponse) => void;
 }) {
-  const L = (en: string, hi: string) => pick(language, en, hi);
+  const L = (en: string, hi: string) => pick(ui, en, hi);
   const [count, setCount] = useState(6);
   const [easy, setEasy] = useState(2);
   const [hard, setHard] = useState(1);
@@ -55,9 +60,9 @@ export function PlanHomework({
         onResult?.(data as HomeworkResponse);
         return setHw({ state: "done", res: data as HomeworkResponse });
       }
-      setHw({ state: "message", text: data?.message ?? L("Something went wrong. Please try again.", "कुछ गड़बड़ हुई। फिर से कोशिश करें।") });
-    } catch {
-      setHw({ state: "message", text: L("The request took too long. Please try again.", "अनुरोध में बहुत समय लगा। फिर से कोशिश करें।") });
+      setHw({ state: "message", text: r.ok && data?.message ? data.message : failureText(ui, r.ok ? 500 : r.status, data) });
+    } catch (err) {
+      setHw({ state: "message", text: (err as Error)?.name !== "TimeoutError" ? failureText(ui, null) : L("The request took too long. Please try again.", "अनुरोध में बहुत समय लगा। फिर से कोशिश करें।") });
     }
   };
 

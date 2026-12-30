@@ -2,6 +2,19 @@
 
 Each entry notes the evaluation metric it moved, once the eval harness exists (Day 2+).
 
+## 30 Dec 2026 — Bug hunt in five rounds, and faster pages
+
+Each round was fixed and tested before the next; the fifth found nothing. Tests: `tests/unit/bug-fixes.test.ts`, `tests/e2e/regressions.spec.ts`.
+
+- **Phone menu:** a page opened from "More" could not be tapped, because the closed menu stayed on top of it.
+- **Planner:** a plan uses only the ticked chapters' pages (266 of 997 topics had at least one page from another chapter; now none).
+- **Chapter links:** "Make a teaching kit for this chapter" picks the chapter also when Ask was open before.
+- **Tamil:** a question asked while the search model is still loading waits for it instead of "not in the books".
+- **Phones:** Ask, Notes and some chapters no longer run wider than the screen.
+- **Text:** `read_csv` keeps its underscore, H_2O and x^2y show correctly, pasted null characters no longer fail, and a book-question search for only common words looks for exactly those words.
+- **Languages:** About and every error message are in Hindi and Tamil.
+- **Speed:** the Hindi font (117 KB) loads only where Hindi is shown; the schema library no longer ships to the browser; Ask gets its chapter list with the page instead of a second request; History and Notes show long lists in parts; a teacher's profile is read once per page.
+
 ## 30 Dec 2026 — Light by default
 
 - Every page opens in light mode, even on a device set to dark. Dark mode is on only when chosen with the moon button, and is remembered in that browser.

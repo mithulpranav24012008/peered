@@ -3,6 +3,7 @@
 import { AnimatePresence, motion } from "motion/react";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
+import { failureText } from "@/lib/client/api";
 import { pick } from "@/lib/ui-text";
 import { Segmented } from "./ui/segmented";
 
@@ -37,12 +38,11 @@ export function SignIn() {
     setError(null);
     try {
       const r = await fetch("/api/auth/demo", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name, language }) });
-      const data = await r.json();
-      if (!r.ok) throw new Error(data.message ?? L("Could not sign in.", "साइन इन नहीं हो सका।"));
+      if (!r.ok) throw new Error(failureText(language, r.status, await r.json().catch(() => null)));
       router.replace("/");
       router.refresh();
     } catch (err) {
-      setError((err as Error).message);
+      setError(err instanceof TypeError ? failureText(language, null) : (err as Error).message);
       setBusy(false);
     }
   };

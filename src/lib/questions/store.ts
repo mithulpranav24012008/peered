@@ -44,6 +44,12 @@ export async function searchQuestions(f: QuestionFilters): Promise<{ items: Book
   }
   const match = f.q?.trim() ? (tsQuery(f.q.trim()) ?? "") : "";
   let order = "ORDER BY q.book_code, q.chapter, q.kind DESC, q.rowid";
+  const plain = f.q?.trim().replaceAll("\0", "") ?? "";
+  if (plain && !match) {
+    // Only common words or signs ("difference between"): look for exactly that text.
+    params.push(`%${plain.replace(/[%_\\]/g, (c) => `\\${c}`)}%`);
+    where.push(`q.text ILIKE $${params.length}`);
+  }
   if (match) {
     params.push(match);
     const m = `to_tsquery('simple', $${params.length})`;

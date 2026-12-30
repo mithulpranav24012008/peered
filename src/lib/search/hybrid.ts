@@ -9,6 +9,8 @@ import { hasVectors, vectorSearch } from "./vector";
 export type SearchMode = "keyword" | "vector" | "hybrid";
 
 const RRF_K = 60;
+/** How long a search waits for the model when keywords found nothing. */
+const PATIENT_MS = 40_000;
 
 /**
  * Reciprocal-rank fusion: each list contributes 1 / (k + rank) for every chunk it found.
@@ -59,6 +61,11 @@ export async function search(query: string, opts: SearchOptions = {}): Promise<S
   ]);
   if (kw) lists.keyword = kw;
   if (vec) lists.vector = vec;
+  // The books have no Tamil words, so a Tamil question can only be found by meaning: wait for the model to load.
+  if (mode !== "keyword" && !vec && !kw?.length && /[\u0B80-\u0BFF]/.test(query)) {
+    const late = await embedQuery(expanded, PATIENT_MS).then((v) => vectorSearch(v, filters, 50)).catch(() => null);
+    if (late) lists.vector = late;
+  }
 
   const fused = fuse(lists).slice(0, limit);
   await loadBooks().catch(() => []); // book titles for the sources

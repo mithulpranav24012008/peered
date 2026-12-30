@@ -63,7 +63,7 @@ export default async function ChapterReader({ params }: { params: Promise<{ book
           {T("Make a teaching kit for this chapter", "इस अध्याय की टीचिंग किट बनाइए")}
         </Link>
         <a href={view.pdfUrl} target="_blank" rel="noreferrer" className="btn btn-gray">
-          {pick(ui, `Open the ${view.publisher} PDF ↗`, `${view.publisher} PDF खोलें ↗`)}
+          {pick(ui, `Open the ${view.publisher} PDF ↗`, `${view.publisher} PDF खोलें ↗`, `${view.publisher} PDF-ஐத் திற ↗`)}
         </a>
         {view.pair && (
           <Link href={`/syllabus/${view.pair.book_code}/${view.chapter}`} className="btn btn-gray">
@@ -74,12 +74,12 @@ export default async function ChapterReader({ params }: { params: Promise<{ book
 
       {view.quality !== "ok" && (
         <p className="note note-warn text-[0.9375rem]">
-          {pick(ui, `This chapter was read from scanned pages (OCR), so the text below may contain recognition errors. The ${view.publisher} PDF has the original.`, `यह अध्याय स्कैन किए गए पृष्ठों (OCR) से पढ़ा गया है, इसलिए नीचे के पाठ में त्रुटियाँ हो सकती हैं। मूल पाठ ${view.publisher} PDF में है।`)}
+          {pick(ui, `This chapter was read from scanned pages (OCR), so the text below may contain recognition errors. The ${view.publisher} PDF has the original.`, `यह अध्याय स्कैन किए गए पृष्ठों (OCR) से पढ़ा गया है, इसलिए नीचे के पाठ में त्रुटियाँ हो सकती हैं। मूल पाठ ${view.publisher} PDF में है।`, `இந்த அத்தியாயம் ஸ்கேன் செய்த பக்கங்களிலிருந்து (OCR) படிக்கப்பட்டது; எனவே கீழுள்ள உரையில் பிழைகள் இருக்கலாம். மூல உரை ${view.publisher} PDF-இல் உள்ளது.`)}
         </p>
       )}
 
-      <article lang={view.book.medium} dir={view.book.medium === "ur" ? "rtl" : undefined} className="card px-5 py-6 text-[1.0625rem] sm:px-10 sm:py-9 [&>section>*]:max-w-[72ch]">
-        {view.passages.length === 0 && <p className="py-6 text-muted">{pick(ui, `No text is available for this chapter. Open the ${view.publisher} PDF instead.`, `इस अध्याय का पाठ उपलब्ध नहीं है। ${view.publisher} PDF खोलें।`)}</p>}
+      <article lang={view.book.medium} dir={view.book.medium === "ur" ? "rtl" : undefined} className="card wrap-anywhere px-5 py-6 text-[1.0625rem] sm:px-10 sm:py-9 [&>section>*]:max-w-[72ch]">
+        {view.passages.length === 0 && <p className="py-6 text-muted">{pick(ui, `No text is available for this chapter. Open the ${view.publisher} PDF instead.`, `इस अध्याय का पाठ उपलब्ध नहीं है। ${view.publisher} PDF खोलें।`, `இந்த அத்தியாயத்தின் உரை இல்லை. ${view.publisher} PDF-ஐத் திறக்கவும்.`)}</p>}
         {view.passages.map((p, i) => {
           const label = labels[i];
           const show = Boolean(label) && label !== labels.slice(0, i).findLast(Boolean);
@@ -95,7 +95,7 @@ export default async function ChapterReader({ params }: { params: Promise<{ book
         })}
       </article>
 
-      <nav aria-label="Chapters" className="flex flex-wrap justify-between gap-3">
+      <nav aria-label={T("Chapters", "अध्याय")} className="flex flex-wrap justify-between gap-3">
         {view.prev != null ? (
           <Link href={`/syllabus/${view.book.book_code}/${view.prev}`} className="btn btn-gray">← {T("Chapter", "अध्याय")} {printedChapter(view.book.book_code, view.prev)}</Link>
         ) : <span />}

@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { printedChapter } from "./syllabus/printed-chapter";
 import { changed, one } from "./db";
 import { TeacherProfile, profileDefaults, subjectsFor } from "./profile-schema";
@@ -5,13 +6,13 @@ import { loadCatalog } from "./syllabus/catalog";
 import { uiOf, type UiLang } from "./ui-text";
 import { booksForLanguage } from "./syllabus/editions";
 
-/** The teacher's saved profile, or null if they have not been asked yet. */
-export async function getProfile(teacherId: string): Promise<TeacherProfile | null> {
+/** The teacher's saved profile, or null if they have not been asked yet. Read once per page, however many parts need it. */
+export const getProfile = cache(async (teacherId: string): Promise<TeacherProfile | null> => {
   const row = await one<{ profile: string | null }>("SELECT profile FROM teachers WHERE id = $1", [teacherId]);
   if (!row?.profile) return null;
   const parsed = TeacherProfile.safeParse(JSON.parse(row.profile));
   return parsed.success ? parsed.data : null;
-}
+});
 
 /** Subjects that are not in the books for that class (empty when all are valid). */
 export async function unknownSubjects(profile: TeacherProfile): Promise<string[]> {

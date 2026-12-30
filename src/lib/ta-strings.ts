@@ -577,4 +577,10 @@ export const TA: Record<string, string> = {
   "Text © NCERT, extracted from the official textbook PDFs for teaching use.": "உரை © NCERT, அதிகாரப்பூர்வப் பாடநூல் PDF-களிலிருந்து கற்பித்தலுக்காக எடுக்கப்பட்டது.",
   "# book": "# நூல்",
   "# books": "# நூல்கள்",
+  "Main menu": "முதன்மைப் பட்டியல்",
+  "You have been signed out. Sign in again to continue.": "நீங்கள் வெளியேற்றப்பட்டுள்ளீர்கள். தொடர மீண்டும் உள்நுழையுங்கள்.",
+  "Too many requests in a short time. Wait a minute and try again.": "குறுகிய நேரத்தில் பல கோரிக்கைகள். ஒரு நிமிடம் காத்திருந்து மீண்டும் முயலுங்கள்.",
+  "Today's free AI limit is used up. Please try again tomorrow.": "இன்றைய இலவச AI வரம்பு முடிந்துவிட்டது. நாளை மீண்டும் முயலுங்கள்.",
+  "The AI service is busy right now. Please try again in a minute.": "AI சேவை இப்போது நெரிசலாக உள்ளது. ஒரு நிமிடம் கழித்து மீண்டும் முயலுங்கள்.",
+  "That is too large to save.": "இது சேமிக்க முடியாத அளவு பெரியது.",
 };

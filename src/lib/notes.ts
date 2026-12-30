@@ -67,7 +67,7 @@ function row(r: Omit<Note, "has_audio"> & { has_audio: boolean | number }): Note
 
 /** Collapse runs of blank lines and trim; keep the teacher's line breaks. */
 function clean(text: string, max: number): string {
-  return text.replace(/\r\n?/g, "\n").replace(/\n{4,}/g, "\n\n\n").trim().slice(0, max);
+  return text.replaceAll("\0", "").replace(/\r\n?/g, "\n").replace(/\n{4,}/g, "\n\n\n").trim().slice(0, max);
 }
 
 type NoteRow = Omit<Note, "has_audio"> & { has_audio: boolean };

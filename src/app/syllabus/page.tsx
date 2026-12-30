@@ -49,7 +49,7 @@ export default async function SyllabusPage({ searchParams }: { searchParams: Sea
       intro={`The books for your subjects in Class ${cls}: ${subjects.length} ${subjects.length === 1 ? "subject" : "subjects"}, ${chapterCount} chapters. Pick a chapter to read it and make a teaching kit for it.`}
     >
       {classes.length > 1 && (
-        <nav aria-label="Class" className="inline-flex w-fit rounded-full bg-fill p-1">
+        <nav aria-label={pick(lang, "Class", "कक्षा")} className="inline-flex w-fit rounded-full bg-fill p-1">
           {classes.map((c) => (
             <Link
               key={c}

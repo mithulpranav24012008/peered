@@ -7,7 +7,8 @@ import { findingsBlock, findingsFor } from "../lib/pedagogy/research-search";
 import type { ResourceLevel } from "../lib/pedagogy/levels";
 import type { SearchHit } from "../lib/search/types";
 import { fixTimeline, planClaims, planJsonSchema, SessionPlanSchema, type SessionPlan } from "./plan-schema";
-import { addPairLanguage, retrieve, sourceBlocks, toSourceRef } from "./retrieve";
+import { addPairLanguage, retrieve, sourceBlocks, spreadChunks, toSourceRef } from "./retrieve";
+import { bothEditions } from "../lib/syllabus/catalog";
 import { editionFor, outputLanguageLine, uiFor } from "../lib/lang";
 import { pick, taIf } from "../lib/ui-text";
 import { preCheck, refusal } from "./router";
@@ -163,7 +164,19 @@ export async function runPlanner(req: PlanRequest): Promise<PlanResponse | Refus
   // 2. Textbook sources for every topic, within the chosen class (and subject).
   const scope = req.subject ? [req.subject] : (req.subjects ?? []);
   const base = { classes: [req.cls], ...(scope.length ? { subjects: scope } : {}) };
-  const perTopic = await Promise.all(req.topics.map(async (topic) => (await retrieve(topic, understand(topic), base, 5)).hits));
+  // Ticked chapters: only their pages, in either edition (a topic name alone can match another chapter).
+  const chapterKeys = await bothEditions(req.chapters ?? []);
+  const perTopic = await Promise.all(
+    req.topics.map(async (topic) => {
+      const u = understand(topic);
+      if (!chapterKeys.length) return (await retrieve(topic, u, base, 5)).hits;
+      // "Ohm's Law (Electricity)" belongs to Electricity; its own chapter first, then the other ticked ones.
+      const own = chapterKeys.filter((k) => k.title && topic.toLowerCase().includes(k.title.toLowerCase()));
+      const keys = (own.length ? own : chapterKeys).map((k) => k.key);
+      const { hits } = await retrieve(topic, u, { ...base, chapter_keys: keys }, 5);
+      return hits.length ? hits : (await Promise.all(keys.slice(0, 2).map((k) => spreadChunks(k.split(":")[0], Number(k.split(":")[1]), 5)))).flat().slice(0, 5);
+    }),
+  );
   const missing = req.topics.filter((_, i) => perTopic[i].length === 0);
   if (missing.length) {
     return {

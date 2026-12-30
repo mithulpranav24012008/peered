@@ -13,6 +13,7 @@ export const instant = false;
 export default async function PlanPage() {
   const teacher = await requireTeacher("/plan");
   await connection();
+  const [defaults, groups] = await Promise.all([plannerDefaults(teacher.id), teacherChapterGroups(teacher.id)]);
   return (
     <PageShell
       lang={await teacherLang(teacher.id)}
@@ -22,7 +23,8 @@ export default async function PlanPage() {
       introHi="बताइए कि आपकी कक्षा कितनी देर की है और आज आप क्या पढ़ाएँगे। आपको मिनट-दर-मिनट योजना मिलेगी जो हर विद्यार्थी को सुनते, भाग लेते और जिज्ञासु बनाए रखती है, और तथ्य उनके NCERT पृष्ठों से जुड़े होते हैं।"
       intro="Tell us how long your class is and what you will teach today. You get a minute-by-minute plan that keeps every student listening, taking part and curious, with the facts linked to their NCERT pages."
     >
-      <Planner defaults={await plannerDefaults(teacher.id)} groups={await teacherChapterGroups(teacher.id)} />
+      {/* The key starts the form afresh when Settings change (the page is kept alive between visits). */}
+      <Planner key={`${defaults.language}|${groups.map((g) => g.label).join("|")}`} defaults={defaults} groups={groups} />
     </PageShell>
   );
 }

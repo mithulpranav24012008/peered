@@ -113,7 +113,7 @@ test("a two-digit number can be typed, and the test table fits its limits", asyn
 test("chapter buttons use the printed numbers, and Settings and History follow the language", async ({ browser }) => {
   const page = await teacher(browser, ["12:Physics"], "ta");
   await page.goto("/syllabus/leph2/1");
-  await expect(page.getByRole("navigation", { name: "Chapters" })).toContainText("அத்தியாயம் 10");
+  await expect(page.getByRole("navigation", { name: "அத்தியாயங்கள்" })).toContainText("அத்தியாயம் 10");
   for (const [url, words] of [["/settings", ["எந்த வகுப்புகளுக்குக் கற்பிக்கிறீர்கள்?", "மாற்றங்களைச் சேமி"]], ["/history", ["இன்னும் தொகுப்புகள் இல்லை.", "பணியிடத்தைத் திற"]]] as const) {
     await page.goto(url);
     for (const w of words) await expect(page.getByText(w)).toBeVisible();
@@ -134,4 +134,45 @@ test("light is the default even on a device set to dark, and a chosen dark mode 
   await page.getByRole("button", { name: "Switch to light mode" }).click();
   await page.reload();
   await expect.poll(ground).toBe("rgb(244, 246, 249)");
+});
+
+test("the phone menu does not block the page it opens", async ({ browser }) => {
+  const page = await teacher(browser, ["10:Science"]);
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto("/");
+  await page.getByRole("button", { name: "More" }).click();
+  await page.getByRole("dialog").getByRole("link", { name: "Settings" }).click();
+  await expect(page).toHaveURL(/settings/);
+  await page.getByRole("button", { name: "Class 12", exact: true }).click(); // fails if an invisible dialog is on top
+  await expect(page.getByRole("button", { name: "Class 12", exact: true })).toHaveAttribute("aria-pressed", "true");
+});
+
+test("a chapter's kit link picks that chapter, also after Ask was open", async ({ browser }) => {
+  const page = await teacher(browser, ["10:Science"]);
+  await page.goto("/");
+  for (const chapter of ["9", "11"]) {
+    await page.locator("nav a[href='/syllabus']:visible").first().click();
+    await page.locator(`a[href='/syllabus/jesc1/${chapter}']:visible`).click();
+    await page.locator("a:visible", { hasText: "Make a teaching kit for this chapter" }).click();
+    await expect(page.locator("#chapter:visible")).toHaveValue(`jesc1:${chapter}`);
+  }
+});
+
+test("no page is wider than a small phone, even with a very long word in a note", async ({ browser }) => {
+  const page = await teacher(browser, ["10:Science", "12:Physics"]);
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.evaluate(() => fetch("/api/notes", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ kind: "typed", title: "x".repeat(110), body: "https://example.com/" + "y".repeat(300) }) }));
+  for (const url of ["/", "/plan", "/test", "/questions", "/syllabus", "/syllabus/lhph2/1", "/history", "/notes", "/settings", "/about"]) {
+    await page.goto(url);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth), url).toBeLessThanOrEqual(360);
+  }
+});
+
+test("a used-up AI limit is explained in the teacher's language", async ({ browser }) => {
+  const page = await teacher(browser, ["10:Science"], "ta");
+  await page.route("**/api/query", (r) => reply(r, { error: "quota_exhausted", message: "Today's free AI quota is used up." }, 503));
+  await page.goto("/");
+  await page.locator("#query").fill("lens");
+  await page.locator("main button[type=submit]").click();
+  await expect(page.getByText("இன்றைய இலவச AI வரம்பு முடிந்துவிட்டது.")).toBeVisible();
 });

@@ -17,6 +17,13 @@ export function Sheet({ open, onClose, title, closeLabel, children }: { open: bo
     if (open && !dialog.current?.open) dialog.current?.showModal();
   }, [open]);
 
+  // Following a link in the sheet hides this page before the closing animation ends, and Next.js keeps the hidden
+  // page. A dialog left open there still blocks every tap on the new page, so close it when the page goes away.
+  useEffect(() => {
+    const d = dialog.current;
+    return () => d?.close();
+  }, []);
+
   const onDragEnd = (_: unknown, info: PanInfo) => {
     const height = panel.current?.offsetHeight ?? 400;
     if (info.offset.y + project(info.velocity.y) > height / 2) onClose();

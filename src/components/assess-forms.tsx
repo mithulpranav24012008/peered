@@ -4,15 +4,19 @@ import { pick } from "@/lib/ui-text";
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import type { TestResponse } from "@/agent/assess";
-import { apiFetch } from "@/lib/client/api";
+import { apiFetch, failureText } from "@/lib/client/api";
 import type { ChapterGroup } from "@/lib/profile";
 import { ChapterPicker } from "./chapter-picker";
 import { FormSection, Working } from "./ui/form";
 import { Icon } from "./ui/icon";
 import { Segmented } from "./ui/segmented";
 import { Stepper } from "./ui/stepper";
-import { TestView } from "./assess-view";
-import { MAX_PER_KIND, paperRows, type PaperFormat } from "@/agent/assess-schema";
+import dynamic from "next/dynamic";
+import { MAX_PER_KIND, paperRows, type PaperFormat } from "@/agent/paper";
+
+/** Fetched when a test is asked for, so the page opens faster. */
+const loadTestView = () => import("./assess-view");
+const TestView = dynamic(() => loadTestView().then((m) => m.TestView));
 
 type Status<T> = { state: "idle" } | { state: "loading" } | { state: "done"; res: T } | { state: "message"; text: string; tone: "error" | "info" };
 
@@ -25,11 +29,11 @@ async function post<T>(url: string, body: unknown, language: string, kind: strin
   try {
     const r = await apiFetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), signal: AbortSignal.timeout(180_000) });
     const data = await r.json().catch(() => null);
-    if (!r.ok) return { state: "message", tone: "error", text: data?.message ?? (pick(language, "Something went wrong. Please try again.", "कुछ गड़बड़ हुई। फिर से कोशिश करें।")) };
+    if (!r.ok) return { state: "message", tone: "error", text: failureText(language, r.status, data) };
     if (data?.kind === kind) return { state: "done", res: data as T };
     return { state: "message", tone: "info", text: data?.message ?? (pick(language, "Nothing could be made for these chapters.", "इन अध्यायों के लिए नहीं बन सका।")) };
-  } catch {
-    return { state: "message", tone: "error", text: pick(language, "The request took too long. Please try again.", "अनुरोध में बहुत समय लगा। फिर से कोशिश करें।") };
+  } catch (err) {
+    return { state: "message", tone: "error", text: (err as Error)?.name !== "TimeoutError" ? failureText(language, null) : pick(language, "The request took too long. Please try again.", "अनुरोध में बहुत समय लगा। फिर से कोशिश करें।") };
   }
 }
 
@@ -263,6 +267,7 @@ export function TestGenerator({ groups, defaultLanguage }: { groups: ChapterGrou
     e.preventDefault();
     if (!canSubmit) return;
     setStatus({ state: "loading" });
+    void loadTestView().catch(() => {});
     const sections = chosen.map(([format, r]) => {
       const topics = plan.filter((t) => (t.counts[format] ?? 0) > 0).map((t) => ({ chapter: t.chapter, ...(t.topic ? { topic: t.topic } : {}), count: t.counts[format]! }));
       return { format, count: r.count, marks: r.marks, easy: r.easy, challenging: r.challenging, ...(topics.length ? { topics } : {}) };

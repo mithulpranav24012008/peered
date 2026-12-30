@@ -1,20 +1,24 @@
 "use client";
 
 import { pick } from "@/lib/ui-text";
-import { apiFetch } from "@/lib/client/api";
+import { apiFetch, failureText } from "@/lib/client/api";
 import { useState, type FormEvent } from "react";
 import type { PlanResponse } from "@/agent/planner";
-import { PlanView } from "./plan-view";
+import dynamic from "next/dynamic";
 import type { ChapterGroup } from "@/lib/profile";
 import { ChapterPicker } from "./chapter-picker";
 import { chosenTopics, useChapterTopics } from "./assess-forms";
 import { PlanHomework } from "./plan-homework";
-import { HomeworkView } from "./assess-view";
 import type { HomeworkResponse } from "@/agent/assess";
 import { FormSection, Working } from "./ui/form";
 import { Icon } from "./ui/icon";
 import { Segmented } from "./ui/segmented";
 import { Stepper } from "./ui/stepper";
+
+/** Fetched when a plan or homework is asked for, so the page opens faster. */
+const loadPlanView = () => import("./plan-view");
+const PlanView = dynamic(() => loadPlanView().then((m) => m.PlanView));
+const HomeworkView = dynamic(() => import("./assess-view").then((m) => m.HomeworkView));
 
 /** Quick picks; any other length (10–180 minutes) is typed in the box next to them. */
 const DURATIONS = [30, 45, 60];
@@ -79,6 +83,7 @@ export function Planner({
     if (!canSubmit) return;
     setStatus({ state: "loading" });
     setHomeworkRes(null);
+    void loadPlanView().catch(() => {});
     try {
       const r = await apiFetch("/api/plan", {
         method: "POST",
@@ -87,13 +92,13 @@ export function Planner({
         signal: AbortSignal.timeout(150_000),
       });
       const data = await r.json().catch(() => null);
-      if (!r.ok) return setStatus({ state: "message", tone: "error", text: data?.message ?? L("Something went wrong. Please try again.", "कुछ गड़बड़ हुई। फिर से कोशिश करें।") });
+      if (!r.ok) return setStatus({ state: "message", tone: "error", text: failureText(language, r.status, data) });
       if (data?.kind === "plan") {
         return setStatus({ state: "done", res: data as PlanResponse });
       }
       setStatus({ state: "message", tone: "info", text: data?.message ?? L("No plan could be made for these topics.", "इन विषयों के लिए योजना नहीं बन सकी।") });
-    } catch {
-      setStatus({ state: "message", tone: "error", text: L("The request took too long. Please try again.", "अनुरोध में बहुत समय लगा। फिर से कोशिश करें।") });
+    } catch (err) {
+      setStatus({ state: "message", tone: "error", text: (err as Error)?.name !== "TimeoutError" ? failureText(language, null) : L("The request took too long. Please try again.", "अनुरोध में बहुत समय लगा। फिर से कोशिश करें।") });
     }
   };
 

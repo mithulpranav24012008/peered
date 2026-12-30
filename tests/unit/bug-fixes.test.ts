@@ -50,7 +50,11 @@ const { filterSql } = await import("@/lib/search/db");
 const { QueryRequest } = await import("@/lib/api/schemas");
 const { createTeacherSession, sessionFromRequest } = await import("@/lib/auth/session");
 const { listKits, saveKit } = await import("@/lib/history");
-const { listNotes, NOTE_LIMITS } = await import("@/lib/notes");
+const { createNote, listNotes, NOTE_LIMITS } = await import("@/lib/notes");
+const { searchQuestions } = await import("@/lib/questions/store");
+const { bothEditions } = await import("@/lib/syllabus/catalog");
+const { MathText } = await import("@/components/math-text");
+const { renderToStaticMarkup } = await import("react-dom/server");
 
 const SOURCE = "jesc1-ch11-001";
 
@@ -244,5 +248,42 @@ describe("saved work and sign-in", () => {
 
   it("treats a damaged session cookie as signed out", () => {
     expect(sessionFromRequest(new Request("http://x", { headers: { cookie: "ptc_session=%E0%A4%A" } }))).toBeNull();
+  });
+});
+
+describe("second review", () => {
+  it("plans from the ticked chapter only, even when another chapter says the same words", async () => {
+    await many(`INSERT INTO chunks (rowid, id, book_code, class, subject, medium, part, chapter, chapter_title, page_start, page_end, quality, text)
+      VALUES (2, 'jesc1-ch12-001', 'jesc1', 10, 'Science', 'en', 'chapter', 12, 'Magnetic Effects', 1, 1, 'ok', 'Ohm law Ohm law Ohm law and magnets.') ON CONFLICT DO NOTHING`);
+    const chapter = (n: number, title: string) => ({ chapter: n, title, pair_title: null, part: "chapter" });
+    await many("INSERT INTO catalog_books (book_code, sort, entry) VALUES ('jesc1', 1, $1::text::jsonb) ON CONFLICT DO NOTHING", [
+      JSON.stringify({ book_code: "jesc1", title: "Science", class: 10, subject: "Science", medium: "en", pair_book_code: null, chapters: [chapter(11, "Electricity"), chapter(12, "Magnetic Effects")] }),
+    ]);
+    expect(await bothEditions(["jesc1:11", "nope1:1"])).toEqual([{ key: "jesc1:11", title: "Electricity" }]);
+    const part = (a: number, b: number) => ({ start_minute: a, end_minute: b, phase: "explain", topic: "all", title: "t", goal: "g", teacher_does: "d", say_this: [{ text: "A fact", source_ids: [SOURCE] }], students_do: "s", interaction: "quick_poll", check: "c", if_no_materials: "", watch_for: { risk: "r", prevent: "p" }, research_ids: [] });
+    ai.draft = JSON.stringify({ language: "en", title: "Ohm", in_syllabus: true, learning_outcomes: ["a", "b"], materials: [], board_plan: "b", segments: [part(0, 10), part(10, 20), part(20, 30)], support: { struggling: "s", fast_finishers: "f" }, exit_ticket: ["q"], homework: "h", next_class_hook: "n", research_ids: [] });
+    const r = await runPlanner({ topics: ["Ohm law (Electricity)"], chapters: ["jesc1:11"], minutes: 30, cls: 10, subjects: ["Science"], language: "en" });
+    expect(r.kind === "plan" && r.sources.map((s) => s.chapter)).toEqual([11]);
+  });
+
+  it("saves and searches text that holds a null character", async () => {
+    const t = await createTeacherSession("Null", "device-null-aaaaaaaaaaaaa");
+    expect((await createNote(t.id, { kind: "typed", body: "a\0b" })).body).toBe("ab");
+    expect(await listNotes(t.id, "a\0b")).toHaveLength(1);
+  });
+
+  it("searches book questions for exactly what was typed when it is only common words", async () => {
+    await many(`INSERT INTO questions (rowid, id, kind, book_code, book_title, class, subject, medium, chapter, chapter_title, exercise, number, text)
+      VALUES (1, 'q1', 'exercise', 'jesc1', 'Science', 10, 'Science', 'en', 11, 'Electricity', 'Exercises', '1', 'What is the difference between them?'),
+             (2, 'q2', 'exercise', 'jesc1', 'Science', 10, 'Science', 'en', 11, 'Electricity', 'Exercises', '2', 'State the law.')`);
+    const count = async (q: string) => (await searchQuestions({ q, chapters: ["jesc1:11"] })).total;
+    expect([await count(""), await count("difference between"), await count("(("), await count("law")]).toEqual([2, 1, 0, 1]);
+  });
+
+  it("keeps underscores in code names, and still lowers real subscripts", () => {
+    const html = (text: string) => renderToStaticMarkup(MathText({ text }));
+    expect(html("pd.read_csv('a') and roll_no, my_list_2")).not.toContain("<sub>");
+    expect(html("a_n + x_1 = x^2, V_{out}, H_2O")).toBe("a<sub>n</sub> + x<sub>1</sub> = x<sup>2</sup>, V<sub>out</sub>, H<sub>2</sub>O");
+    expect(html("x^2y, 1.6 x 10^-19C, H_2SO_4")).toBe("x<sup>2</sup>y, 1.6 x 10<sup>-19</sup>C, H<sub>2</sub>SO<sub>4</sub>");
   });
 });

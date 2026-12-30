@@ -1,11 +1,12 @@
 "use client";
 
 import { AnimatePresence, motion } from "motion/react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import type { AgentResponse, KitResponse, OutputLanguage, PreviousTurn } from "@/agent/types";
-import { apiFetch } from "@/lib/client/api";
+import { apiFetch, failureText } from "@/lib/client/api";
 import { LANG_NAMES } from "@/lib/lang";
 import type { SearchFilters } from "@/lib/search/types";
 import type { Catalog } from "@/lib/syllabus/catalog";
@@ -14,11 +15,14 @@ import { printedChapter } from "@/lib/syllabus/printed-chapter";
 import { pick, uiOf } from "@/lib/ui-text";
 import { AppShell } from "./app-shell";
 import { EXAMPLES, t, type UiLang } from "./i18n";
-import { KitRatingForm } from "./kit-rating";
-import { KitView } from "./kit-view";
 import { chapterPlaceholder, chapterTitle, subjectExamples, type Example } from "./subject-examples";
 import { Icon } from "./ui/icon";
 import { Segmented } from "./ui/segmented";
+
+/** The kit viewer is fetched when the first question is asked, so the page itself opens faster. */
+const loadViewer = () => import("./kit-view");
+const KitView = dynamic(() => loadViewer().then((m) => m.KitView));
+const KitRatingForm = dynamic(() => import("./kit-rating").then((m) => m.KitRatingForm));
 
 type Status =
   | { state: "idle" }
@@ -73,7 +77,7 @@ export interface RecentKit {
 /** The start screen: things to ask about the teacher's own chapters, and what they made last. */
 function Start({ ui, onPick, examples, recent }: { ui: UiLang; onPick: (e: Example) => void; examples?: Example[]; recent: RecentKit[] }) {
   return (
-    <div className={`grid gap-x-8 gap-y-8 ${recent.length ? "xl:grid-cols-2" : ""}`}>
+    <div className={`grid grid-cols-[minmax(0,1fr)] gap-x-8 gap-y-8 ${recent.length ? "xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]" : ""}`}>
       <section>
         <h2 className="title-md">{t("tryOne", ui)}</h2>
         <ul className="card mt-3 divide-y divide-line overflow-hidden">
@@ -129,12 +133,13 @@ export interface WorkspaceInitial {
   language: OutputLanguage;
   /** The teacher's own subjects per class (from their profile), listed first and picked when there is one. */
   mySubjects?: Record<"10" | "12", string[]>;
+  /** The books of those subjects (and of a linked chapter), sent with the page. */
+  catalog: Catalog;
 }
 
 export function Workspace({ teacher, initial, recent = [] }: { teacher: string; initial: WorkspaceInitial; recent?: RecentKit[] }) {
   const router = useRouter();
-  const [catalog, setCatalog] = useState<Catalog | null>(null);
-  const [catalogError, setCatalogError] = useState(false);
+  const catalog = initial.catalog;
   const [cls, setCls] = useState<10 | 12>(initial.cls);
   const [subject, setSubject] = useState(initial.subject);
   const [chapterKey, setChapterKey] = useState(initial.chapterKey); // "book_code:chapter"
@@ -146,18 +151,11 @@ export function Workspace({ teacher, initial, recent = [] }: { teacher: string; 
   const resultRef = useRef<HTMLDivElement>(null);
   const ui: UiLang = uiOf(language);
 
-  useEffect(() => {
-    apiFetch("/api/syllabus")
-      .then((r) => (r.ok ? r.json() : Promise.reject()))
-      .then(setCatalog)
-      .catch(() => setCatalogError(true));
-  }, []);
-
   const mine = initial.mySubjects;
   const mySubjectFor = (c: 10 | 12) => (mine?.[String(c) as "10" | "12"]?.length === 1 ? mine[String(c) as "10" | "12"][0] : "");
   // The teacher's own subjects first, then the rest.
   const subjects = useMemo(() => {
-    const all = catalog?.[String(cls) as "10" | "12"] ?? [];
+    const all = catalog[String(cls) as "10" | "12"] ?? [];
     const own = new Set(mine?.[String(cls) as "10" | "12"] ?? []);
     return [...all.filter((x) => own.has(x.name)), ...all.filter((x) => !own.has(x.name))];
   }, [catalog, cls, mine]);
@@ -179,7 +177,6 @@ export function Workspace({ teacher, initial, recent = [] }: { teacher: string; 
   // A chapter opened from the syllabus reader stays offered even if it is in the other edition.
   const linkedChapter = initial.chapterKey;
   const myChapters = useMemo(() => {
-    if (!catalog) return [];
     // A chapter linked from the syllabus that is outside the teacher's subjects is still offered.
     const pairs = subject && !myPairs.some((p) => p.cls === cls && p.subject === subject) ? [...myPairs, { cls, subject }] : myPairs;
     return pairs.flatMap((p) => {
@@ -235,6 +232,7 @@ export function Workspace({ teacher, initial, recent = [] }: { teacher: string; 
       if (cached.kind === "kit") setPrevious(toPrevious(text, cached));
       return;
     }
+    void loadViewer().catch(() => {});
     const body = { query: text, language: lang, filters: f, ...(opts.previous ? { previous: opts.previous } : {}) };
     setStatus((prev) => ({ state: "loading", id: prev.state === "loading" ? prev.id + 1 : 0 }));
     requestAnimationFrame(() => resultRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
@@ -249,9 +247,9 @@ export function Workspace({ teacher, initial, recent = [] }: { teacher: string; 
         router.replace("/sign-in");
         return;
       }
-      const data = await r.json();
-      if (!r.ok) {
-        setStatus({ state: "error", message: data.message ?? "Something went wrong.", retry: () => ask(q, opts) });
+      const data = await r.json().catch(() => null);
+      if (!r.ok || !data) {
+        setStatus({ state: "error", message: failureText(ui, r.ok ? 500 : r.status, data), retry: () => ask(q, opts) });
         return;
       }
       const res = data as AgentResponse;
@@ -299,7 +297,6 @@ export function Workspace({ teacher, initial, recent = [] }: { teacher: string; 
         }
       }}
       className="field sm:max-w-sm"
-      disabled={!catalog}
     >
       <option value="">{pick(ui, "Any chapter in my subjects", "मेरे विषयों का कोई भी अध्याय")}</option>
       {myChapters.map((g) => (
@@ -331,7 +328,6 @@ export function Workspace({ teacher, initial, recent = [] }: { teacher: string; 
           setChapterKey("");
         }}
         className="field sm:w-48"
-        disabled={!catalog}
       >
         <option value="">{t("anySubject", ui)}</option>
         {subjects.map((s) => (
@@ -389,7 +385,6 @@ export function Workspace({ teacher, initial, recent = [] }: { teacher: string; 
           )}
           {pick(ui, "Ask in English, Hindi, Hinglish or Tamil", "अंग्रेज़ी, हिन्दी, हिंग्लिश या तमिल में पूछें")}
         </p>
-        {catalogError && <p className="note note-bad text-sm">{pick(ui, "The chapter list could not be loaded. Refresh the page to try again.", "अध्यायों की सूची लोड नहीं हो सकी। पेज को रीफ़्रेश करके फिर से कोशिश करें।")}</p>}
       </form>
 
       <div ref={resultRef} className="scroll-mt-16" aria-live="polite">

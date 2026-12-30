@@ -4,8 +4,8 @@ import { Motion } from "@/components/ui/motion";
 import "./globals.css";
 
 const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
-const devanagari = Noto_Sans_Devanagari({ variable: "--font-devanagari", subsets: ["devanagari"], weight: ["400", "500", "600", "700"] });
-// Tamil content (written from the English NCERT pages; there is no Tamil edition).
+const devanagari = Noto_Sans_Devanagari({ variable: "--font-devanagari", subsets: ["devanagari"], weight: ["400", "500", "600", "700"], preload: false });
+// Hindi, Tamil and Urdu fonts are not preloaded: the browser fetches one when a page has that script (each is 40-120 KB).
 // Urdu books and chapter titles (Nastaliq script).
 const urdu = Noto_Nastaliq_Urdu({ variable: "--font-urdu", subsets: ["arabic"], weight: ["400", "700"], preload: false });
 const tamil = Noto_Sans_Tamil({ variable: "--font-tamil", subsets: ["tamil"], weight: ["400", "500", "600", "700"], preload: false });

@@ -102,8 +102,9 @@ test("an English kit for a picked chapter, with every tab and sources", async ()
 async function setLanguage(name: "English" | "हिन्दी") {
   await page.goto("/settings");
   await page.getByRole("radio", { name, exact: true }).click();
-  await page.getByRole("button", { name: "Save changes" }).click();
-  await expect(page.getByRole("status").filter({ hasText: "Saved" })).toBeVisible();
+  // Settings follows the language picked, so its button is found by what it does.
+  await page.getByRole("main").locator("button[type=submit]").click();
+  await expect(page.getByRole("status").filter({ hasText: /Saved|सहेजा गया/ })).toBeVisible();
   await page.goto("/");
 }
 

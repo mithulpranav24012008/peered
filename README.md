@@ -142,7 +142,7 @@ So about 1 fact in 25 is not clearly backed by its cited page. That is why kits 
 |:---|:---:|:---:|
 | Keyword only | 96.7% | 90.9% |
 | Meaning only | 91.5% | 84.2% |
-| **Both together** | **98.2%** | **94.7%** |
+| **Both together** | **98.2%** | **94.4%** |
 
 **Answers to the 4,614 book questions**
 
