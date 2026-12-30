@@ -59,6 +59,8 @@ export function Segmented<T extends string | number>({
             }}
             type="button"
             lang={o.lang}
+            // A language's own name is drawn with the device's font: loading a whole web font for one word costs 40-120 KB.
+            style={o.lang ? { fontFamily: "system-ui, sans-serif" } : undefined}
             {...state}
             tabIndex={kind === "button" || on || (at < 0 && i === 0) ? 0 : -1}
             onClick={() => onChange(o.value)}
