@@ -3,8 +3,10 @@ import { z } from "zod";
 const Filters = z
   .object({
     classes: z.array(z.union([z.literal(10), z.literal(12)])).max(2).optional(),
-    // "Any chapter" sends every subject the teacher has (a profile holds up to 20).
-    subjects: z.array(z.string().max(60)).max(20).optional(),
+    // "Any chapter" sends every subject the teacher has (a profile holds up to 60).
+    subjects: z.array(z.string().max(60)).max(60).optional(),
+    /** "10:Science", "12:Mathematics": with several classes, which subject goes with which. */
+    pairs: z.array(z.string().regex(/^(10|12):[^:]{1,60}$/)).max(60).optional(),
     book_codes: z.array(z.string().regex(/^[a-z]{4,5}\d$/)).max(5).optional(),
     chapter: z.number().int().min(1).max(40).optional(),
   })
@@ -24,7 +26,7 @@ export const QueryRequest = z
         topic: z.string().max(200),
         language: z.enum(["en", "hi", "ta"]),
         intent: Intent,
-        chapters: z.array(z.object({ book_code: z.string().regex(/^[a-z]{4,5}\d$/), chapter: z.number().int() })).max(3),
+        chapters: z.array(z.object({ book_code: z.string().regex(/^[a-z]{4,5}\d$/), chapter: z.number().int().min(1).max(99) })).max(3),
       })
       .optional(),
   })
@@ -43,13 +45,13 @@ export const PlanRequestBody = z
     cls: z.union([z.literal(10), z.literal(12)]),
     subject: z.string().max(60).optional(),
     /** The teacher's subjects for this class (from Settings); topics are looked for only in these. */
-    subjects: z.array(z.string().max(60)).max(20).optional(),
+    subjects: z.array(z.string().max(60)).max(60).optional(),
     language: z.enum(["en", "hi", "ta"]),
     resources: z.enum(["board", "everyday", "lab"]).default("board"),
     resources_note: z.string().trim().max(120, "Keep the list of things you have under 120 characters.").optional(),
     /** The chapters and topics the teacher ticked (kept with the plan, for its homework). */
     chapters: z.array(z.string().regex(/^[a-z]{4,5}\d:\d{1,2}$/)).max(5).optional(),
-    topic_ids: z.record(z.string().regex(/^[a-z]{4,5}\d:\d{1,2}$/), z.array(z.string().regex(/^\d{1,2}(\.\d{1,2}){0,2}$/)).max(30)).optional(),
+    topic_ids: z.record(z.string().regex(/^[a-z]{4,5}\d:\d{1,2}$/), z.array(z.string().regex(/^\d{1,2}(\.\d{1,2}){0,2}$/)).max(60)).optional(),
   })
   .strict();
 
@@ -57,7 +59,7 @@ const ChapterKey = z.string().regex(/^[a-z]{4,5}\d:\d{1,2}$/, "Pick chapters fro
 
 /** Optional topics per chosen chapter ({ "jesc1:11": ["11.4", "11.6.1"] }); a chapter left out means all of it. */
 const TopicChoice = z
-  .record(z.string().regex(/^[a-z]{4,5}\d:\d{1,2}$/), z.array(z.string().regex(/^\d{1,2}(\.\d{1,2}){0,2}$/)).max(30))
+  .record(z.string().regex(/^[a-z]{4,5}\d:\d{1,2}$/), z.array(z.string().regex(/^\d{1,2}(\.\d{1,2}){0,2}$/)).max(60))
   .optional();
 
 /** Body of POST /api/homework. */
@@ -91,7 +93,7 @@ export const TestSection = z
     marks: z.number().int().min(1).max(10),
     easy: z.number().int().min(0),
     challenging: z.number().int().min(0),
-    topics: z.array(TopicAllocation).max(12).optional(),
+    topics: z.array(TopicAllocation).max(30).optional(),
   })
   .strict()
   .refine((s) => s.easy + s.challenging <= s.count, { message: "Easy and challenging questions cannot be more than that kind's total." })

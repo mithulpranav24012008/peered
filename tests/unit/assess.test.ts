@@ -144,7 +144,7 @@ describe("test difficulty split", async () => {
   it("reports sections whose split differs from the request", () => {
     const t = paper([{ name: "Section A", title: "MCQ", format: "mcq", questions: [q(1, { difficulty: "easy" }), q(1, { difficulty: "easy" }), q(1, { difficulty: "challenging" })] }]);
     expect(splitMismatches(t, [{ format: "mcq", count: 3, marks: 1, easy: 2, challenging: 1 }])).toEqual([]);
-    expect(splitMismatches(t, [{ format: "mcq", count: 3, marks: 1, easy: 1, challenging: 1 }])).toEqual(["Section A (2/0/1 instead of 1/1/1)"]);
+    expect(splitMismatches(t, [{ format: "mcq", count: 3, marks: 1, easy: 1, challenging: 1 }])).toEqual(["Section A (2/0/1 → 1/1/1)"]);
     expect(blueprint(t).byDifficulty).toEqual([["easy", 2], ["challenging", 1]]);
   });
 });
@@ -163,7 +163,7 @@ describe("questions by topic", () => {
       { format: "mcq" as const, count: 3, marks: 1, easy: 1, challenging: 0, topics: [{ chapter: "jesc1:11", topic: "11.4", count: 2 }] },
       { format: "short_answer" as const, count: 1, marks: 3, easy: 0, challenging: 0, topics: [{ chapter: "jesc1:11", topic: "11.6.1", count: 2 }] },
     ];
-    expect(topicMismatches(t, sections, labels)).toEqual(["Section B: 1 of 2 on 11.6.1 Resistors in Series"]);
+    expect(topicMismatches(t, sections, labels)).toEqual(["Section B: 11.6.1 Resistors in Series – 1/2"]);
   });
 
   it("rejects topic counts above a kind's total or outside the chosen chapters", async () => {

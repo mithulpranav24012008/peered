@@ -12,6 +12,7 @@ import { glob } from "node:fs/promises";
 import type { BookEntry, Chunk, Medium, PartKind, RawChunk, TextQuality } from "../../src/lib/syllabus/types";
 import { rechunkPart } from "../../src/lib/syllabus/rechunk";
 import { cleanTitle, isBogusTitle, pairBookCode, resolveTitle } from "../../src/lib/syllabus/titles";
+import { pairedChapter } from "../../src/lib/syllabus/editions";
 import { devanagariShare } from "../../src/lib/text/tokens";
 import { BOOKS_FILE, CHUNKS_FILE, DATA_REPO, MEDIUM_MAP, OVERRIDES_FILE, PROCESSED_DIR, URDU_TEXT_DIR, EXTRA_BOOKS_DIR } from "./paths";
 import type { UrduPart } from "./urdu-transcribe";
@@ -166,7 +167,7 @@ async function main() {
     for (const [key, { kind, raws }] of groups) {
       const first = raws[0];
       const chapter = kind === "chapter" ? first.chapter : null;
-      const pairTitle = pair && chapter != null ? (cleanTitleOf.get(`${pair}:${chapter}`) ?? null) : null;
+      const pairTitle = pair && chapter != null ? (cleanTitleOf.get(`${pair}:${pairedChapter(meta.book_code, chapter)}`) ?? null) : null;
       const title =
         kind === "chapter"
           ? resolveTitle({ book_code: meta.book_code, chapter, medium, raw: first.chapter_title, pair_title: pairTitle }, overrides)

@@ -15,6 +15,7 @@ const SPECIAL_PAIRS: Record<string, string> = {
  * Returns null when the counterpart is not in `known`.
  */
 export function pairBookCode(code: string, known: Set<string>): string | null {
+  if (code === "levt1" || code === "lhvt1") return null; // Vistas and Vitan are different books
   let candidate: string | null = SPECIAL_PAIRS[code] ?? null;
   if (!candidate && /^[jl][eh]/.test(code)) {
     candidate = code[0] + (code[1] === "e" ? "h" : "e") + code.slice(2);
@@ -34,7 +35,8 @@ const BOGUS_TITLES = [
   /^उद्देश्य$/,
   /^शिक्षक के लिए निर्देश$/,
   /^विषयवस्तु$/,
-  /^इकाई\b/,
+  /^इकाई(?=\s|$)/,
+  /^(परिचय|एक और)$/,
   /^(काव्य|गद्य|पद्य) खंड$/,
   /^chapter\s*\d*$/i,
   /^अध्याय\s*\d*$/,
@@ -50,6 +52,7 @@ export function cleanTitle(raw: string | null | undefined): string {
     .replace(/^\s*\d+[.:)]?\s+/, "") // leading "4 " or "4. "
     .replace(/\s+\d+\s*$/, "") // trailing page or chapter number
     .replace(/\s+/g, " ")
+    .replace(/\s+अधिगम उद्देश्य$/, "")
     .trim();
   // ALL-CAPS English → Title Case (keeps short words lower-case).
   if (/[A-Z]/.test(t) && t === t.toUpperCase() && /^[\x00-\x7F]+$/.test(t)) {

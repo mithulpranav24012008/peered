@@ -11,7 +11,7 @@ export const TeacherProfile = z
     subjects: z
       .array(z.string().regex(/^(10|12):[^:]{1,60}$/, "Subjects are stored as class:subject."))
       .min(1, "Pick at least one subject.")
-      .max(20),
+      .max(60),
     language: z.enum(["en", "hi", "ta", "both"]),
   })
   .strict()

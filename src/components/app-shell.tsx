@@ -1,5 +1,6 @@
 "use client";
 
+import { forgetWork } from "@/lib/client/keep";
 import { motion } from "motion/react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -89,7 +90,9 @@ export function AppShell({ teacher, lang = "en", title, children }: { teacher?: 
   }, []);
 
   const signOut = async () => {
-    await fetch("/api/auth/sign-out", { method: "POST" });
+    const r = await fetch("/api/auth/sign-out", { method: "POST" }).catch(() => null);
+    if (!r?.ok) return; // offline: still signed in
+    forgetWork();
     router.replace("/sign-in");
     router.refresh();
   };

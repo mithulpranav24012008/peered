@@ -11,6 +11,7 @@
  * To add one: give it a stable id, the chapters, the misconception, the note, a reference you have
  * checked against its DOI or ISBN record, and `check: "abstract"` only if the abstract states the finding.
  */
+import { pairedChapter } from "../syllabus/editions";
 
 import { REFERENCES, type ReferenceKey } from "./references";
 
@@ -151,7 +152,8 @@ export function chapterKeys(hits: { book_code: string; pair_book_code: string | 
   for (const h of hits) {
     if (h.chapter == null) continue;
     keys.add(`${h.book_code}:${h.chapter}`);
-    if (h.pair_book_code) keys.add(`${h.pair_book_code}:${h.chapter}`);
+    const other = pairedChapter(h.book_code, h.chapter);
+    if (h.pair_book_code && other != null) keys.add(`${h.pair_book_code}:${other}`);
   }
   return keys;
 }

@@ -32,47 +32,55 @@ type SubjectMap = { 10?: string; 12?: string };
  * language request, not a subject.
  */
 const SUBJECT_PATTERNS: [RegExp, SubjectMap][] = [
-  [/political science|civics|राजनीति(?:\s*विज्ञान)?/i, { 10: "Social Science", 12: "Political Science" }],
-  [/computer science/i, { 12: "Computer Science" }],
-  [/social science|सामाजिक\s*विज्ञान/i, { 10: "Social Science" }],
-  [/business studies|व्यवसाय\s*अध्ययन/i, { 12: "Business Studies" }],
+  [/informatics practices|\binformatics\b/i, { 12: "Informatics Practices" }],
+  [/physical education|शारीरिक शिक्षा|உடற்கல்வி/i, { 10: "Health and Physical Education" }],
+  [/\bsanskrit\b|संस्कृत(?![\p{L}\p{M}])/iu, { 10: "Sanskrit", 12: "Sanskrit" }],
+  [/\bfrench (book|class|chapter|lesson)\b|class 10 french/i, { 10: "French" }],
+  [/political science|civics|राजनीति(?:\s*विज्ञान)?|அரசியல் அறிவியல்/i, { 10: "Social Science", 12: "Political Science" }],
+  [/computer science|कंप्यूटर विज्ञान|கணினி அறிவியல்/i, { 12: "Computer Science" }],
+  [/social science|सामाजिक\s*विज्ञान|சமூக அறிவியல்/i, { 10: "Social Science" }],
+  [/business studies|व्यवसाय\s*अध्ययन|வணிகவியல்/i, { 12: "Business Studies" }],
   [/home science|गृह\s*विज्ञान/i, { 12: "Home Science" }],
-  [/physics|भौतिकी/i, { 10: "Science", 12: "Physics" }],
-  [/chemistry|रसायन/i, { 10: "Science", 12: "Chemistry" }],
-  [/biology|जीव\s*विज्ञान/i, { 10: "Science", 12: "Biology" }],
-  [/psychology|मनोविज्ञान/i, { 12: "Psychology" }],
-  [/\bscience\b|विज्ञान/i, { 10: "Science" }],
-  [/\bmaths?\b|mathematics|गणित/i, { 10: "Mathematics", 12: "Mathematics" }],
-  [/\bhistory\b|इतिहास/i, { 10: "Social Science", 12: "History" }],
-  [/geography|भूगोल/i, { 10: "Social Science", 12: "Geography" }],
-  [/economics|अर्थशास्त्र/i, { 10: "Social Science", 12: "Economics" }],
-  [/sociology|समाजशास्त्र/i, { 12: "Sociology" }],
-  [/accountancy|\baccounts\b|लेखाशास्त्र|लेखांकन/i, { 12: "Accountancy" }],
+  [/physics|भौतिकी|भौतिक\s*विज्ञान|இயற்பியல்/i, { 10: "Science", 12: "Physics" }],
+  [/chemistry|रसायन|வேதியியல்/i, { 10: "Science", 12: "Chemistry" }],
+  [/biology|जीव\s*विज्ञान|உயிரியல்/i, { 10: "Science", 12: "Biology" }],
+  [/psychology|मनोविज्ञान|உளவியல்/i, { 12: "Psychology" }],
+  [/\bscience\b|विज्ञान|அறிவியல்/i, { 10: "Science" }],
+  [/\bmaths?\b|mathematics|गणित|கணிதம்/i, { 10: "Mathematics", 12: "Mathematics" }],
+  [/\bhistory\b|इतिहास|வரலாறு/i, { 10: "Social Science", 12: "History" }],
+  [/geography|भूगोल|புவியியல்/i, { 10: "Social Science", 12: "Geography" }],
+  [/economics|अर्थशास्त्र|பொருளியல்|பொருளாதாரம்/i, { 10: "Social Science", 12: "Economics" }],
+  [/sociology|समाजशास्त्र|சமூகவியல்/i, { 12: "Sociology" }],
+  [/accountancy|\baccounts\b|लेखाशास्त्र|लेखांकन|கணக்குப்பதிவியல்|கணக்கியல்/i, { 12: "Accountancy" }],
   [/fine art/i, { 12: "Fine Art" }],
 ];
 
 const DEVANAGARI_DIGITS = "०१२३४५६७८९";
 const toAscii = (s: string) => s.replace(/[०-९]/g, (d) => String(DEVANAGARI_DIGITS.indexOf(d)));
 
+const NUMBER_WORDS = "one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen".split(" ");
+/** A subject's name inside a topic's: "national income accounting" is Economics, "history of trade" can be any subject. */
+const TOPIC_NOT_SUBJECT = /national income accounting|राष्ट्रीय आय (?:का |के )?(?:लेखांकन|लेखाशास्त्र)|\b(?:the )?history of (?!india|class)[a-z]+(?: (?!class|chapter|ch\b|part|for\b|in\b)[a-z]+)?|\bhistory behind\b/gi;
+
 export function parseHints(query: string): QueryHints {
-  let q = toAscii(query);
-  const classes = [...q.matchAll(/(?:\bclass|कक्षा|வகுப்பு)\s*(10|12|x|xii)\b/gi)]
-    .map((m) => ({ "10": 10, "12": 12, x: 10, xii: 12 })[m[1].toLowerCase()] as number)
+  let q = toAscii(query).replace(TOPIC_NOT_SUBJECT, " ");
+  const classes = [...q.matchAll(/(?:\bclass|कक्षा|வகுப்பு)\s*(10|12|x|xii)(?:th|\s?-?[a-f])?\b|\b(10|12)th\s*(?:class|std|standard|grade)\b/gi)]
+    .map((m) => ({ "10": 10, "12": 12, x: 10, xii: 12 })[(m[1] ?? m[2]).toLowerCase()] as number)
     .filter((c, i, a) => a.indexOf(c) === i);
 
   const subjects: SubjectMap[] = [];
   for (const [re, map] of SUBJECT_PATTERNS) {
     if (re.test(q)) {
       subjects.push(map);
-      q = q.replace(new RegExp(re.source, "gi"), " ");
+      q = q.replace(new RegExp(re.source, re.flags + "g"), " ");
     }
   }
 
-  const ch = q.match(/(?:\bchapter|\bch\.?|अध्याय|அத்தியாயம்)\s*(\d{1,2})\b/i);
-  const part = q.match(/\bpart\s*(1|2|i{1,2})\b|भाग\s*(1|2)/i);
-  const partNum = part ? ({ "1": 1, "2": 2, i: 1, ii: 2 } as Record<string, number>)[(part[1] ?? part[2]).toLowerCase()] : null;
+  const ch = q.match(/(?:\bchapter|\btheme|\bch\.?|\blesson|\badhya+y?a?|अध्याय|पाठ|அத்தியாயம்|பாடம்)\s*(?:no\b\.?|number\b|नंबर|संख्या|क्रमांक|எண்)?\s*[-–:#.]?\s*(\d{1,2}(?!\d)|(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen)\b)(?!\s*-?\s*(?:periods?|days?|min(?:ute)?s?|hours?|hrs?|weeks?|class(?:es)?|parts?|marks?|मिनट|कालांश|दिन|घंटे|நிமிட\S*|நாள்\S*)(?![\p{L}\p{M}]))/iu);
+  const part = q.match(/\bpart\s*(1|2|3|i{1,3})\b|भाग\s*(1|2|3)/i);
+  const partNum = part ? ({ "1": 1, "2": 2, "3": 3, i: 1, ii: 2, iii: 3 } as Record<string, number>)[(part[1] ?? part[2]).toLowerCase()] : /macro[- ]?economics|समष्टि अर्थशास्त्र/i.test(query) ? 1 : /micro[- ]?economics|व्यष्टि अर्थशास्त्र/i.test(query) ? 2 : null;
   const socialBook = SOCIAL_BOOKS.find(([re]) => re.test(query))?.[1];
-  return { classes, subjects, chapter: ch ? Number(ch[1]) : null, part: partNum ?? null, ...(socialBook ? { socialBook } : {}) };
+  return { classes, subjects, chapter: ch ? Number(ch[1]) || NUMBER_WORDS.indexOf(ch[1].toLowerCase()) + 1 : null, part: partNum ?? null, ...(socialBook ? { socialBook } : {}) };
 }
 
 export interface BookRef {
@@ -91,12 +99,18 @@ export function hintsToFilters(hints: QueryHints, base: SearchFilters, books: Bo
   const named = hints.classes.filter((c) => !base.classes?.length || base.classes.includes(c));
   const classes = named.length ? named : base.classes?.length ? base.classes : [10, 12];
   const filters: SearchFilters = { ...base };
-  if (hints.subjects.length && !base.subjects?.length) {
+  // A subject named in the question narrows the teacher's subjects ("any chapter" sends all of them); one that was
+  // picked on its own is kept.
+  const several = (base.subjects?.length ?? 0) > 1;
+  if (hints.subjects.length && (!base.subjects?.length || several)) {
     const subs = new Set<string>();
     for (const map of hints.subjects) for (const c of classes) if (map[c as 10 | 12]) subs.add(map[c as 10 | 12]!);
-    if (subs.size) filters.subjects = [...subs];
+    const found = [...subs].filter((s) => !several || base.subjects!.includes(s));
+    if (found.length) filters.subjects = found;
   }
-  if (filters.subjects?.length && hints.chapter != null && base.chapter == null) {
+  // Without a subject in the question, "chapter 4" of several subjects is only a guess: it narrows a single one.
+  const oneSubject = hints.subjects.length > 0 || filters.subjects?.length === 1;
+  if (filters.subjects?.length && oneSubject && hints.chapter != null && base.chapter == null) {
     if (named.length) filters.classes = named;
     filters.chapter = hints.chapter;
     if (hints.part != null && !base.book_codes?.length) {

@@ -63,9 +63,9 @@ export default async function AboutPage() {
 
 function Topic({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="grid gap-x-10 gap-y-3 py-7 md:grid-cols-[13rem_minmax(0,1fr)] sm:py-9">
+    <section className="grid grid-cols-[minmax(0,1fr)] gap-x-10 gap-y-3 py-7 md:grid-cols-[13rem_minmax(0,1fr)] sm:py-9">
       <h2 className="title-md">{title}</h2>
-      <div className="max-w-[70ch]">{children}</div>
+      <div className="max-w-[70ch] wrap-anywhere">{children}</div>
     </section>
   );
 }

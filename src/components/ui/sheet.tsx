@@ -19,9 +19,16 @@ export function Sheet({ open, onClose, title, closeLabel, children }: { open: bo
 
   // Following a link in the sheet hides this page before the closing animation ends, and Next.js keeps the hidden
   // page. A dialog left open there still blocks every tap on the new page, so close it when the page goes away.
+  const close = useRef(onClose);
+  useEffect(() => {
+    close.current = onClose;
+  });
   useEffect(() => {
     const d = dialog.current;
-    return () => d?.close();
+    return () => {
+      d?.close();
+      close.current(); // or the menu would be open again on return
+    };
   }, []);
 
   const onDragEnd = (_: unknown, info: PanInfo) => {

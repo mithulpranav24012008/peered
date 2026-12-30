@@ -1,8 +1,9 @@
 "use client";
 
+import { useKept } from "@/lib/client/keep";
 import { pick } from "@/lib/ui-text";
 import { apiFetch, failureText } from "@/lib/client/api";
-import { useState, type FormEvent } from "react";
+import { type FormEvent } from "react";
 import type { PlanResponse } from "@/agent/planner";
 import dynamic from "next/dynamic";
 import type { ChapterGroup } from "@/lib/profile";
@@ -42,15 +43,16 @@ export function Planner({
 }) {
   // Classes and subjects come from Settings (or the first sign-in); the planner searches only those subjects.
   const mine = defaults?.mySubjects;
+  const work = `plan:${JSON.stringify(defaults ?? null)}`;
   const myClasses = ([10, 12] as const).filter((c) => (mine?.[String(c) as "10" | "12"]?.length ?? 0) > 0);
   const classes: (10 | 12)[] = myClasses.length ? [...myClasses] : [10, 12];
-  const [cls, setCls] = useState<10 | 12>(defaults?.cls && classes.includes(defaults.cls) ? defaults.cls : classes[0]);
+  const [cls, setCls] = useKept<10 | 12>(`${work}:cls`, defaults?.cls && classes.includes(defaults.cls) ? defaults.cls : classes[0]);
   const mySubjects = mine?.[String(cls) as "10" | "12"] ?? [];
-  const [minutes, setMinutes] = useState(40);
+  const [minutes, setMinutes] = useKept(`${work}:minutes`, 40);
   // Today's topics are ticked: chapters of the teacher's subjects for this class, and topics inside them.
   const classGroups = groups.filter((g) => g.chapters.length > 0 && (g.chapters[0].key.startsWith("l") ? 12 : 10) === cls);
-  const [chapters, setChapters] = useState<string[]>([]);
-  const [picked, setPicked] = useState<Record<string, string[]>>({});
+  const [chapters, setChapters] = useKept<string[]>(`${work}:chapters`, []);
+  const [picked, setPicked] = useKept<Record<string, string[]>>(`${work}:picked`, {});
   const lists = useChapterTopics(chapters);
   const chapterTitle = (k: string) => (classGroups.flatMap((g) => g.chapters).find((c) => c.key === k)?.title ?? k).replace(/^\d+\.\s*/, "");
   // What the plan is for, in order: each ticked topic ("Ohm’s Law (Electricity)"), or a whole ticked chapter.
@@ -69,10 +71,10 @@ export function Planner({
   const tooMany = planned.length > MAX_TOPICS;
   // The language comes from Settings (or sign-in); there is no picker here.
   const language: "en" | "hi" | "ta" = defaults?.language === "hi" || defaults?.language === "ta" ? defaults.language : "en";
-  const [resources, setResources] = useState<"board" | "everyday" | "lab">("board");
-  const [resourcesNote, setResourcesNote] = useState("");
-  const [status, setStatus] = useState<Status>({ state: "idle" });
-  const [homeworkRes, setHomeworkRes] = useState<HomeworkResponse | null>(null);
+  const [resources, setResources] = useKept<"board" | "everyday" | "lab">(`${work}:resources`, "board");
+  const [resourcesNote, setResourcesNote] = useKept(`${work}:resourcesNote`, "");
+  const [status, setStatus] = useKept<Status>(`${work}:status`, { state: "idle" });
+  const [homeworkRes, setHomeworkRes] = useKept<{ hw: HomeworkResponse; plan: PlanResponse } | null>(`${work}:homeworkRes`, null);
   const L = (en: string, h: string, ta?: string) => pick(language, en, h, ta);
 
   const canSubmit = planned.length > 0 && !tooMany && minutes >= 10 && minutes <= 180 && status.state !== "loading";
@@ -89,14 +91,14 @@ export function Planner({
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ topics: planned, chapters, topic_ids: chosenTopics(picked, chapters), minutes, cls, language, resources, ...(mySubjects.length ? { subjects: mySubjects } : {}), ...(resourcesNote.trim() ? { resources_note: resourcesNote.trim() } : {}) }),
-        signal: AbortSignal.timeout(150_000),
+        signal: AbortSignal.timeout(200_000),
       });
       const data = await r.json().catch(() => null);
       if (!r.ok) return setStatus({ state: "message", tone: "error", text: failureText(language, r.status, data) });
       if (data?.kind === "plan") {
         return setStatus({ state: "done", res: data as PlanResponse });
       }
-      setStatus({ state: "message", tone: "info", text: data?.message ?? L("No plan could be made for these topics.", "इन विषयों के लिए योजना नहीं बन सकी।") });
+      setStatus({ state: "message", tone: "info", text: data?.message ?? L("No plan could be made for these topics.", "इन टॉपिकों के लिए योजना नहीं बन सकी।") });
     } catch (err) {
       setStatus({ state: "message", tone: "error", text: (err as Error)?.name !== "TimeoutError" ? failureText(language, null) : L("The request took too long. Please try again.", "अनुरोध में बहुत समय लगा। फिर से कोशिश करें।") });
     }
@@ -124,7 +126,7 @@ export function Planner({
           <FormSection title={L("How long is the class?", "कक्षा कितनी देर की है?")}>
             <div className="flex flex-wrap items-center gap-3">
               <Segmented kind="button" label={L("How long is the class?", "कक्षा कितनी देर की है?")} options={DURATIONS.map((d) => ({ value: d, label: `${d} ${L("min", "मिनट")}` }))} value={DURATIONS.includes(minutes) ? minutes : null} onChange={setMinutes} />
-              <span className="flex items-center gap-2 text-muted">
+              <span className="flex flex-wrap items-center gap-2 text-muted">
                 <Stepper loose step={5} min={10} max={180} value={minutes} onChange={setMinutes} label={L("Class length in minutes", "कक्षा की अवधि (मिनट)")} />
                 {L("min", "मिनट")}
               </span>
@@ -133,18 +135,18 @@ export function Planner({
           </FormSection>
         </div>
 
-        <FormSection card title={L("Topics you will teach today", "आज पढ़ाए जाने वाले विषय")}>
+        <FormSection card title={L("Topics you will teach today", "आज पढ़ाए जाने वाले टॉपिक")}>
           <p className="-mt-1 mb-4 max-w-[75ch] text-[0.9375rem] text-muted">
             {L(
               "Tick chapters, then Choose topics to tick the topics you will teach. A chapter with no topics ticked is planned as a whole. Up to 5.",
-              "अध्याय चुनें, फिर 'विषय चुनें' से वे विषय चुनें जो आप पढ़ाएँगे। जिस अध्याय में कोई विषय नहीं चुना, उसकी पूरी योजना बनेगी। अधिकतम 5।",
+              "अध्याय चुनें, फिर 'टॉपिक चुनें' से वे टॉपिक चुनें जो आप पढ़ाएँगे। जिस अध्याय में कोई टॉपिक नहीं चुना, उसकी पूरी योजना बनेगी। अधिकतम 5।",
             )}
           </p>
           <ChapterPicker groups={classGroups} value={chapters} onChange={setChapters} topics={picked} onTopicsChange={setPicked} max={MAX_TOPICS} lang={language} />
           {planned.length > 0 && (
             <div className="mt-5" aria-live="polite">
               <p className="label">{L("Today, in this order", "आज, इस क्रम में")}</p>
-              <ol className="mt-2 flex flex-wrap gap-2" aria-label={L("Today's topics", "आज के विषय")}>
+              <ol className="mt-2 flex flex-wrap gap-2" aria-label={L("Today's topics", "आज के टॉपिक")}>
                 {planned.map((t, i) => (
                   <li key={t} className="arrive tag tag-gold px-3 py-1 text-[0.9375rem]">
                     {i + 1}. {t}
@@ -153,7 +155,7 @@ export function Planner({
               </ol>
             </div>
           )}
-          {tooMany && <p className="mt-2 text-sm text-danger">{L("Plan at most 5 topics in one class. Untick some.", "एक कक्षा में अधिकतम 5 विषय। कुछ हटाएँ।")}</p>}
+          {tooMany && <p className="mt-2 text-sm text-danger">{L("Plan at most 5 topics in one class. Untick some.", "एक कक्षा में अधिकतम 5 टॉपिक। कुछ हटाएँ।")}</p>}
         </FormSection>
 
         <FormSection card title={L("What do you have in class?", "कक्षा में आपके पास क्या है?")}>
@@ -189,19 +191,19 @@ export function Planner({
           <button type="submit" disabled={!canSubmit} className="btn btn-primary w-full sm:w-auto sm:px-8">
             {status.state === "loading" ? L("Planning your class…", "आपकी कक्षा की योजना बन रही है…") : L("Plan my class", "मेरी कक्षा की योजना बनाइए")}
           </button>
-          <p className="min-w-60 flex-1 text-[0.9375rem] text-muted">
+          <p className="min-w-[min(15rem,100%)] flex-1 text-[0.9375rem] text-muted">
             {L("Every part keeps students doing something, with hooks, checks and where attention may slip.", "हर भाग में विद्यार्थी कुछ करते हैं: जिज्ञासा, जाँच, और कहाँ ध्यान भटक सकता है।")}
           </p>
         </div>
-        {/* After a plan is made: homework for its topics, inside the planner. */}
-        {status.state === "done" && <PlanHomework key={status.res.meta.ms} plan={status.res} language={language} onResult={setHomeworkRes} />}
       </form>
+      {/* After a plan is made: homework for its topics. Outside the form, so Enter in its boxes does not plan again. */}
+      {status.state === "done" && <PlanHomework key={`set-${status.res.meta.ms}`} plan={status.res} language={language} onResult={(hw) => setHomeworkRes({ hw, plan: status.res })} />}
 
       {status.state === "loading" && (
         <Working>
           {L(
             "Finding the NCERT pages for each topic, picking research on attention, planning every minute and checking the facts… this takes about 20–40 seconds.",
-            "हर विषय के NCERT पृष्ठ ढूँढे जा रहे हैं, ध्यान पर शोध चुना जा रहा है, हर मिनट की योजना बन रही है और तथ्य जाँचे जा रहे हैं… इसमें लगभग 20–40 सेकंड लगते हैं।",
+            "हर टॉपिक के NCERT पृष्ठ ढूँढे जा रहे हैं, ध्यान पर शोध चुना जा रहा है, हर मिनट की योजना बन रही है और तथ्य जाँचे जा रहे हैं… इसमें लगभग 20–40 सेकंड लगते हैं।",
           )}
         </Working>
       )}
@@ -210,8 +212,9 @@ export function Planner({
           {status.text}
         </p>
       )}
-      {status.state === "done" && <PlanView key={status.res.meta.ms} res={status.res} />}
-      {status.state === "done" && homeworkRes && <HomeworkView key={homeworkRes.meta.ms} res={homeworkRes} />}
+      {status.state === "done" && <PlanView key={`plan-${status.res.meta.ms}`} res={status.res} />}
+      {/* Homework that arrives after a newer plan was asked for belongs to the old one and is not shown under it. */}
+      {status.state === "done" && homeworkRes?.plan === status.res && <HomeworkView key={`homework-${homeworkRes.hw.meta.ms}`} res={homeworkRes.hw} />}
     </div>
   );
 }

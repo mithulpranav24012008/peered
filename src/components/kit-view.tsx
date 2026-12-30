@@ -1,9 +1,12 @@
 "use client";
 
+import { jump } from "@/lib/client/jump";
+import { printSheet } from "@/lib/client/print-sheet";
 import { pick, lbl } from "@/lib/ui-text";
 import { printedChapter } from "@/lib/syllabus/printed-chapter";
 import { motion } from "motion/react";
-import { useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import Link from "next/link";
+import { createContext, useContext, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import type { Kit } from "@/agent/schema";
 import { BLOOM_LEVELS, type BloomLevel, type HookKind, type QuestionFormat, type ResetKind } from "@/lib/pedagogy/levels";
 import type { KitResponse, SourceRef, Warning } from "@/agent/types";
@@ -34,14 +37,18 @@ const ORDER = [
 ] as const;
 type Section = (typeof ORDER)[number];
 
+/** Prefix of the source anchors, when two lists of sources are on one page (a plan and its homework). */
+export const SourceScope = createContext("source");
+
 /** Citation chips: [1] [2] linking to the numbered source list. */
 export function Cites({ ids, index }: { ids?: string[]; index: Map<string, number> }) {
+  const scope = useContext(SourceScope);
   const nums = [...new Set((ids ?? []).map((id) => index.get(id)).filter((n): n is number => n != null))].sort((a, b) => a - b);
   if (!nums.length) return null;
   return (
     <span className="ml-1 inline-flex gap-1 align-[0.15em]">
       {nums.map((n) => (
-        <a key={n} href={`#source-${n}`} className="num inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-tint-soft px-1.5 text-xs font-semibold leading-none text-tint no-underline transition-colors hover:bg-tint hover:text-on-tint" aria-label={`Source ${n}`}>
+        <a key={n} href={`#${scope}-${n}`} onClick={jump} className="num inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-tint-soft px-1.5 text-xs font-semibold leading-none text-tint no-underline transition-colors hover:bg-tint hover:text-on-tint" aria-label={`[${n}]`}>
           {n}
         </a>
       ))}
@@ -229,7 +236,7 @@ function ResearchNote({ id, ui }: { id?: string; ui: UiLang }) {
       <p className="mt-1">
         {r.check === "abstract"
           ? pick(ui, "Citation checked; this finding is stated in the paper's abstract.", "संदर्भ जाँचा गया; यह निष्कर्ष शोधपत्र के सार (abstract) में दिया गया है।")
-          : pick(ui, "Citation checked, and the study is about students' ideas on this topic; this exact finding has not yet been checked against the full text.", "संदर्भ जाँचा गया और यह इसी विषय पर विद्यार्थियों की धारणाओं का अध्ययन है, पर यह विशेष निष्कर्ष अभी पूरे पाठ से नहीं जाँचा गया।")}
+          : pick(ui, "Citation checked, and the study is about students' ideas on this topic; this exact finding has not yet been checked against the full text.", "संदर्भ जाँचा गया और यह इसी टॉपिक पर विद्यार्थियों की धारणाओं का अध्ययन है, पर यह विशेष निष्कर्ष अभी पूरे पाठ से नहीं जाँचा गया।")}
       </p>
     </details>
   );
@@ -610,17 +617,18 @@ function SectionBody({ kit, section, index, ui, query }: { kit: Kit; section: Se
 /** Plain text of a section, for the copy button. */
 export function sectionText(kit: Kit, section: Section): string {
   const k = kit;
+  const T = (en: string, hi: string) => pick(kit.language, en, hi);
   switch (section) {
     case "engagement":
       return k.engagement
         ? [
-            ...(k.engagement.distraction_points ?? []).map((d) => `~Minute ${d.at_minute} — ${d.moment}. Why: ${d.why} Signs: ${d.warning_signs} Prevent: ${d.prevent} If it happens: ${d.if_it_happens}`),
-            `Hook: ${k.engagement.hook.text}`,
-            `Why it matters: ${k.engagement.why_it_matters.join(" ")}`,
+            ...(k.engagement.distraction_points ?? []).map((d) => `~${T("Minute", "मिनट")} ${d.at_minute} — ${d.moment}. ${T("Why", "क्यों")}: ${d.why} ${T("Signs", "संकेत")}: ${d.warning_signs} ${T("Prevent", "रोकथाम")}: ${d.prevent} ${T("If it happens", "अगर हो जाए")}: ${d.if_it_happens}`),
+            `${T("Hook", "जिज्ञासा")}: ${k.engagement.hook.text}`,
+            `${T("Why it matters", "यह क्यों ज़रूरी है")}: ${k.engagement.why_it_matters.join(" ")}`,
             ...k.engagement.teacher_talk.map((l) => `“${l.text}”`),
-            ...k.engagement.attention_resets.map((r) => `Minute ${r.at_minute} (${r.kind.replace(/_/g, " ")}): ${r.prompt}`),
-            `Cliffhanger: ${k.engagement.cliffhanger}`,
-            ...(k.engagement.research_ids ?? []).map(findingById).filter(Boolean).map((f) => `Research: ${f!.finding} (${REFERENCES[f!.ref].short})`),
+            ...k.engagement.attention_resets.map((r) => `${T("Minute", "मिनट")} ${r.at_minute} (${lbl(RESET_LABELS[r.kind] ?? { en: r.kind.replace(/_/g, " "), hi: r.kind.replace(/_/g, " ") }, kit.language)}): ${r.prompt}`),
+            `${T("Cliffhanger", "अगली बार के लिए जिज्ञासा")}: ${k.engagement.cliffhanger}`,
+            ...(k.engagement.research_ids ?? []).map(findingById).filter(Boolean).map((f) => `${T("Research", "शोध")}: ${f!.finding} (${REFERENCES[f!.ref].short})`),
           ].join("\n")
         : "";
     case "simple_explanation":
@@ -640,16 +648,16 @@ export function sectionText(kit: Kit, section: Section): string {
     case "misconceptions":
       return (k.misconceptions ?? []).map((m) => `✗ ${m.wrong}\n✓ ${m.correct}`).join("\n\n");
     case "activity":
-      return k.activity ? [`${k.activity.title} (${k.activity.minutes} min)`, ...k.activity.steps.map((s, i) => `${i + 1}. ${s}`), `Safety: ${k.activity.safety}`, `Check: ${k.activity.check_question}`].join("\n") : "";
+      return k.activity ? [`${k.activity.title} (${k.activity.minutes} ${T("min", "मिनट")})`, ...k.activity.steps.map((s, i) => `${i + 1}. ${s}`), `${T("Safety", "सुरक्षा")}: ${k.activity.safety}`, `${T("Check", "जाँच")}: ${k.activity.check_question}`].join("\n") : "";
     case "exam":
-      return k.exam ? k.exam.questions.map((q) => `[${q.marks}${q.level ? ` · ${q.level}` : ""}] ${q.question}`).join("\n") : "";
+      return k.exam ? k.exam.questions.map((q) => `[${q.marks}${q.level ? ` · ${lbl(BLOOM_LABELS[q.level], kit.language)}` : ""}] ${q.question}`).concat(k.exam.model_answer?.points?.length ? [`\n${T("Answer", "उत्तर")}: ${k.exam.model_answer.question}`, ...k.exam.model_answer.points.map((p) => `• ${p}`)] : []).join("\n") : "";
     case "lesson_plan":
       return k.lesson_plan
         ? [
             ...k.lesson_plan.objectives.map((o) => `• ${o}`),
-            k.lesson_plan.prior_knowledge ? `Prior knowledge: ${k.lesson_plan.prior_knowledge}` : "",
-            ...k.lesson_plan.phases.map((p) => `${p.minutes} min — ${p.title}: ${p.teacher_does}`),
-            k.lesson_plan.exit_ticket ? `Exit ticket: ${k.lesson_plan.exit_ticket}` : "",
+            k.lesson_plan.prior_knowledge ? `${T("Prior knowledge", "पूर्व ज्ञान")}: ${k.lesson_plan.prior_knowledge}` : "",
+            ...k.lesson_plan.phases.map((p) => `${p.minutes} ${T("min", "मिनट")} — ${p.title}: ${p.teacher_does}`),
+            k.lesson_plan.exit_ticket ? `${T("Exit ticket", "एग्ज़िट टिकट")}: ${k.lesson_plan.exit_ticket}` : "",
           ]
             .filter(Boolean)
             .join("\n")
@@ -721,21 +729,22 @@ function SourceLinks({ source, ui }: { source: SourceRef; ui: UiLang }) {
         </a>
       )}
       {reader && (
-        <a href={reader} className="link">
+        <Link href={reader} className="link">
           {pick(ui, "Read it here", "यहीं पढ़ें")}
-        </a>
+        </Link>
       )}
     </span>
   );
 }
 
 export function SourceList({ sources, ui }: { sources: SourceRef[]; ui: UiLang }) {
+  const scope = useContext(SourceScope);
   return (
-    <section aria-labelledby="sources-heading" className="card p-5 sm:p-7">
-      <h3 id="sources-heading" className="title-md">{t("sources", ui)}</h3>
+    <section aria-labelledby={`${scope}-heading`} className="card p-5 sm:p-7">
+      <h3 id={`${scope}-heading`} className="title-md">{t("sources", ui)}</h3>
       <ol className="mt-3 divide-y divide-line">
         {sources.map((s, i) => (
-          <li key={s.id} id={`source-${i + 1}`} className="grid scroll-mt-20 grid-cols-[1.75rem_minmax(0,1fr)] rounded-lg py-3 text-[0.9375rem] transition-colors duration-500 target:bg-tint-soft">
+          <li key={s.id} id={`${scope}-${i + 1}`} className="grid scroll-mt-20 grid-cols-[1.75rem_minmax(0,1fr)] rounded-lg py-3 text-[0.9375rem] transition-colors duration-500 outline-none focus:bg-tint-soft">
             <span className="num pl-1 font-semibold text-tint">{i + 1}</span>
             <div className="flex min-w-0 flex-wrap items-start justify-between gap-x-6 gap-y-1">
               <p className="min-w-0">
@@ -812,7 +821,7 @@ export function KitView({ res, ui, query, actions }: { res: KitResponse; ui: UiL
             <button type="button" onClick={copy} className="btn btn-gray btn-sm">
               {copied ? t("copied", ui) : t("copy", ui)}
             </button>
-            <button type="button" onClick={() => window.print()} className="btn btn-gray btn-sm">
+            <button type="button" onClick={(e) => printSheet(e.currentTarget)} className="btn btn-gray btn-sm">
               {t("print", ui)}
             </button>
           </div>
@@ -826,7 +835,7 @@ export function KitView({ res, ui, query, actions }: { res: KitResponse; ui: UiL
       <div className="grid items-start gap-4 lg:grid-cols-[11.5rem_minmax(0,1fr)] lg:gap-6">
         <div
           role="tablist"
-          aria-label="Kit sections"
+          aria-label={pick(ui, "Kit sections", "किट के भाग")}
           onKeyDown={onKey}
           className="scroll-x sticky top-12 z-10 -mx-4 flex gap-1 bg-ground/90 px-4 py-2 backdrop-blur-xl sm:-mx-8 sm:px-8 lg:top-16 lg:mx-0 lg:flex-col lg:overflow-visible lg:bg-transparent lg:p-0 lg:backdrop-blur-none print:hidden"
         >

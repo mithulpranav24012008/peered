@@ -3,12 +3,20 @@ import { printedChapter } from "./syllabus/printed-chapter";
 import { changed, one } from "./db";
 import { TeacherProfile, profileDefaults, subjectsFor } from "./profile-schema";
 import { loadCatalog } from "./syllabus/catalog";
-import { uiOf, type UiLang } from "./ui-text";
+import { pick, uiOf, type UiLang } from "./ui-text";
 import { booksForLanguage } from "./syllabus/editions";
 
-/** The teacher's saved profile, or null if they have not been asked yet. Read once per page, however many parts need it. */
+/** Read once per page, however many parts need it. */
+const teacherRow = cache((teacherId: string) => one<{ profile: string | null }>("SELECT profile FROM teachers WHERE id = $1", [teacherId]));
+
+/** False for a sign-in whose teacher is no longer in the database (a valid cookie outlives the row). */
+export async function teacherExists(teacherId: string): Promise<boolean> {
+  return (await teacherRow(teacherId)) !== null;
+}
+
+/** The teacher's saved profile, or null if they have not been asked yet. */
 export const getProfile = cache(async (teacherId: string): Promise<TeacherProfile | null> => {
-  const row = await one<{ profile: string | null }>("SELECT profile FROM teachers WHERE id = $1", [teacherId]);
+  const row = await teacherRow(teacherId);
   if (!row?.profile) return null;
   const parsed = TeacherProfile.safeParse(JSON.parse(row.profile));
   return parsed.success ? parsed.data : null;
@@ -50,13 +58,14 @@ export async function teacherChapterGroups(teacherId: string): Promise<ChapterGr
   const profile = await getProfile(teacherId);
   if (!profile) return [];
   const catalog = await loadCatalog();
+  const ui = uiOf(profile.language);
   return profile.subjects.flatMap((pair) => {
     const cls = pair.slice(0, 2) as "10" | "12";
     const name = pair.slice(3);
     const subject = catalog[cls]?.find((s) => s.name === name);
     if (!subject) return [];
     return booksForLanguage(subject.books, profile.language).map((b) => ({
-      label: `Class ${cls} · ${name}${b.title !== name ? ` · ${b.title}` : ""}${b.medium === "hi" ? " (हिन्दी)" : b.medium === "ur" ? " (اردو)" : ""}`,
+      label: `${pick(ui, "Class", "कक्षा")} ${cls} · ${name}${b.title !== name ? ` · ${b.title}` : ""}${b.medium === "hi" ? " (हिन्दी)" : b.medium === "ur" ? " (اردو)" : ""}`,
       medium: b.medium,
       chapters: b.chapters.map((c) => ({ key: `${b.book_code}:${c.chapter}`, title: `${printedChapter(b.book_code, c.chapter)}. ${c.title}` })),
     }));

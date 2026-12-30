@@ -5,7 +5,7 @@ import { rateLimit } from "@/lib/api/rate-limit";
 import { crossSiteBlocked } from "@/lib/api/same-origin";
 import { QuotaExhaustedError } from "@/lib/gemini/client";
 import { sessionFromRequest } from "@/lib/auth/session";
-import { saveAssessment } from "@/lib/history";
+import { saveAssessment, saveOrWarn } from "@/lib/history";
 
 /** POST /api/test — make a test for the chosen chapters (saved to the teacher's history). */
 export async function POST(request: Request) {
@@ -20,8 +20,7 @@ export async function POST(request: Request) {
   if (!parsed.success) return Response.json({ error: "bad_request", message: parsed.error.issues[0]?.message ?? "Invalid request." }, { status: 400 });
   try {
     const res = await runTest(parsed.data);
-    const historyId = res.kind === "test" ? await saveAssessment(session.id, res) : null;
-    return Response.json(historyId ? { ...res, history_id: historyId } : res);
+    return Response.json(res.kind === "test" ? await saveOrWarn(res, parsed.data.language, () => saveAssessment(session.id, res)) : res);
   } catch (err) {
     if (err instanceof QuotaExhaustedError) return Response.json({ error: "quota", message: "The AI service has reached today's free limit. Please try again tomorrow." }, { status: 503 });
     console.error(`[test] failed: ${(err as Error)?.message?.slice(0, 200)}`);

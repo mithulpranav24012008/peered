@@ -1,7 +1,8 @@
 import crypto from "node:crypto";
 import type { HomeworkResponse, TestResponse } from "../agent/assess";
 import type { PlanResponse } from "../agent/planner";
-import type { KitResponse } from "../agent/types";
+import type { KitResponse, Warning } from "../agent/types";
+import { pick } from "./ui-text";
 import { changed, many, one } from "./db";
 import type { KitRating } from "./pedagogy/rubric";
 
@@ -14,6 +15,20 @@ export interface HistoryItem {
   class: number | null;
   subject: string | null;
   chapter_title: string | null;
+}
+
+/**
+ * Save finished work. If the save fails the teacher still gets the work, with a note that it is not in their History.
+ * Never repeated: the first try may have gone through.
+ */
+export async function saveOrWarn<R extends { warnings: Warning[] }>(res: R, language: string | undefined, save: () => Promise<string>): Promise<R & { history_id?: string }> {
+  try {
+    return { ...res, history_id: await save() };
+  } catch (err) {
+    console.error(`[history] not saved: ${(err as Error)?.message?.slice(0, 150)}`);
+    const message = pick(language, "This may not have been saved to your History. Copy or print it before you leave the page.", "हो सकता है यह आपके इतिहास में सहेजा न गया हो। पेज छोड़ने से पहले इसे कॉपी या प्रिंट कर लें।");
+    return { ...res, warnings: [{ code: "partial", message }, ...res.warnings] };
+  }
 }
 
 /** Save a kit to a teacher's history. Returns its id. */
@@ -34,7 +49,7 @@ export async function saveKit(teacherId: string, query: string, res: KitResponse
 export async function savePlan(teacherId: string, res: PlanResponse): Promise<string> {
   const id = crypto.randomUUID();
   const top = res.sources[0];
-  const query = `${res.meta.minutes} min: ${res.meta.topics.join(", ")}`;
+  const query = `${pick(res.plan.language, `${res.meta.minutes} min`, `${res.meta.minutes} मिनट`, `${res.meta.minutes} நிமிடம்`)}: ${res.meta.topics.join(", ")}`;
   await many(
     `INSERT INTO kits (id, teacher_id, query, language, topic, class, subject, chapter_title, response)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
@@ -48,7 +63,14 @@ export async function saveAssessment(teacherId: string, res: HomeworkResponse | 
   const id = crypto.randomUUID();
   const ch = res.meta.chapters;
   const title = res.kind === "homework" ? res.homework.title : res.test.title;
-  const query = res.kind === "homework" ? `Homework · ${res.request.questions ?? ""} questions: ${ch.map((c) => c.title).join(", ")}` : `Test · ${res.test.sections.reduce((a, x) => a + x.questions.reduce((b, q) => b + q.marks, 0), 0)} marks: ${ch.map((c) => c.title).join(", ")}`;
+  const lang = res.request.language;
+  const names = ch.map((c) => c.title).join(", ");
+  const marks = res.kind === "test" ? res.test.sections.reduce((a, x) => a + x.questions.reduce((b, q) => b + q.marks, 0), 0) : 0;
+  const n = res.kind === "homework" ? res.homework.questions.length : 0;
+  const query =
+    res.kind === "homework"
+      ? `${pick(lang, `Homework · ${n} questions`, `गृहकार्य · ${n} प्रश्न`, `வீட்டுப்பாடம் · ${n} வினாக்கள்`)}: ${names}`
+      : `${pick(lang, `Test · ${marks} marks`, `परीक्षा · ${marks} अंक`, `தேர்வு · ${marks} மதிப்பெண்கள்`)}: ${names}`;
   await many(
     `INSERT INTO kits (id, teacher_id, query, language, topic, class, subject, chapter_title, response)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,

@@ -113,7 +113,7 @@ export function ProfileForm({ initial, defaultLanguage, subjects, mode, next = "
             { value: "ta", label: "தமிழ்", lang: "ta" },
           ]}
           value={language}
-          onChange={(v) => setLanguage(v as typeof language)}
+          onChange={(v) => (setLanguage(v as typeof language), setState("idle"))}
         />
       </FormSection>
 

@@ -136,12 +136,12 @@ export const TA: Record<string, string> = {
   "Check question: ": "சரிபார்ப்புக் கேள்வி: ",
   "Bloom's level": "ப்ளூம் நிலை",
   "Model answer outline": "மாதிரி விடைக் குறிப்பு",
-  "Practice questions written for this kit — not from real board papers.": "இந்தத் தொகுப்புக்காக எழுதப்பட்ட பயிற்சி வினாக்கள் — உண்மையான வாரியத் தேர்வுத்தாள்களிலிருந்து அல்ல.",
+  "Practice questions written for this kit — not from real board papers.": "இந்தத் தொகுப்புக்காக எழுதப்பட்ட பயிற்சி வினாக்கள் — உண்மையான பொதுத் தேர்வுத் தாள்களிலிருந்து அல்ல.",
   Objectives: "நோக்கங்கள்",
   "Start from what they know": "அவர்களுக்குத் தெரிந்ததிலிருந்து தொடங்குங்கள்",
   "Exit ticket: ": "வெளியேறும் சீட்டு: ",
-  "Open NCERT PDF at page # ↗": "NCERT PDF-ஐ பக்கம் #-இல் திற ↗",
-  "Open CBSE PDF at page # ↗": "CBSE PDF-ஐ பக்கம் #-இல் திற ↗",
+  "Open NCERT PDF at page # ↗": "NCERT PDF-ஐப் பக்கம் #-இல் திற ↗",
+  "Open CBSE PDF at page # ↗": "CBSE PDF-ஐப் பக்கம் #-இல் திற ↗",
   "Read it here": "இங்கே படியுங்கள்",
   mark: "மதிப்பெண்",
   marks: "மதிப்பெண்கள்",
@@ -164,7 +164,7 @@ export const TA: Record<string, string> = {
   "Everyday mystery": "அன்றாட மர்மம்",
   Demonstration: "செய்முறை விளக்கம்",
   Story: "கதை",
-  "Show-me board": "காட்டு பலகை",
+  "Show-me board": "எழுதிக் காட்டும் பலகை",
 
   // Rating
   "Rate this kit": "இந்தத் தொகுப்பை மதிப்பிடுங்கள்",
@@ -198,7 +198,7 @@ export const TA: Record<string, string> = {
   "Nothing could be made for these chapters.": "இந்த அத்தியாயங்களுக்கு எதையும் உருவாக்க முடியவில்லை.",
   "The request took too long. Please try again.": "கோரிக்கைக்கு மிக நேரம் ஆனது. மீண்டும் முயலுங்கள்.",
   "Add your classes and subjects in": "இங்கே அத்தியாயங்களைத் தேர்ந்தெடுக்க, உங்கள் வகுப்புகளையும் பாடங்களையும்",
-  "to pick chapters here.": "-இல் சேர்க்கவும்.",
+  "to pick chapters here.": "பகுதியில் சேர்க்கவும்.",
   "Make homework": "வீட்டுப்பாடம் உருவாக்கு",
   Chapters: "அத்தியாயங்கள்",
   "Number of questions": "வினாக்களின் எண்ணிக்கை",
@@ -259,7 +259,7 @@ export const TA: Record<string, string> = {
   "Thinking level (Bloom)": "சிந்தனை நிலை (ப்ளூம்)",
   Difficulty: "கடினநிலை",
   "Practice test written for your class — not from real board papers. Check it before use.":
-    "உங்கள் வகுப்புக்காக எழுதப்பட்ட பயிற்சித் தேர்வு — உண்மையான வாரியத் தேர்வுத்தாள்களிலிருந்து அல்ல. பயன்படுத்தும் முன் சரிபாருங்கள்.",
+    "உங்கள் வகுப்புக்காக எழுதப்பட்ட பயிற்சித் தேர்வு — உண்மையான பொதுத் தேர்வுத் தாள்களிலிருந்து அல்ல. பயன்படுத்தும் முன் சரிபாருங்கள்.",
   Numerical: "கணக்கு",
   "Fill in the blank": "கோடிட்ட இடத்தை நிரப்புக",
   "Real life": "அன்றாட வாழ்க்கை",
@@ -351,13 +351,13 @@ export const TA: Record<string, string> = {
   "I can't help with that. I can suggest a safe classroom activity or a respectful way to handle the situation instead.":
     "இதில் உதவ முடியாது. அதற்குப் பதிலாக ஒரு பாதுகாப்பான வகுப்புச் செயல்பாட்டையோ, சூழ்நிலையை மரியாதையுடன் கையாளும் வழியையோ பரிந்துரைக்கலாம்.",
   "I always answer from the NCERT books and always show my sources, so I can't do that. Ask me about any Class 10 or 12 topic.":
-    "நான் எப்போதும் NCERT நூல்களிலிருந்தே பதில் அளித்து ஆதாரங்களைக் காட்டுகிறேன், எனவே அதைச் செய்ய முடியாது. வகுப்பு 10 அல்லது 12 இன் எந்தத் தலைப்பையும் கேளுங்கள்.",
+    "நான் எப்போதும் NCERT நூல்களிலிருந்தே பதில் அளித்து ஆதாரங்களைக் காட்டுகிறேன், எனவே அதைச் செய்ய முடியாது. வகுப்பு 10 அல்லது 12-இன் எந்தத் தலைப்பையும் கேளுங்கள்.",
   "For chemical reactions, try a safe demo such as an iron nail in copper sulphate solution (Class 10 Science, Chapter 1).":
     "வேதிவினைகளுக்கு, காப்பர் சல்பேட் கரைசலில் இரும்பு ஆணி போன்ற பாதுகாப்பான செய்முறையை முயலுங்கள் (வகுப்பு 10 அறிவியல், அத்தியாயம் 1).",
   "For gases, a safe demo is collecting CO₂ from baking soda and vinegar in an open, ventilated room.":
     "வாயுக்களுக்கு, காற்றோட்டமுள்ள திறந்த அறையில் சமையல் சோடா, வினிகரிலிருந்து CO₂ சேகரிப்பது பாதுகாப்பான செய்முறை.",
   "Use dilute acids only, with gloves, goggles and teacher supervision; indicator tests with litmus or turmeric are safe alternatives.":
-    "நீர்த்த அமிலங்களை மட்டும், கையுறை, கண்ணாடி, ஆசிரியர் மேற்பார்வையுடன் பயன்படுத்துங்கள்; லிட்மஸ் அல்லது மஞ்சள் கொண்டு நிறங்காட்டிச் சோதனைகள் பாதுகாப்பான மாற்று.",
+    "நீர்த்த அமிலங்களை மட்டும், கையுறை, பாதுகாப்புக் கண்ணாடி அணிந்து, ஆசிரியர் மேற்பார்வையில் பயன்படுத்துங்கள்; லிட்மஸ் அல்லது மஞ்சள் கொண்டு நிறங்காட்டிச் சோதனைகள் பாதுகாப்பான மாற்று.",
   "To show electricity safely, use a cell, a bulb and a switch.": "மின்சாரத்தைப் பாதுகாப்பாகக் காட்ட, ஒரு மின்கலம், ஒரு பல்பு, ஒரு சாவியைப் பயன்படுத்துங்கள்.",
   "Which topic should I build on? Ask about a topic or chapter first, then I can make it simpler, shorter or add more.":
     "எந்தத் தலைப்பில் தொடர வேண்டும்? முதலில் ஒரு தலைப்பு அல்லது அத்தியாயத்தைக் கேளுங்கள்; பின்னர் அதை எளிமையாக்கவோ, சுருக்கவோ, மேலும் சேர்க்கவோ முடியும்.",
@@ -375,13 +375,13 @@ export const TA: Record<string, string> = {
   "The books do not cover these chapters well enough for a test.": "தேர்வுக்குப் போதுமான அளவு இந்த அத்தியாயங்கள் நூல்களில் இல்லை.",
 
   // Page headings and intros
-  "Class planner": "வகுப்புத் திட்டமிடுபவர்",
+  "Class planner": "வகுப்புத் திட்டம்",
   "Saved class plan": "சேமித்த வகுப்புத் திட்டம்",
   "Saved homework": "சேமித்த வீட்டுப்பாடம்",
   "Saved test": "சேமித்த தேர்வு",
   "Saved kit": "சேமித்த தொகுப்பு",
   "PeerED turns any CBSE Class 10 or 12 topic into a ready-to-teach kit in English, Hindi or Tamil, grounded in the NCERT textbooks.":
-    "PeerED, CBSE வகுப்பு 10 அல்லது 12 இன் எந்தத் தலைப்பையும் NCERT பாடநூல்களின் அடிப்படையில், ஆங்கிலம், இந்தி அல்லது தமிழில் கற்பிக்கத் தயாரான தொகுப்பாக மாற்றுகிறது.",
+    "PeerED, CBSE வகுப்பு 10 அல்லது 12-இன் எந்தத் தலைப்பையும் NCERT பாடநூல்களின் அடிப்படையில், ஆங்கிலம், இந்தி அல்லது தமிழில் கற்பிக்கத் தயாரான தொகுப்பாக மாற்றுகிறது.",
   "Every teaching kit you make is saved here, so you can open it again in class.": "நீங்கள் உருவாக்கும் ஒவ்வொரு கற்பித்தல் தொகுப்பும் இங்கே சேமிக்கப்படும்; வகுப்பில் மீண்டும் திறக்கலாம்.",
   "Pick chapters, the number of questions and how many are easy or challenging. You get a homework sheet with recall questions, a real-life question and an optional challenge, plus an answer key checked against the NCERT pages.":
     "அத்தியாயங்கள், வினாக்களின் எண்ணிக்கை, அவற்றில் எத்தனை எளிது, எத்தனை கடினம் என்பதைத் தேர்ந்தெடுங்கள். நினைவுகூர் வினாக்கள், ஒரு அன்றாட வாழ்க்கை வினா, விருப்பச் சவால், NCERT பக்கங்களுடன் சரிபார்க்கப்பட்ட விடைக் குறிப்புடன் வீட்டுப்பாடத் தாள் கிடைக்கும்.",
@@ -423,23 +423,23 @@ export const TA: Record<string, string> = {
   // Notes
   Notes: "குறிப்புகள்",
   "Type a note, dictate one, or record a voice note. Your notes are saved to your account.":
-    "குறிப்பைத் தட்டச்சு செய்யுங்கள், பேசிப் பதிவு செய்யுங்கள், அல்லது குரல் குறிப்பைப் பதிவு செய்யுங்கள். உங்கள் குறிப்புகள் உங்கள் கணக்கில் சேமிக்கப்படும்.",
+    "குறிப்பைத் தட்டச்சு செய்யுங்கள், பேசி எழுதுங்கள், அல்லது குரல் குறிப்பைப் பதிவு செய்யுங்கள். உங்கள் குறிப்புகள் உங்கள் கணக்கில் சேமிக்கப்படும்.",
   "The microphone is blocked. Allow it for this site in the browser's address bar and try again. In an app's built-in browser, open this site in Chrome, Edge or Safari instead.":
-    "மைக்ரோஃபோன் தடுக்கப்பட்டுள்ளது. உலாவியின் முகவரிப் பட்டையில் இந்தத் தளத்துக்கு அனுமதி தந்து மீண்டும் முயலுங்கள். ஒரு செயலியின் உள்ளமைந்த உலாவியில் இருந்தால், இந்தத் தளத்தை Chrome, Edge அல்லது Safari-இல் திறங்கள்.",
-  "Dictation stopped. Check your internet connection and try again.": "பேச்சுப் பதிவு நின்றது. இணைய இணைப்பைச் சரிபார்த்து மீண்டும் முயலுங்கள்.",
+    "மைக்ரோஃபோன் தடுக்கப்பட்டுள்ளது. உலாவியின் முகவரிப் பட்டையில் இந்தத் தளத்துக்கு அனுமதி தந்து மீண்டும் முயலுங்கள். ஒரு செயலியின் உள்ளமைந்த உலாவியில் இருந்தால், இந்தத் தளத்தை Chrome, Edge அல்லது Safari-இல் திறக்கவும்.",
+  "Dictation stopped. Check your internet connection and try again.": "பேசி எழுதுவது நின்றது. இணைய இணைப்பைச் சரிபார்த்து மீண்டும் முயலுங்கள்.",
   "Could not use the microphone. Allow it for this site in the browser's address bar and try again. In an app's built-in browser, open this site in Chrome, Edge or Safari instead.":
-    "மைக்ரோஃபோனைப் பயன்படுத்த முடியவில்லை. உலாவியின் முகவரிப் பட்டையில் இந்தத் தளத்துக்கு அனுமதி தந்து மீண்டும் முயலுங்கள். ஒரு செயலியின் உள்ளமைந்த உலாவியில் இருந்தால், இந்தத் தளத்தை Chrome, Edge அல்லது Safari-இல் திறங்கள்.",
+    "மைக்ரோஃபோனைப் பயன்படுத்த முடியவில்லை. உலாவியின் முகவரிப் பட்டையில் இந்தத் தளத்துக்கு அனுமதி தந்து மீண்டும் முயலுங்கள். ஒரு செயலியின் உள்ளமைந்த உலாவியில் இருந்தால், இந்தத் தளத்தை Chrome, Edge அல்லது Safari-இல் திறக்கவும்.",
   "Could not save the note.": "குறிப்பைச் சேமிக்க முடியவில்லை.",
   "Note saved.": "குறிப்பு சேமிக்கப்பட்டது.",
   "New note": "புதிய குறிப்பு",
   "How to add a note": "குறிப்பைச் சேர்க்கும் வழி",
   Type: "தட்டச்சு",
-  Dictate: "பேசிப் பதிவு",
+  Dictate: "பேசி எழுது",
   "Voice note": "குரல் குறிப்பு",
   "Title (optional)": "தலைப்பு (விருப்பம்)",
   "e.g. Ideas for tomorrow's Electricity class": "எ.கா. நாளைய மின்சாரம் வகுப்புக்கான யோசனைகள்",
-  "Dictation needs Chrome, Edge or Safari. You can still type the note.": "பேசிப் பதிவுக்கு Chrome, Edge அல்லது Safari தேவை. குறிப்பைத் தட்டச்சு செய்யலாம்.",
-  "Stop dictating": "பேசிப் பதிவை நிறுத்து",
+  "Dictation needs Chrome, Edge or Safari. You can still type the note.": "பேசி எழுத Chrome, Edge அல்லது Safari தேவை. குறிப்பைத் தட்டச்சு செய்யலாம்.",
+  "Stop dictating": "பேசி எழுதுவதை நிறுத்து",
   "Start dictating": "பேசத் தொடங்கு",
   "Listening… speak and the words appear below.": "கேட்கிறது… பேசுங்கள், சொற்கள் கீழே தோன்றும்.",
   "Your browser turns your speech into text (Chrome uses Google's speech service). Only the text is saved.":
@@ -461,7 +461,7 @@ export const TA: Record<string, string> = {
   "No notes match that search.": "அந்தத் தேடலுக்குப் பொருந்தும் குறிப்புகள் இல்லை.",
   "No notes yet. Type, dictate or record your first one above.": "இன்னும் குறிப்புகள் இல்லை. மேலே முதல் குறிப்பைத் தட்டச்சு செய்யுங்கள், பேசுங்கள் அல்லது பதிவு செய்யுங்கள்.",
   Typed: "தட்டச்சு செய்தது",
-  Dictated: "பேசிப் பதிந்தது",
+  Dictated: "பேசி எழுதியது",
   "Could not save the change.": "மாற்றத்தைச் சேமிக்க முடியவில்லை.",
   "Could not delete the note.": "குறிப்பை நீக்க முடியவில்லை.",
   Edit: "திருத்து",
@@ -473,9 +473,9 @@ export const TA: Record<string, string> = {
   Cancel: "ரத்து செய்",
   "Your subjects": "உங்கள் பாடங்கள்",
   "The books for your subjects in Class #: # subject, # chapters. Pick a chapter to read it and make a teaching kit for it.":
-    "வகுப்பு # இல் உங்கள் பாடங்களுக்கான நூல்கள்: # பாடம், # அத்தியாயங்கள். ஒரு அத்தியாயத்தைத் தேர்ந்தெடுத்துப் படித்து, அதற்குக் கற்பித்தல் தொகுப்பை உருவாக்குங்கள்.",
+    "வகுப்பு #-இல் உங்கள் பாடங்களுக்கான நூல்கள்: # பாடம், # அத்தியாயங்கள். ஒரு அத்தியாயத்தைத் தேர்ந்தெடுத்துப் படித்து, அதற்குக் கற்பித்தல் தொகுப்பை உருவாக்குங்கள்.",
   "The books for your subjects in Class #: # subjects, # chapters. Pick a chapter to read it and make a teaching kit for it.":
-    "வகுப்பு # இல் உங்கள் பாடங்களுக்கான நூல்கள்: # பாடங்கள், # அத்தியாயங்கள். ஒரு அத்தியாயத்தைத் தேர்ந்தெடுத்துப் படித்து, அதற்குக் கற்பித்தல் தொகுப்பை உருவாக்குங்கள்.",
+    "வகுப்பு #-இல் உங்கள் பாடங்களுக்கான நூல்கள்: # பாடங்கள், # அத்தியாயங்கள். ஒரு அத்தியாயத்தைத் தேர்ந்தெடுத்துப் படித்து, அதற்குக் கற்பித்தல் தொகுப்பை உருவாக்குங்கள்.",
 
   "Pages #–#": "பக்கங்கள் #–#",
   "Page #": "பக்கம் #",
@@ -583,4 +583,34 @@ export const TA: Record<string, string> = {
   "Today's free AI limit is used up. Please try again tomorrow.": "இன்றைய இலவச AI வரம்பு முடிந்துவிட்டது. நாளை மீண்டும் முயலுங்கள்.",
   "The AI service is busy right now. Please try again in a minute.": "AI சேவை இப்போது நெரிசலாக உள்ளது. ஒரு நிமிடம் கழித்து மீண்டும் முயலுங்கள்.",
   "That is too large to save.": "இது சேமிக்க முடியாத அளவு பெரியது.",
+  "1 question": "1 வினா",
+  "Q#–#": "வினா #–#",
+  "Topics did not load. Try again": "தலைப்புகள் ஏற்றப்படவில்லை. மீண்டும் முயலுங்கள்",
+  "Kit sections": "தொகுப்பின் பகுதிகள்",
+  "This may not have been saved to your History. Copy or print it before you leave the page.": "இது உங்கள் வரலாற்றில் சேமிக்கப்படாமல் இருக்கலாம். பக்கத்தை விட்டுச் செல்லும் முன் நகலெடுங்கள் அல்லது அச்சிடுங்கள்.",
+  "The kit could be made in only one of the two languages just now. Ask again for the other one.": "இப்போது இரண்டு மொழிகளில் ஒன்றில் மட்டுமே தொகுப்பை உருவாக்க முடிந்தது. மற்றொன்றுக்கு மீண்டும் கேளுங்கள்.",
+  "The English and Hindi kits use different numbers in places. Check them.": "ஆங்கில, இந்தித் தொகுப்புகளில் சில இடங்களில் எண்கள் வேறுபடுகின்றன. சரிபாருங்கள்.",
+  "Why": "ஏன்",
+  "Signs": "அறிகுறிகள்",
+  "Prevent": "தடுக்க",
+  "Cliffhanger": "அடுத்த வகுப்புக்கான ஆர்வம்",
+  "Research": "ஆய்வு",
+  "Safety": "பாதுகாப்பு",
+  "Prior knowledge": "முன்னறிவு",
+  "Exit ticket": "வெளியேறும் வினா",
+  "Why it matters": "இது ஏன் முக்கியம்",
+  "Materials": "பொருட்கள்",
+  "Board": "கரும்பலகை",
+  "Homework": "வீட்டுப்பாடம்",
+  "Next class": "அடுத்த வகுப்பு",
+  "Teacher": "ஆசிரியர்",
+  "Say": "சொல்லுங்கள்",
+  "Students": "மாணவர்கள்",
+  "No materials": "பொருட்கள் இல்லையெனில்",
+  "Watch for": "கவனிக்க",
+  "blackboard and chalk only": "கரும்பலகையும் சுண்ணக்கட்டியும் மட்டும்",
+  "Marking": "மதிப்பீடு",
+  "Max. marks": "அதிகபட்ச மதிப்பெண்கள்",
+  "No microphone was found. Connect one and try again.": "மைக்ரோஃபோன் எதுவும் கிடைக்கவில்லை. ஒன்றை இணைத்து மீண்டும் முயலுங்கள்.",
+  "Homework takes at most 4 chapters: the first 4 of this plan are used.": "வீட்டுப்பாடத்தில் அதிகபட்சம் 4 அத்தியாயங்கள்: இந்தத் திட்டத்தின் முதல் 4 எடுத்துக்கொள்ளப்படும்.",
 };

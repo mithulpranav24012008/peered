@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-const MARK = /\^\{([^}]{1,20})\}|\^([-+]?(?:\d{1,4}|[a-zA-Z]{1,4}))|_\{([^}]{1,20})\}|_(\d{1,3}(?!\d)|[0-9a-zA-Z]{1,3}(?![0-9a-zA-Z_]))/g;
+const MARK = /\^\{([^}]{1,20})\}|\^\(([^()]{1,20})\)|\^([-+]?(?:\d{1,4}|[a-zA-Z]{1,4}))|_\{([^}]{1,20})\}|_\(([^()]{1,20})\)|_(\d{1,3}(?!\d)|[0-9a-zA-Z]{1,3}(?![0-9a-zA-Z_]))/g;
 
 /**
  * Is a bare underscore here a subscript? Yes after one letter, a digit or a bracket ("a_n", ")_2"), or before a number
@@ -18,11 +18,12 @@ export function MathText({ text }: { text: string }) {
   const out: ReactNode[] = [];
   let last = 0;
   for (const m of text.matchAll(MARK)) {
-    const [whole, supBraced, sup, subBraced, sub] = m;
-    if (sub !== undefined && !isSubscript(text.slice(0, m.index), sub)) continue;
+    const [whole, supBraced, supBracket, sup, subBraced, subBracket, sub] = m;
+    const plain = sub ?? subBracket;
+    if (plain !== undefined && !isSubscript(text.slice(0, m.index), plain)) continue;
     if (m.index > last) out.push(text.slice(last, m.index));
-    const up = supBraced ?? sup;
-    out.push(up !== undefined ? <sup key={m.index}>{up}</sup> : <sub key={m.index}>{subBraced ?? sub}</sub>);
+    const up = supBraced ?? supBracket ?? sup;
+    out.push(up !== undefined ? <sup key={m.index}>{up}</sup> : <sub key={m.index}>{subBraced ?? plain}</sub>);
     last = m.index + whole.length;
   }
   if (last < text.length) out.push(text.slice(last));

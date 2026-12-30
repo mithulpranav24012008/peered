@@ -134,6 +134,7 @@
     scroll-padding-top: 4.5rem;
   }
   body {
+    overflow-wrap: break-word; /* a word longer than the line (Tamil, or large text) wraps instead of widening the page */
     background: var(--ground);
     color: var(--text);
     font-family: var(--font-sans);
@@ -165,6 +166,8 @@
   .title-sm { font-size: 1.0625rem; line-height: 1.4; letter-spacing: -0.008em; font-weight: 600; color: var(--ink); }
   .label { font-size: 0.875rem; line-height: 1.4; font-weight: 600; color: var(--muted); }
   /* Devanagari and Tamil stack marks above and below the line: no tightening, more leading. */
+  /* A long word (Tamil has many) or large text breaks onto the next line instead of widening the page. */
+  .title-xl, .title-lg, .title-md, .title-sm, .btn { overflow-wrap: anywhere; min-width: 0; }
   :is(:lang(hi), :lang(ta)) :is(.title-xl, .title-lg, .title-md, .title-sm), :is(.title-xl, .title-lg, .title-md, .title-sm):is(:lang(hi), :lang(ta)) { letter-spacing: 0; line-height: 1.4; }
 
   .card { border-radius: var(--radius-card); background: var(--card); }
@@ -320,4 +323,5 @@ details[open] > summary .chevron { transform: rotate(90deg); }
 /* A printed kit, plan or test starts with its own title, not the page's. */
 @media print {
   main:has(article[aria-label]) > .page-heading { display: none; }
+  :root[data-print-one] main article[aria-label]:not([data-print-this]) { display: none; }
 }

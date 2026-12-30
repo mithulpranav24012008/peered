@@ -4,15 +4,20 @@ import { search } from "../lib/search/hybrid";
 import { addPairLanguage, chapterChunks, chaptersOf, retrieve, toSourceRef } from "./retrieve";
 import { language2, preCheck, refusal } from "./router";
 import { editionFor, uiFor } from "../lib/lang";
-import { pick, taIf } from "../lib/ui-text";
+import { pick } from "../lib/ui-text";
 import type { Kit } from "./schema";
 import type { AgentRequest, AgentResponse, ClarifyResponse, KitResponse, Warning } from "./types";
-import { understand } from "./understand";
+import { namedLanguage, namesTopic, understand, withoutLanguage } from "./understand";
+import { QuotaExhaustedError } from "../lib/gemini/client";
 import { chapterNames } from "../lib/syllabus/catalog";
-import { numberMismatch, verifyKit } from "./verify";
+import { noWorse, numberMismatch, verifyKit, within } from "./verify";
 
 /** Regenerate once when more than this share of factual claims is unsupported. */
 const MAX_UNSUPPORTED = 0.25;
+/** ...but not when the first took this long already: the teacher's page stops waiting. */
+const SECOND_DRAFT_MS = 60_000;
+/** ...and the first is shown if the second is not ready by now (the page waits 150 s). */
+const GIVE_UP_MS = 125_000;
 
 function clarify(lang: "en" | "hi" | "ta", message: { en: string; hi: string; ta?: string }, options: ClarifyResponse["options"] = []): ClarifyResponse {
   return { kind: "clarify", message: pick(lang, message.en, message.hi, message.ta), options };
@@ -47,8 +52,13 @@ function targetLanguages(lang: AgentRequest["language"], detected: "en" | "hi" |
 export async function runAgent(req: AgentRequest): Promise<AgentResponse> {
   const t0 = Date.now();
   // Chapter names are left out when working out the kind of request ("Explain Differential Equations" is not a comparison).
-  const u = understand(req.query, await chapterNames());
-  const detected = language2(u.language);
+  let u = understand(req.query, await chapterNames());
+  const written = u.language;
+  // "Photosynthesis in Hindi" with no earlier kit is a new question that names its language, not a follow-up.
+  const named = req.previous ? null : namedLanguage(req.query);
+  const isNew = !req.previous && namesTopic(req.query);
+  if (isNew && (u.followUp || named)) u = { ...understand(withoutLanguage(req.query), await chapterNames()), followUp: null };
+  const detected = language2(written);
   // Messages (refusals, questions back) are in English or Hindi; Tamil requests get English messages.
   const msgLang = uiFor(req.language && req.language !== "both" ? req.language : detected);
 
@@ -57,10 +67,10 @@ export async function runAgent(req: AgentRequest): Promise<AgentResponse> {
   if (pre) return pre.response;
 
   // 2. Follow-ups build on the earlier kit.
-  let query = req.query;
+  let query = isNew && named ? withoutLanguage(req.query) : req.query;
   let intent = u.intent;
   let base: SearchFilters = { ...(req.filters ?? {}) };
-  let languages = targetLanguages(req.language, detected);
+  let languages = isNew && named && req.language !== "both" ? [named] : targetLanguages(req.language, detected);
   if (u.followUp) {
     if (!req.previous) {
       return clarify(msgLang, {
@@ -70,7 +80,8 @@ export async function runAgent(req: AgentRequest): Promise<AgentResponse> {
     }
     const prev = req.previous;
     query = `${prev.topic} ${req.query}`;
-    if (u.intent === "explain" || u.followUp !== "add") intent = prev.intent;
+    // "Give another example" asks for examples, whatever the earlier kit was.
+    if (u.intent === "explain" || (u.followUp !== "add" && u.followUp !== "another")) intent = prev.intent;
     if (prev.chapters[0]) base = { book_codes: [prev.chapters[0].book_code], chapter: prev.chapters[0].chapter }; // the kit's own chapter, whatever class or subject the page has selected
     if (u.followUp === "language") {
       const wantsHi = /hindi|हिंदी|हिन्दी|இந்தி|ஹிந்தி/i.test(req.query);
@@ -92,7 +103,9 @@ export async function runAgent(req: AgentRequest): Promise<AgentResponse> {
     });
   }
   const constrained = Boolean(base.classes?.length || base.subjects?.length || base.book_codes?.length || u.hints.classes.length || u.hints.subjects.length);
-  if (u.hints.chapter != null && !u.hints.subjects.length && !base.subjects?.length && !base.book_codes?.length) {
+  // "Questions from chapter 4" alone could be any subject; "Chapter 13, Statistics" names what to look for.
+  const hasName = u.terms.some((t) => !/^[\d०-९]+$/.test(t) && !/^(ch|no|number|part|lesson|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|adhya+y?a?|अध्याय|पाठ|संख्या|नंबर|क्रमांक|भाग|அத்தியாயம்|பாடம்|எண்|வகுப்பு)$/i.test(t));
+  if (u.hints.chapter != null && !hasName && !u.hints.subjects.length && base.subjects?.length !== 1 && !base.book_codes?.length) {
     return clarify(msgLang, {
       en: `Which class and subject is chapter ${u.hints.chapter} from?`, ta: `அத்தியாயம் ${u.hints.chapter} எந்த வகுப்பு, எந்தப் பாடத்தைச் சேர்ந்தது?`,
       hi: `अध्याय ${u.hints.chapter} किस कक्षा और विषय का है?`,
@@ -111,7 +124,7 @@ export async function runAgent(req: AgentRequest): Promise<AgentResponse> {
       .sort((a, b) => b.count - a.count)
       .slice(0, 4)
       .map((c) => ({
-        label: `Class ${c.class} · ${c.subject} · ${c.title}`,
+        label: `${pick(msgLang, "Class", "कक्षा")} ${c.class} · ${c.subject} · ${c.title}`,
         filters: { classes: [c.class], subjects: [c.subject], book_codes: [c.book_code], chapter: c.chapter },
         query: req.query,
       }));
@@ -133,21 +146,26 @@ export async function runAgent(req: AgentRequest): Promise<AgentResponse> {
   const grounding: KitResponse["meta"]["grounding"] = {};
   const usedSources = new Map<string, SearchHit>();
 
-  await Promise.all(
+  const made = await Promise.allSettled(
     languages.map(async (lang) => {
       const sources = await addPairLanguage(retrieved.hits, editionFor(lang));
       sources.forEach((s) => usedSources.set(s.id, s));
       const input = { query: req.query, intent, language: lang, classLevel, requestedClass, followUp: u.followUp, previousTopic: req.previous?.topic, sources };
       let gen = await generateKit(input);
       let check = await verifyKit(gen.kit, sources);
-      if (check.unsupportedRatio > MAX_UNSUPPORTED && gen.kit.in_syllabus) {
+      if (check.unsupportedRatio > MAX_UNSUPPORTED && gen.kit.in_syllabus && Date.now() - t0 < SECOND_DRAFT_MS) {
         const feedback = check.unsupported.slice(0, 8).map((x) => `"${x.claim.text.slice(0, 160)}" — ${x.reason}`);
         // If the second attempt fails, the first kit is kept, with its warnings.
         try {
-          const again = await generateKit({ ...input, feedback });
-          check = await verifyKit(again.kit, sources);
-          gen = again;
-          regenerated = true;
+          const { again, checkAgain } = await within(GIVE_UP_MS - (Date.now() - t0), async () => {
+            const again = await generateKit({ ...input, feedback });
+            return { again, checkAgain: await verifyKit(again.kit, sources) };
+          });
+          if (noWorse(check, checkAgain, again.kit.in_syllabus)) {
+            check = checkAgain;
+            gen = again;
+            regenerated = true;
+          }
         } catch (err) {
           console.warn(`[kit] second attempt failed, keeping the first: ${(err as Error)?.message?.slice(0, 100)}`);
         }
@@ -156,29 +174,37 @@ export async function runAgent(req: AgentRequest): Promise<AgentResponse> {
       modelUsed = gen.model;
       grounding[lang] = { claims: check.claims.length, unsupported: check.skipped ? null : check.unsupported.length };
       // A fallback model is a normal path, not a problem for the teacher: the kit footer names the model.
-      if (check.badIds.length) warnings.push({ code: "bad_source_ids", message: taIf(lang, "Some citations pointed to sources that were not retrieved and were removed."), details: check.badIds });
+      if (check.badIds.length) warnings.push({ code: "bad_source_ids", message: pick(lang, "Some citations pointed to sources that were not retrieved and were removed.", "कुछ संदर्भ ऐसे स्रोतों के थे जो खोज में नहीं मिले, इसलिए हटा दिए गए।"), details: check.badIds });
       if (check.unsupported.length) {
         warnings.push({
           code: check.unsupportedRatio > MAX_UNSUPPORTED ? "partial" : "unsupported_claims",
           message:
             pick(
               lang,
-              `${check.unsupported.length} statement(s) are not fully supported by the textbook sources. Check them before using in class.`,
-              `${check.unsupported.length} कथन पुस्तक के स्रोतों से पूरी तरह समर्थित नहीं हैं। कक्षा में उपयोग से पहले इन्हें जाँच लें।`,
-              `${check.unsupported.length} கூற்றுகள் நூலின் ஆதாரங்களால் முழுமையாக உறுதிப்படுத்தப்படவில்லை. வகுப்பில் பயன்படுத்தும் முன் சரிபாருங்கள்.`,
+              `Statements not fully supported by the textbook: ${check.unsupported.length}. Check them before using in class.`,
+              `पुस्तक से पूरी तरह पुष्ट न होने वाले कथन: ${check.unsupported.length}। कक्षा में उपयोग से पहले जाँच लें।`,
+              `நூலால் முழுமையாக உறுதிப்படுத்தப்படாத கூற்றுகள்: ${check.unsupported.length}. வகுப்பில் பயன்படுத்தும் முன் சரிபாருங்கள்.`,
             ),
           details: check.unsupported.map((x) => `[${lang}] ${x.claim.text.slice(0, 200)} — ${x.reason}`),
         });
       }
-      if (check.skipped) warnings.push({ code: "partial", message: taIf(lang, "The grounding check could not run (busy or quota), so this kit was not fully checked.") });
+      if (check.skipped) warnings.push({ code: "partial", message: pick(lang, "The grounding check could not run (busy or quota), so this kit was not fully checked.", "पुस्तक से जाँच नहीं हो सकी (सेवा व्यस्त या सीमा पूरी), इसलिए यह किट पूरी तरह जाँची नहीं गई।") });
       if (lang === "ta") {
         warnings.push({ code: "translated_from_english", message: "இந்த நூலுக்கு NCERT தமிழ்ப் பதிப்பு இல்லை. எனவே இந்தத் தொகுப்பு ஆங்கிலப் பதிப்பின் பக்கங்களிலிருந்து தமிழில் எழுதப்பட்டு, அவற்றுடன் சரிபார்க்கப்பட்டது. தமிழ்ச் சொற்களை உங்கள் மாநிலப் பாடநூலுடன் ஒப்பிட்டுப் பாருங்கள்." });
       }
       if (lang === "hi" && !sources.some((s) => s.medium === "hi")) {
-        warnings.push({ code: "translated_from_english", message: "इस विषय की हिंदी माध्यम पुस्तक उपलब्ध नहीं है; यह सामग्री अंग्रेज़ी पुस्तक के आधार पर हिंदी में लिखी गई है।" });
+        warnings.push({ code: "translated_from_english", message: "इस विषय की हिन्दी माध्यम पुस्तक उपलब्ध नहीं है; यह सामग्री अंग्रेज़ी पुस्तक के आधार पर हिन्दी में लिखी गई है।" });
       }
     }),
   );
+
+  // One language can fail (a busy model) while the other is ready: show the ready one.
+  const failed = made.flatMap((m) => (m.status === "rejected" ? [m.reason as unknown] : []));
+  if (failed.length === languages.length) throw failed.find((e) => e instanceof QuotaExhaustedError) ?? failed[0];
+  if (failed.length) {
+    console.warn(`[kit] one language failed: ${(failed[0] as Error)?.message?.slice(0, 100)}`);
+    warnings.push({ code: "partial", message: pick(msgLang, "The kit could be made in only one of the two languages just now. Ask again for the other one.", "अभी दो में से केवल एक भाषा में किट बन सकी। दूसरी भाषा के लिए फिर से पूछें।") });
+  }
 
   // 7. If the model found the sources do not cover the topic, say so instead of showing a thin kit.
   const allKits = Object.values(kits) as Kit[];
@@ -186,7 +212,7 @@ export async function runAgent(req: AgentRequest): Promise<AgentResponse> {
 
   if (kits.en && kits.hi) {
     const diff = numberMismatch(kits.en, kits.hi);
-    if (diff.length) warnings.push({ code: "number_mismatch", message: "The English and Hindi kits use different numbers in places. Check them.", details: diff });
+    if (diff.length) warnings.push({ code: "number_mismatch", message: pick(msgLang, "The English and Hindi kits use different numbers in places. Check them.", "अंग्रेज़ी और हिन्दी किट में कहीं-कहीं संख्याएँ अलग हैं। इन्हें जाँच लें।"), details: diff });
   }
 
   // Sources: the ones the kits cite, in retrieval order, then the rest of the top hits.
@@ -194,7 +220,7 @@ export async function runAgent(req: AgentRequest): Promise<AgentResponse> {
   const ordered = [...usedSources.values()].sort((a, b) => Number(cited.has(b.id)) - Number(cited.has(a.id)));
   const sources = ordered.filter((s) => cited.has(s.id)).map(toSourceRef);
   if (sources.some((s) => s.quality !== "ok")) {
-    warnings.push({ code: "ocr_source", message: taIf(languages.includes("ta") ? "ta" : "en", "Some sources were read from scanned pages (OCR) and may contain recognition errors.") });
+    warnings.push({ code: "ocr_source", message: pick(msgLang, "Some sources were read from scanned pages (OCR) and may contain recognition errors.", "कुछ स्रोत स्कैन किए पृष्ठों (OCR) से पढ़े गए हैं; उनमें त्रुटियाँ हो सकती हैं।") });
   }
 
   return {

@@ -13,7 +13,8 @@ export interface Db {
   query<T = Record<string, unknown>>(text: string, params?: unknown[]): Promise<T[]>;
   /** Run several statements in one transaction. */
   transaction<R>(fn: (tx: Db) => Promise<R>): Promise<R>;
-  close(): Promise<void>;
+  /** `waitS`: how long running queries may still take. */
+  close(waitS?: number): Promise<void>;
 }
 
 // Kept on globalThis: in `next dev` pages and route handlers can load this module separately, and two PGlite
@@ -26,7 +27,14 @@ export function dataDir(): string {
 }
 
 export function db(): Promise<Db> {
-  shared.__ptcDb ??= open();
+  if (!shared.__ptcDb) {
+    const opening = open();
+    shared.__ptcDb = opening;
+    // A database that could not be opened is tried again next time, not remembered as broken.
+    opening.catch(() => {
+      if (shared.__ptcDb === opening) shared.__ptcDb = null;
+    });
+  }
   return shared.__ptcDb;
 }
 
@@ -68,24 +76,27 @@ const isRead = (text: string) => /^\s*select\b/i.test(text);
 class NoReply extends Error {}
 
 /**
- * The pooler has been seen to lose a reply, which would leave a page waiting forever. A read with no reply in
- * time is asked once more on new connections. Writes are not repeated: they may have gone through.
+ * The pooler has been seen to lose a reply, which would leave a page waiting forever. After a lost reply later
+ * queries use new connections (the waiting one stays busy and would fill the pool), and a read is asked once more.
+ * Writes are not repeated: they may have gone through.
  */
 async function openPostgres(url: string): Promise<Db> {
-  const pool = await connect(url);
-  let current = pool;
+  const connect = await connector(url);
+  let current = connect();
   return {
     async query<T>(text: string, params: unknown[] = []) {
       const used = current;
       try {
         return await inTime(used.query<T>(text, params), replyMs(isRead(text)));
       } catch (err) {
-        if (!(err instanceof NoReply) || !isRead(text)) throw err;
-        console.warn("[db] no reply in time; asking again on a new connection");
+        if (!(err instanceof NoReply)) throw err;
+        console.warn("[db] no reply in time; using new connections");
         if (current === used) {
-          current = await connect(url);
-          void used.close().catch(() => {});
+          current = connect();
+          // Queries other requests still have running there may finish first (a write is allowed 30 s).
+          void used.close(35).catch(() => {});
         }
+        if (!isRead(text)) throw err;
         return inTime(current.query<T>(text, params), replyMs(true));
       }
     },
@@ -100,11 +111,12 @@ function inTime<T>(work: Promise<T>, ms: number): Promise<T> {
   return Promise.race([work, late]).finally(() => clearTimeout(timer));
 }
 
-async function connect(url: string): Promise<Db> {
+async function connector(url: string): Promise<() => Db> {
   const { default: postgres } = await import("postgres");
   // The Supabase transaction pooler does not keep prepared statements between transactions, and it can lose replies
   // when several queries are sent at once on one connection (a page then waits forever).
   // max_pipeline: 1 makes extra queries wait for a free connection instead.
+  return () => {
   const sql = postgres(url, { ssl: databaseTls(url), prepare: false, max: Number(process.env.DATABASE_POOL_MAX ?? 5), max_pipeline: 1, idle_timeout: 20, onnotice: () => {} });
   const wrap = (s: typeof sql | import("postgres").TransactionSql): Db => ({
     async query<T>(text: string, params: unknown[] = []) {
@@ -113,11 +125,12 @@ async function connect(url: string): Promise<Db> {
     async transaction<R>(fn: (tx: Db) => Promise<R>) {
       return (await sql.begin((tx) => fn(wrap(tx)))) as R;
     },
-    async close() {
-      await sql.end({ timeout: 5 });
+    async close(waitS = 5) {
+      await sql.end({ timeout: waitS });
     },
   });
   return wrap(sql);
+  };
 }
 
 async function openPglite(): Promise<Db> {

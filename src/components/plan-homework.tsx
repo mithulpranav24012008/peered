@@ -53,7 +53,7 @@ export function PlanHomework({
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ chapters, questions: count, easy, challenging: hard, include_review: false, topics, language }),
-        signal: AbortSignal.timeout(180_000),
+        signal: AbortSignal.timeout(240_000),
       });
       const data = await r.json().catch(() => null);
       if (r.ok && data?.kind === "homework") {
@@ -78,7 +78,8 @@ export function PlanHomework({
         <div>
           <h2 className="title-md">{L("Homework for this lesson", "इस पाठ का गृहकार्य")}</h2>
           <p className="mt-1 text-[0.9375rem] text-muted">
-            {L("Questions on the topics this plan covers", "इस योजना के विषयों पर प्रश्न")}: <span className="font-medium text-ink">{plan.meta.topics.join(", ")}</span>
+            {(plan.meta.chapters?.length ?? 0) > 4 && <>{L("Homework takes at most 4 chapters: the first 4 of this plan are used.", "गृहकार्य में अधिकतम 4 अध्याय आते हैं: इस योजना के पहले 4 लिए जाएँगे।")} </>}
+            {L("Questions on the topics this plan covers", "इस योजना के टॉपिकों पर प्रश्न")}: <span className="font-medium text-ink">{plan.meta.topics.join(", ")}</span>
           </p>
         </div>
         <div className="flex flex-wrap items-end gap-x-8 gap-y-4">

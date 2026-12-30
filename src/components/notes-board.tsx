@@ -1,5 +1,6 @@
 "use client";
 
+import { useKept } from "@/lib/client/keep";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import { apiFetch, failureText } from "@/lib/client/api";
@@ -68,9 +69,11 @@ export function when(iso: string): string {
 export function NotesBoard({ initial, language }: { initial: Note[]; language: Lang }) {
   const L = (en: string, hi: string) => pick(language, en, hi);
   const [notes, setNotes] = useState<Note[]>(initial);
-  const [mode, setMode] = useState<NoteKind>("typed");
-  const [title, setTitle] = useState("");
-  const [body, setBody] = useState("");
+  const [mode, setMode] = useKept<NoteKind>("notes:mode", "typed");
+  const [title, setTitle] = useKept("notes:title", "");
+  const [body, setBody] = useKept("notes:body", "");
+  const titleBox = useRef<HTMLInputElement>(null);
+  const bodyBox = useRef<HTMLTextAreaElement>(null);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<{ tone: "error" | "info"; text: string } | null>(null);
   const [query, setQuery] = useState("");
@@ -86,7 +89,12 @@ export function NotesBoard({ initial, language }: { initial: Note[]; language: L
   // Voice note
   const [recording, setRecording] = useState(false);
   const [seconds, setSeconds] = useState(0);
-  const [clip, setClip] = useState<{ blob: Blob; url: string; seconds: number } | null>(null);
+  const [clip, setClip] = useKept<{ blob: Blob; seconds: number } | null>("notes:clip", null);
+  const [clipUrl, setClipUrl] = useState<string | null>(null);
+  // Between pressing Record and the microphone starting (the browser may be asking for permission).
+  const [starting, setStarting] = useState(false);
+  /** Goes up when a start is no longer wanted (the teacher left or switched), so a late permission does not open the microphone. */
+  const attempt = useRef(0);
   const recorder = useRef<MediaRecorder | null>(null);
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
   const [canRecord, setCanRecord] = useState(true);
@@ -95,28 +103,43 @@ export function NotesBoard({ initial, language }: { initial: Note[]; language: L
     // Feature checks run in the browser only (the server render assumes both are available).
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setCanDictate(Boolean(recognitionCtor()));
+    // After the browser's Back button the boxes can hold text the page does not know of yet.
+    if (titleBox.current?.value) setTitle(titleBox.current.value);
+    if (bodyBox.current?.value) setBody(bodyBox.current.value);
     setCanRecord(Boolean(navigator.mediaDevices?.getUserMedia) && typeof MediaRecorder !== "undefined");
     return () => {
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+      attempt.current++;
+      setStarting(false);
       wantListening.current = false;
       recognition.current?.stop();
       recorder.current?.stream.getTracks().forEach((t) => t.stop());
       if (timer.current) clearInterval(timer.current);
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  useEffect(() => () => {
-    if (clip) URL.revokeObjectURL(clip.url);
+  // The page is kept while another one is open; the recording's address is made again on return.
+  useEffect(() => {
+    if (!clip) return;
+    const url = URL.createObjectURL(clip.blob);
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setClipUrl(url);
+    return () => URL.revokeObjectURL(url);
   }, [clip]);
 
   const switchMode = (m: NoteKind) => {
     if (listening) stopDictation();
     if (recording) stopRecording();
+    attempt.current++;
+    setStarting(false);
     setMessage(null);
     setMode(m);
   };
 
   // ----- Dictation -----
   const startDictation = () => {
+    if (listening) return;
     const Ctor = recognitionCtor();
     if (!Ctor) return setCanDictate(false);
     const r = new Ctor();
@@ -142,11 +165,14 @@ export function NotesBoard({ initial, language }: { initial: Note[]; language: L
         text:
           e.error === "not-allowed" || e.error === "service-not-allowed"
             ? L("The microphone is blocked. Allow it for this site in the browser's address bar and try again. In an app's built-in browser, open this site in Chrome, Edge or Safari instead.", "माइक्रोफ़ोन बंद है। ब्राउज़र के पता बार में इस साइट के लिए अनुमति दें और फिर से कोशिश करें। किसी ऐप के अंदर के ब्राउज़र में हों तो यह साइट Chrome, Edge या Safari में खोलें।")
-            : L("Dictation stopped. Check your internet connection and try again.", "डिक्टेशन रुक गया। इंटरनेट जाँचें और फिर से कोशिश करें।"),
+            : e.error === "audio-capture"
+              ? L("No microphone was found. Connect one and try again.", "कोई माइक्रोफ़ोन नहीं मिला। माइक्रोफ़ोन जोड़ें और फिर से कोशिश करें।")
+              : L("Dictation stopped. Check your internet connection and try again.", "डिक्टेशन रुक गया। इंटरनेट जाँचें और फिर से कोशिश करें।"),
       });
     };
     // Browsers end recognition after a pause; keep listening until the teacher presses Stop.
     r.onend = () => {
+      if (recognition.current !== r) return; // a newer one has started
       setInterim("");
       if (wantListening.current) {
         try {
@@ -171,15 +197,21 @@ export function NotesBoard({ initial, language }: { initial: Note[]; language: L
 
   const stopDictation = () => {
     wantListening.current = false;
-    recognition.current?.stop();
-    setListening(false);
+    const r = recognition.current;
+    r?.stop();
+    // The last words arrive after stopping: it counts as listening (and Save waits) until the browser says it has ended.
+    setTimeout(() => recognition.current === r && !wantListening.current && setListening(false), 2500);
   };
 
   // ----- Voice note -----
   const startRecording = async () => {
+    if (starting || recording) return;
+    const mine = ++attempt.current;
+    setStarting(true);
     setMessage(null);
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      if (mine !== attempt.current) return stream.getTracks().forEach((t) => t.stop());
       const type = recorderType();
       const rec = new MediaRecorder(stream, { ...(type ? { mimeType: type } : {}), audioBitsPerSecond: AUDIO_BITS_PER_SECOND });
       const chunks: Blob[] = [];
@@ -189,7 +221,7 @@ export function NotesBoard({ initial, language }: { initial: Note[]; language: L
         stream.getTracks().forEach((t) => t.stop());
         if (timer.current) clearInterval(timer.current);
         const blob = new Blob(chunks, { type: (rec.mimeType || type || "audio/webm").split(";")[0] });
-        setClip({ blob, url: URL.createObjectURL(blob), seconds: Math.round((Date.now() - started) / 1000) });
+        setClip({ blob, seconds: Math.round((Date.now() - started) / 1000) });
         setRecording(false);
       };
       recorder.current = rec;
@@ -201,7 +233,10 @@ export function NotesBoard({ initial, language }: { initial: Note[]; language: L
         setSeconds(s);
         if (s >= MAX_SECONDS && rec.state === "recording") rec.stop();
       }, 500);
+      setStarting(false);
     } catch {
+      if (mine !== attempt.current) return;
+      setStarting(false);
       setMessage({
         tone: "error",
         text: L("Could not use the microphone. Allow it for this site in the browser's address bar and try again. In an app's built-in browser, open this site in Chrome, Edge or Safari instead.", "माइक्रोफ़ोन नहीं चल सका। ब्राउज़र के पता बार में इस साइट के लिए अनुमति दें और फिर से कोशिश करें। किसी ऐप के अंदर के ब्राउज़र में हों तो यह साइट Chrome, Edge या Safari में खोलें।"),
@@ -216,11 +251,13 @@ export function NotesBoard({ initial, language }: { initial: Note[]; language: L
   const discardClip = () => setClip(null);
 
   // ----- Save -----
+  /** Empty the form, but keep what was typed while the note was being saved. */
   const reset = () => {
-    setTitle("");
-    setBody("");
+    setTitle((t) => (t === title ? "" : t));
+    setBody((b) => (b === body ? "" : body && b.startsWith(body) ? b.slice(body.length).trimStart() : b));
     setInterim("");
-    setClip(null);
+    // A recording not saved yet stays when a typed note is saved.
+    if (mode === "voice") setClip((c) => (c === clip ? null : c));
   };
 
   const save = async () => {
@@ -322,13 +359,13 @@ export function NotesBoard({ initial, language }: { initial: Note[]; language: L
               </div>
             ) : clip ? (
               <div className="flex flex-wrap items-center gap-3">
-                <audio controls src={clip.url} className="max-w-full" aria-label={L("Your recording", "आपकी रिकॉर्डिंग")} />
+                <audio controls src={clipUrl ?? undefined} className="max-w-full" aria-label={L("Your recording", "आपकी रिकॉर्डिंग")} />
                 <button type="button" onClick={discardClip} className="btn btn-gray btn-sm">
                   {L("Record again", "फिर से रिकॉर्ड करें")}
                 </button>
               </div>
             ) : (
-              <button type="button" onClick={startRecording} className="btn btn-primary w-fit">
+              <button type="button" onClick={startRecording} disabled={starting} className="btn btn-primary w-fit">
                 {L("Record a voice note", "वॉइस नोट रिकॉर्ड करें")}
               </button>
             )}
@@ -338,12 +375,13 @@ export function NotesBoard({ initial, language }: { initial: Note[]; language: L
 
         <label className="flex flex-col gap-1.5">
           <span className="label">{L("Title (optional)", "शीर्षक (वैकल्पिक)")}</span>
-          <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} placeholder={L("e.g. Ideas for tomorrow's Electricity class", "जैसे कल की विद्युत कक्षा के लिए विचार")} className="field" />
+          <input ref={titleBox} value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} placeholder={L("e.g. Ideas for tomorrow's Electricity class", "जैसे कल की विद्युत कक्षा के लिए विचार")} className="field" />
         </label>
 
         <label className="flex flex-col gap-1.5">
           <span className="label">{mode === "voice" ? L("Note about the recording (optional)", "रिकॉर्डिंग के बारे में नोट (वैकल्पिक)") : L("Note", "नोट")}</span>
           <textarea
+            ref={bodyBox}
             value={body}
             onChange={(e) => setBody(e.target.value)}
             rows={mode === "voice" ? 2 : 7}

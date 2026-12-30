@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { PHASES, INTERACTIONS } from "../lib/pedagogy/levels";
-import type { Claim } from "./schema";
+import { asksOnly, type Claim } from "./schema";
 
 /**
  * A full class session: the teacher gives the length of the period and the topics for the day, and gets a
@@ -68,7 +68,7 @@ export function planJsonSchema() {
 /** Facts in the plan that must be grounded in the sources: the lines the teacher will say. */
 export function planClaims(plan: SessionPlan): Claim[] {
   return plan.segments.flatMap((s) =>
-    s.say_this.filter((l) => l.text.trim()).map((l) => ({ section: "lesson_plan" as const, text: l.text, source_ids: l.source_ids })),
+    s.say_this.filter((l) => l.text.trim() && (l.source_ids.length || !asksOnly(l.text))).map((l) => ({ section: "lesson_plan" as const, text: l.text, source_ids: l.source_ids })),
   );
 }
 

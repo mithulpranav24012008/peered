@@ -1,5 +1,6 @@
 "use client";
 
+import { useKept } from "@/lib/client/keep";
 import { pick } from "@/lib/ui-text";
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
@@ -27,7 +28,7 @@ export function chosenTopics(topics: Record<string, string[]>, chapters: string[
 
 async function post<T>(url: string, body: unknown, language: string, kind: string): Promise<Status<T>> {
   try {
-    const r = await apiFetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), signal: AbortSignal.timeout(180_000) });
+    const r = await apiFetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), signal: AbortSignal.timeout(240_000) });
     const data = await r.json().catch(() => null);
     if (!r.ok) return { state: "message", tone: "error", text: failureText(language, r.status, data) };
     if (data?.kind === kind) return { state: "done", res: data as T };
@@ -89,16 +90,24 @@ function rowsFor(total: number, current?: Record<Format, Row>): Record<Format, R
 export function useChapterTopics(chapters: string[]): Record<string, { id: string; title: string }[]> {
   const [lists, setLists] = useState<Record<string, { id: string; title: string }[]>>({});
   const asked = useRef(new Set<string>());
+  const [round, setRound] = useState(0);
   useEffect(() => {
+    let again: ReturnType<typeof setTimeout> | undefined;
+    // A list that could not be fetched is asked for again a little later, a few times.
+    const failed = (k: string) => {
+      asked.current.delete(k);
+      if (round < 5) again ??= setTimeout(() => setRound((n) => n + 1), 4000);
+    };
     for (const k of chapters) {
       if (asked.current.has(k)) continue;
       asked.current.add(k);
       apiFetch(`/api/chapter-topics?chapter=${encodeURIComponent(k)}`)
-        .then((r) => (r.ok ? r.json() : { topics: [] }))
+        .then((r) => (r.ok ? r.json() : Promise.reject()))
         .then((d: { topics?: { id: string; title: string }[] }) => setLists((l) => ({ ...l, [k]: d.topics ?? [] })))
-        .catch(() => setLists((l) => ({ ...l, [k]: [] })));
+        .catch(() => failed(k));
     }
-  }, [chapters]);
+    return () => clearTimeout(again);
+  }, [chapters, round]);
   return lists;
 }
 
@@ -134,6 +143,13 @@ function TopicPlan({
     const t = lists[r.chapter]?.find((x) => x.id === r.topic);
     return t ? `${t.id} ${t.title}` : r.topic;
   };
+  const [pending, setPending] = useState("");
+  const typing = useRef(false);
+  const add = (choice: string) => {
+    setPending("");
+    const [chapter, topic] = choice.split("|");
+    if (chapter) onChange([...rows, { chapter, topic: topic ?? "", counts: {} }]);
+  };
   const used = new Set(rows.map((r) => `${r.chapter}|${r.topic}`));
   // Topics offered: the ones picked in the chapter list (with their subtopics), or every topic of the chapter.
   const offered = (k: string) => {
@@ -144,11 +160,11 @@ function TopicPlan({
   const assigned = (f: Format, except = -1) => rows.reduce((n, r, i) => n + (i === except ? 0 : (r.counts[f] ?? 0)), 0);
   const setCount = (i: number, f: Format, n: number) => onChange(rows.map((r, j) => (j === i ? { ...r, counts: { ...r.counts, [f]: n } } : r)));
   return (
-    <FormSection card title={L("Questions by topic (optional)", "विषय के अनुसार प्रश्न (वैकल्पिक)")}>
+    <FormSection card title={L("Questions by topic (optional)", "टॉपिक के अनुसार प्रश्न (वैकल्पिक)")}>
       <p className="-mt-1 max-w-[75ch] text-[0.9375rem] text-muted">
         {L(
           "Pick a topic or subtopic and say how many questions of each kind come from it. Questions you don't assign come from any chosen topic.",
-          "कोई विषय या उप-विषय चुनें और बताएँ कि उससे हर प्रकार के कितने प्रश्न आएँ। जो प्रश्न किसी विषय को नहीं दिए, वे किसी भी चुने गए विषय से आएँगे।",
+          "कोई टॉपिक या उप-टॉपिक चुनें और बताएँ कि उससे हर प्रकार के कितने प्रश्न आएँ। जो प्रश्न किसी टॉपिक को नहीं दिए, वे किसी भी चुने गए टॉपिक से आएँगे।",
         )}
       </p>
       {!chapters.length ? (
@@ -156,15 +172,21 @@ function TopicPlan({
       ) : (
         <>
           <select
-            value=""
-            onChange={(e) => {
-              const [chapter, topic] = e.target.value.split("|");
-              if (chapter) onChange([...rows, { chapter, topic: topic ?? "", counts: {} }]);
+            value={pending}
+            // Typing in the closed list goes through its entries one by one: the row is added on Enter or on leaving it.
+            onPointerDown={() => (typing.current = false)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                if (pending) e.preventDefault();
+                add(pending);
+              } else typing.current = true;
             }}
+            onBlur={() => add(pending)}
+            onChange={(e) => (typing.current ? setPending(e.target.value) : add(e.target.value))}
             className="field mt-4 sm:max-w-md"
-            aria-label={L("Add a topic", "विषय जोड़ें")}
+            aria-label={L("Add a topic", "टॉपिक जोड़ें")}
           >
-            <option value="">{L("Choose a topic or subtopic…", "विषय या उप-विषय चुनें…")}</option>
+            <option value="">{L("Choose a topic or subtopic…", "टॉपिक या उप-टॉपिक चुनें…")}</option>
             {chapters.map((k) => (
               <optgroup key={k} label={titleOf(k)}>
                 {!used.has(`${k}|`) && <option value={`${k}|`}>{L("Whole chapter", "पूरा अध्याय")}</option>}
@@ -176,16 +198,16 @@ function TopicPlan({
                       {t.id} {t.title}
                     </option>
                   ))}
-                {lists[k] === undefined && <option disabled>{L("Loading topics…", "विषय लोड हो रहे हैं…")}</option>}
+                {lists[k] === undefined && <option disabled>{L("Loading topics…", "टॉपिक लोड हो रहे हैं…")}</option>}
               </optgroup>
             ))}
           </select>
           {rows.length > 0 && (
             <div className="scroll-x -mx-5 mt-4 px-5 sm:-mx-7 sm:px-7">
-              <table className="w-full min-w-[36rem] border-collapse text-[0.9375rem]" aria-label={L("Questions by topic", "विषय के अनुसार प्रश्न")}>
+              <table className="w-full min-w-[36rem] border-collapse text-[0.9375rem]" aria-label={L("Questions by topic", "टॉपिक के अनुसार प्रश्न")}>
                 <thead>
                   <tr className="border-b border-line">
-                    <th className={`${TH} text-left`}>{L("Topic", "विषय")}</th>
+                    <th className={`${TH} text-left`}>{L("Topic", "टॉपिक")}</th>
                     {kinds.map((k) => (
                       <th key={k.f} className={`${TH} text-center`}>
                         {k.name}
@@ -213,7 +235,7 @@ function TopicPlan({
                 </tbody>
                 <tfoot>
                   <tr className="h-11 align-middle text-sm text-muted">
-                    <td>{L("Left for any topic", "किसी भी विषय से")}</td>
+                    <td>{L("Left for any topic", "किसी भी टॉपिक से")}</td>
                     {kinds.map((k) => {
                       const left = k.count - assigned(k.f);
                       return (
@@ -238,13 +260,15 @@ const TH = "px-1 py-2 text-sm font-medium text-muted first:pl-0 last:pr-0";
 
 /** Test generator: chapters (and topics), each kind of question with its count, marks and easy/challenging split, time, language. */
 export function TestGenerator({ groups, defaultLanguage }: { groups: ChapterGroup[]; defaultLanguage: "en" | "hi" | "ta" }) {
-  const [chapters, setChapters] = useState<string[]>([]);
-  const [topics, setTopics] = useState<Record<string, string[]>>({});
-  const [rows, setRows] = useState<Record<Format, Row>>(() => rowsFor(20));
-  const [topicRows, setTopicRows] = useState<TopicRow[]>([]);
+  // Another set of subjects or language (Settings) starts a new form.
+  const work = `test:${defaultLanguage}:${groups.map((g) => g.label).join("|")}`;
+  const [chapters, setChapters] = useKept<string[]>(`${work}:chapters`, []);
+  const [topics, setTopics] = useKept<Record<string, string[]>>(`${work}:topics`, {});
+  const [rows, setRows] = useKept<Record<Format, Row>>(`${work}:rows`, () => rowsFor(20));
+  const [topicRows, setTopicRows] = useKept<TopicRow[]>(`${work}:topicRows`, []);
   // The language comes from Settings (or sign-in); there is no picker here.
   const language = defaultLanguage;
-  const [status, setStatus] = useState<Status<TestResponse>>({ state: "idle" });
+  const [status, setStatus] = useKept<Status<TestResponse>>(`${work}:status`, { state: "idle" });
   const L = (en: string, h: string, ta?: string) => pick(language, en, h, ta);
   if (!groups.length) return <NoSubjects lang={language} />;
 
@@ -289,7 +313,7 @@ export function TestGenerator({ groups, defaultLanguage }: { groups: ChapterGrou
           </div>
           <p className="mt-3 text-sm text-muted sm:hidden">{L("Swipe the table sideways to see every column.", "सभी कॉलम देखने के लिए तालिका को बगल में खिसकाएँ।")}</p>
           <div className="scroll-x -mx-5 mt-3 px-5 sm:-mx-7 sm:px-7">
-            <table className="w-full min-w-[46rem] table-fixed border-collapse text-[0.9375rem]">
+            <table className={`w-full table-fixed border-collapse text-[0.9375rem] ${language === "ta" ? "min-w-[56rem]" : "min-w-[46rem]"}`}>
               <colgroup>
                 <col className="w-[11.5rem]" />
                 <col />
@@ -297,7 +321,7 @@ export function TestGenerator({ groups, defaultLanguage }: { groups: ChapterGrou
                 <col />
                 <col className="w-[5rem]" />
                 <col />
-                <col className="w-[5.5rem]" />
+                <col className={language === "ta" ? "w-[8rem]" : "w-[5.5rem]"} />
               </colgroup>
               <thead>
                 <tr className="border-b border-line">
@@ -317,9 +341,9 @@ export function TestGenerator({ groups, defaultLanguage }: { groups: ChapterGrou
                   return (
                     <tr key={f} className={`h-14 border-b border-line align-middle ${r.on ? "" : "text-muted"}`}>
                       <td>
-                        <label className={`flex min-h-11 items-center gap-2.5 whitespace-nowrap font-medium leading-tight ${r.on ? "text-ink" : ""}`}>
+                        <label className={`flex min-h-11 items-center gap-2.5 font-medium leading-tight ${r.on ? "text-ink" : ""}`}>
                           <input type="checkbox" checked={r.on} onChange={(e) => setRow(f, { on: e.target.checked })} className="shrink-0" />
-                          {name}
+                          <span className="min-w-0 wrap-anywhere">{name}</span>
                         </label>
                       </td>
                       {r.on ? (
@@ -351,11 +375,11 @@ export function TestGenerator({ groups, defaultLanguage }: { groups: ChapterGrou
               <tfoot>
                 <tr className="h-14 align-middle">
                   <td className="font-semibold text-ink">{L("Total", "कुल")}</td>
-                  <td className="num px-1 text-center font-semibold">
+                  <td className="num whitespace-nowrap px-1 text-center font-semibold">
                     {chosen.reduce((a, [, r]) => a + r.count, 0)} {L("questions", "प्रश्न")}
                   </td>
                   <td colSpan={3} />
-                  <td colSpan={2} className={`num whitespace-nowrap text-right text-xl font-bold tracking-tight ${total > 100 ? "text-danger" : "text-tint"}`} aria-live="polite" data-total-marks={total}>
+                  <td colSpan={2} className={`num text-right text-xl font-bold tracking-tight ${total > 100 ? "text-danger" : "text-tint"}`} aria-live="polite" data-total-marks={total}>
                     {total} {L("marks", "अंक")}
                   </td>
                 </tr>
@@ -374,13 +398,13 @@ export function TestGenerator({ groups, defaultLanguage }: { groups: ChapterGrou
           onChange={setTopicRows}
           language={language}
         />
-        {overAssigned && <p className="note note-bad text-sm">{L("More questions are assigned to topics than that kind has. Lower a topic's count or raise the kind's.", "किसी प्रकार के प्रश्नों से अधिक प्रश्न विषयों को दिए गए हैं। विषय की संख्या घटाएँ या उस प्रकार की बढ़ाएँ।")}</p>}
+        {overAssigned && <p className="note note-bad text-sm">{L("More questions are assigned to topics than that kind has. Lower a topic's count or raise the kind's.", "किसी एक प्रकार में जितने प्रश्न हैं, टॉपिकों को उससे अधिक दे दिए गए हैं। किसी टॉपिक की संख्या घटाएँ या उस प्रकार की संख्या बढ़ाएँ।")}</p>}
 
         <div className="flex flex-wrap items-center gap-4 py-1">
           <button type="submit" disabled={!canSubmit} className="btn btn-primary w-full sm:w-auto sm:px-8">
             {status.state === "loading" ? L("Making the test…", "परीक्षा बन रही है…") : L("Make the test", "परीक्षा बनाइए")}
           </button>
-          <p className="min-w-60 flex-1 text-[0.9375rem] text-muted">{L("Exactly the questions, marks and difficulty you set; answer key and marking scheme checked against the book; blueprint by chapter, difficulty and thinking level.", "आपके तय किए प्रश्न, अंक और कठिनाई; उत्तर कुंजी और अंक योजना पुस्तक से जाँची गई; अध्याय, कठिनाई और चिंतन स्तर के अनुसार ब्लूप्रिंट।")}</p>
+          <p className="min-w-[min(15rem,100%)] flex-1 text-[0.9375rem] text-muted">{L("Exactly the questions, marks and difficulty you set; answer key and marking scheme checked against the book; blueprint by chapter, difficulty and thinking level.", "आपके तय किए प्रश्न, अंक और कठिनाई; उत्तर कुंजी और अंक योजना पुस्तक से जाँची गई; अध्याय, कठिनाई और चिंतन स्तर के अनुसार ब्लूप्रिंट।")}</p>
         </div>
       </form>
       <Result status={status} wait={L("Reading the chapters, writing the paper and checking every answer against the book… about 10–40 seconds.", "अध्याय पढ़कर प्रश्नपत्र लिखा जा रहा है और हर उत्तर पुस्तक से जाँचा जा रहा है… लगभग 10–40 सेकंड।")} render={(res) => <TestView key={res.meta.ms} res={res} />} />

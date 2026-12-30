@@ -66,7 +66,7 @@ export default async function ChapterReader({ params }: { params: Promise<{ book
           {pick(ui, `Open the ${view.publisher} PDF ↗`, `${view.publisher} PDF खोलें ↗`, `${view.publisher} PDF-ஐத் திற ↗`)}
         </a>
         {view.pair && (
-          <Link href={`/syllabus/${view.pair.book_code}/${view.chapter}`} className="btn btn-gray">
+          <Link href={`/syllabus/${view.pair.book_code}/${view.pair.chapter}`} className="btn btn-gray">
             {view.pair.medium === "hi" ? T("Read in Hindi", "हिन्दी में पढ़ें") : view.pair.medium === "ur" ? T("Read in Urdu", "उर्दू में पढ़ें") : T("Read in English", "अंग्रेज़ी में पढ़ें")}
           </Link>
         )}

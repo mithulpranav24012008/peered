@@ -1,5 +1,6 @@
 "use client";
 
+import { useKept } from "@/lib/client/keep";
 import { AnimatePresence, motion } from "motion/react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
@@ -140,15 +141,23 @@ export interface WorkspaceInitial {
 export function Workspace({ teacher, initial, recent = [] }: { teacher: string; initial: WorkspaceInitial; recent?: RecentKit[] }) {
   const router = useRouter();
   const catalog = initial.catalog;
-  const [cls, setCls] = useState<10 | 12>(initial.cls);
-  const [subject, setSubject] = useState(initial.subject);
-  const [chapterKey, setChapterKey] = useState(initial.chapterKey); // "book_code:chapter"
+  // A link that opens the page on a chapter or question starts there; Settings changes start afresh.
+  const work = `ask:${JSON.stringify([initial.cls, initial.subject, initial.chapterKey, initial.query, initial.language, initial.mySubjects])}`;
+  const [cls, setCls] = useKept<10 | 12>(`${work}:cls`, initial.cls);
+  const [subject, setSubject] = useKept(`${work}:subject`, initial.subject);
+  const [chapterKey, setChapterKey] = useKept(`${work}:chapterKey`, initial.chapterKey); // "book_code:chapter"
   // The kit language comes from Settings (or sign-in, or a chapter link's ?lang=); there is no switch here.
   const language: OutputLanguage = initial.language;
-  const [query, setQuery] = useState(initial.query);
-  const [status, setStatus] = useState<Status>({ state: "idle" });
-  const [previous, setPrevious] = useState<PreviousTurn | undefined>();
+  const [query, setQuery] = useKept(`${work}:query`, initial.query);
+  const [status, setStatus] = useKept<Status>(`${work}:status`, { state: "idle" });
+  const [previous, setPrevious] = useKept<PreviousTurn | undefined>(`${work}:previous`, undefined);
   const resultRef = useRef<HTMLDivElement>(null);
+  // Coming back with the browser's Back button, the browser puts the text back in the box before the page is live.
+  const box = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => {
+    if (box.current?.value) setQuery(box.current.value);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const ui: UiLang = uiOf(language);
 
   const mine = initial.mySubjects;
@@ -199,13 +208,13 @@ export function Workspace({ teacher, initial, recent = [] }: { teacher: string; 
   const placeholder = pickedChapter
     ? chapterPlaceholder(chapterTitle(pickedChapter, pickedChapter.medium, ui), pickedChapter.subject, ui)
     : myExamples.length >= 2
-      ? `${pick(ui, "A topic or question, e.g.", "कोई विषय या प्रश्न, जैसे")} "${myExamples[0].label}" ${pick(ui, "or", "या")} "${myExamples[1].label}"`
+      ? `${pick(ui, "A topic or question, e.g.", "कोई टॉपिक या प्रश्न, जैसे")} "${myExamples[0].label}" ${pick(ui, "or", "या")} "${myExamples[1].label}"`
       : t("askPlaceholder", ui);
 
   const filters = (): SearchFilters => {
     if (profileMode && !chapterKey) {
       // "Any chapter": search all of the teacher's own classes and subjects.
-      return { classes: [...new Set(myPairs.map((p) => p.cls))], subjects: [...new Set(myPairs.map((p) => p.subject))] };
+      return { classes: [...new Set(myPairs.map((p) => p.cls))], subjects: [...new Set(myPairs.map((p) => p.subject))], pairs: myPairs.map((p) => `${p.cls}:${p.subject}`) };
     }
     const f: SearchFilters = { classes: [cls] };
     if (subject) f.subjects = [subject];
@@ -241,7 +250,7 @@ export function Workspace({ teacher, initial, recent = [] }: { teacher: string; 
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify(body),
-        signal: AbortSignal.timeout(90_000),
+        signal: AbortSignal.timeout(150_000),
       });
       if (r.status === 401) {
         router.replace("/sign-in");
@@ -356,6 +365,7 @@ export function Workspace({ teacher, initial, recent = [] }: { teacher: string; 
         <div className="card overflow-hidden transition-shadow focus-within:shadow-[0_0_0_4px_color-mix(in_srgb,var(--tint)_18%,transparent)]">
           <textarea
             id="query"
+            ref={box}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={(e) => {

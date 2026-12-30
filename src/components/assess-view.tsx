@@ -1,12 +1,13 @@
 "use client";
 
+import { printSheet } from "@/lib/client/print-sheet";
 import { pick, lbl } from "@/lib/ui-text";
 import { uiFor } from "@/lib/lang";
 import { useMemo, useState, type ReactNode } from "react";
 import type { HomeworkResponse, TestResponse } from "@/agent/assess";
 import { blueprint, totalMarks } from "@/agent/paper";
 import type { BloomLevel } from "@/lib/pedagogy/levels";
-import { Cites, SourceList, WarningList } from "./kit-view";
+import { Cites, SourceList, SourceScope, WarningList } from "./kit-view";
 import type { UiLang } from "./i18n";
 import { MathText } from "./math-text";
 import { Disclosure } from "./ui/motion";
@@ -14,6 +15,11 @@ import { Disclosure } from "./ui/motion";
 const L = (ui: UiLang, en: string, hi: string, ta?: string) => pick(ui, en, hi, ta);
 
 const OPT = ["a", "b", "c", "d", "e"];
+/** Options without the letters the model may have added ("(a) 5 Ω", "(b) 6 Ω"), only when each has its own: "A.C. generator" keeps its A. */
+function bare(options: string[]): string[] {
+  const own = options.map((o) => o.match(/^\s*\(?([a-eA-E])[).]\s*(.*)$/s)?.slice(1) ?? ["", ""]);
+  return options.length > 1 && own.every(([letter, rest], i) => letter.toLowerCase() === OPT[i] && rest) ? own.map((x) => x[1]) : options;
+}
 
 const BLOOM: Record<BloomLevel, { en: string; hi: string }> = {
   remember: { en: "Remember", hi: "स्मरण" },
@@ -63,7 +69,7 @@ function Toolbar({ ui, showAnswers, setShowAnswers, copyText }: { ui: UiLang; sh
       >
         {copied ? L(ui, "Copied", "कॉपी हो गया") : L(ui, "Copy", "कॉपी करें")}
       </button>
-      <button type="button" onClick={() => window.print()} className="btn btn-gray btn-sm">
+      <button type="button" onClick={(e) => printSheet(e.currentTarget)} className="btn btn-gray btn-sm">
         {showAnswers ? L(ui, "Print with answers", "उत्तर सहित प्रिंट") : L(ui, "Print for students", "विद्यार्थियों के लिए प्रिंट")}
       </button>
     </div>
@@ -86,9 +92,9 @@ function Options({ options }: { options: string[] }) {
   if (!options.length) return null;
   return (
     <ol className="mt-2 grid gap-x-6 gap-y-1 sm:grid-cols-2">
-      {options.map((o, i) => (
+      {bare(options).map((o, i) => (
         <li key={i}>
-          ({OPT[i]}) <MathText text={o.replace(/^\(?[a-dA-D][).]\s*/, "")} />
+          ({OPT[i]}) <MathText text={o} />
         </li>
       ))}
     </ol>
@@ -113,9 +119,10 @@ export function HomeworkView({ res }: { res: HomeworkResponse }) {
     [
       h.title,
       h.instructions,
-      ...h.questions.map((q, i) => `${i + 1}. ${q.question}${q.options.length ? `\n   ${q.options.map((o, k) => `(${OPT[k]}) ${o}`).join("  ")}` : ""}${showAnswers ? `\n   Answer: ${q.answer.text}` : ""}`),
+      ...h.questions.map((q, i) => `${i + 1}. ${q.question}${q.options.length ? `\n   ${bare(q.options).map((o, k) => `(${OPT[k]}) ${o}`).join("  ")}` : ""}${showAnswers ? `\n   ${L(ui, "Answer", "उत्तर")}: ${q.answer.text}` : ""}`),
     ].join("\n\n");
   return (
+    <SourceScope.Provider value="hw-source">
     <article lang={ui} className="arrive flex flex-col gap-6" aria-label={h.title}>
       <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
         <div className="min-w-0 flex-1 basis-72">
@@ -147,7 +154,7 @@ export function HomeworkView({ res }: { res: HomeworkResponse }) {
                 <p className="mt-1.5 text-sm text-muted print:hidden">
                   {[
                     HW_TYPE[q.type] ? lbl(HW_TYPE[q.type], ui) : q.type,
-                    lbl(BLOOM[q.level], ui),
+                    BLOOM[q.level] && lbl(BLOOM[q.level], ui),
                     q.difficulty && lbl(DIFFICULTY[q.difficulty], ui),
                     q.is_review && L(ui, "Review", "दोहराव"),
                     // Sheets saved before the difficulty split marked one optional challenge question.
@@ -178,6 +185,7 @@ export function HomeworkView({ res }: { res: HomeworkResponse }) {
         {L(ui, "For teachers. Check the questions before handing them out.", "शिक्षकों के लिए। देने से पहले प्रश्न जाँच लें।")} · {res.meta.model} · {(res.meta.ms / 1000).toFixed(1)} s
       </p>
     </article>
+    </SourceScope.Provider>
   );
 }
 
@@ -221,13 +229,13 @@ export function TestView({ res }: { res: TestResponse }) {
   const text = () => {
     let k = 0;
     return [
-      `${t.title}\nClass ${cls} · ${subject}${res.request.minutes ? ` · ${res.request.minutes} min` : ""} · Max. marks ${total}`,
+      `${t.title}\n${L(ui, "Class", "कक्षा")} ${cls} · ${subject}${res.request.minutes ? ` · ${res.request.minutes} ${L(ui, "min", "मिनट")}` : ""} · ${L(ui, "Max. marks", "अधिकतम अंक")} ${total}`,
       ...t.general_instructions.map((g) => `• ${g}`),
       ...t.sections.flatMap((s) => [
         `\n${s.name}: ${s.title}`,
         ...s.questions.map((q) => {
           k++;
-          return `${k}. ${q.question} [${q.marks}]${q.options.length ? `\n   ${q.options.map((o, j) => `(${OPT[j]}) ${o}`).join("  ")}` : ""}${showAnswers ? `\n   Answer: ${q.answer.text}${q.marking_points.length ? `\n   Marking: ${q.marking_points.join("; ")}` : ""}` : ""}`;
+          return `${k}. ${q.question} [${q.marks}]${q.options.length ? `\n   ${bare(q.options).map((o, j) => `(${OPT[j]}) ${o}`).join("  ")}` : ""}${showAnswers ? `\n   ${L(ui, "Answer", "उत्तर")}: ${q.answer.text}${(q.marking_points?.length ?? 0) > 0 ? `\n   ${L(ui, "Marking", "अंकन")}: ${q.marking_points.join("; ")}` : ""}` : ""}`;
         }),
       ]),
     ].join("\n");
@@ -287,7 +295,7 @@ export function TestView({ res }: { res: TestResponse }) {
                           <MathText text={q.answer.text} />
                           <Cites ids={q.answer.source_ids} index={index} />
                         </p>
-                        {q.marking_points.length > 0 && (
+                        {(q.marking_points?.length ?? 0) > 0 && (
                           <ul className="mt-1.5 list-disc pl-5">
                             {q.marking_points.map((m, i) => (
                               <li key={i}>
@@ -298,7 +306,7 @@ export function TestView({ res }: { res: TestResponse }) {
                         )}
                         <p className="mt-1.5 text-sm text-muted">
                           {q.difficulty ? `${lbl(DIFFICULTY[q.difficulty], ui)} · ` : ""}
-                          {lbl(BLOOM[q.level], ui)} · {q.chapter}
+                          {[BLOOM[q.level] && lbl(BLOOM[q.level], ui), q.chapter].filter(Boolean).join(" · ")}
                           {q.topic?.trim() ? ` · ${q.topic.trim()}` : ""}
                         </p>
                       </Answer>
@@ -320,7 +328,7 @@ export function TestView({ res }: { res: TestResponse }) {
           {bp.byDifficulty.length > 0 && (
             <MarksTable ui={ui} total={total} head={L(ui, "Difficulty", "कठिनाई")} rows={bp.byDifficulty.map(([d, m]) => [DIFFICULTY[d as keyof typeof DIFFICULTY] ? lbl(DIFFICULTY[d as keyof typeof DIFFICULTY], ui) : d, m] as const)} />
           )}
-          {(bp.byTopic?.length ?? 0) > 0 && <MarksTable topic ui={ui} total={total} head={L(ui, "Topic", "विषय")} rows={bp.byTopic} />}
+          {(bp.byTopic?.length ?? 0) > 0 && <MarksTable topic ui={ui} total={total} head={L(ui, "Topic", "टॉपिक")} rows={bp.byTopic} />}
         </div>
       </section>
       <div className="print:hidden">

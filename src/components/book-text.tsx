@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { cleanBookText } from "@/lib/text/clean";
 
 /** Inline markup from the extracted text: x^{2} → superscript, H_{2}O → subscript, **bold**. */
 function inline(text: string): ReactNode[] {
@@ -20,7 +21,10 @@ function inline(text: string): ReactNode[] {
 
 /** Renders a passage of book text: "## headings", bullet lines and paragraphs. */
 export function BookText({ text }: { text: string }) {
-  const blocks = text
+  const blocks = cleanBookText(text)
+    // Scanned Hindi pages kept heading marks in the middle of a line.
+    .replace(/[ \t]+#{1,4}[ \t]+(?=\S)/g, "\n\n")
+    .replace(/[ \t]+#{1,4}[ \t]*$/gm, "")
     // The word printed above the chapter number is not part of the text.
     .replace(/^#*\s*CHAPTER[ \t]*$/gm, "")
     // A heading always starts its own block, and one set in capitals over two lines is a single heading.

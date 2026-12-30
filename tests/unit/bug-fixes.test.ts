@@ -316,3 +316,52 @@ describe("live-site hunt", () => {
     expect(fs.readFileSync(path.resolve(__dirname, "../../next.config.ts"), "utf8")).toContain("onnxruntime-common/dist/cjs/**/*\"");
   });
 });
+
+describe("fourth hunt", () => {
+  const books = [
+    { book_code: "jesc1", class: 10, subject: "Science" },
+    { book_code: "jess2", class: 10, subject: "Social Science" },
+    { book_code: "leph1", class: 12, subject: "Physics" },
+  ];
+
+  it("uses the subject named in the question when all the teacher's subjects are searched", () => {
+    const all = { classes: [10, 12], subjects: ["Science", "Social Science", "Physics"] };
+    expect(hintsToFilters(parseHints("3-mark questions from Chapter 4, Class 10 Science"), all, books)).toMatchObject({ classes: [10], subjects: ["Science"], chapter: 4 });
+    // A subject the teacher does not have changes nothing, and one picked alone is kept.
+    expect(hintsToFilters(parseHints("chemistry question"), { classes: [12], subjects: ["Physics", "Biology"] }, books).subjects).toEqual(["Physics", "Biology"]);
+    expect(hintsToFilters(parseHints("science chapter 4"), { classes: [10], subjects: ["Social Science"] }, books).subjects).toEqual(["Social Science"]);
+    // With no subject named, a chapter number of several subjects is not guessed.
+    expect(hintsToFilters(parseHints("Summarise Chapter 13, Statistics"), all, books).chapter).toBeUndefined();
+  });
+
+  it("ranks the passage with the rare word above a title with the common one", async () => {
+    const { keywordSearch } = await import("@/lib/search/keyword");
+    await many("INSERT INTO chunk_vocab (term, doc) VALUES ('light', 900), ('synthesis', 12), ('leaves', 40), ('mirror', 50) ON CONFLICT DO NOTHING");
+    await many(`INSERT INTO chunks (rowid, id, book_code, class, subject, medium, part, chapter, chapter_title, page_start, page_end, quality, text) VALUES
+      (90, 'jesc1-ch09-001', 'jesc1', 10, 'Science', 'en', 'chapter', 9, 'Light', 1, 1, 'ok', 'Light falls on a mirror. Light bends. Light travels straight. Light is fast.'),
+      (91, 'jesc1-ch05-001', 'jesc1', 10, 'Science', 'en', 'chapter', 5, 'Life Processes', 1, 1, 'ok', 'Plants use light synthesis in leaves to make food from light.')`);
+    vi.resetModules();
+    const fresh = await import("@/lib/search/keyword"); // the vocabulary is read once per server
+    void keywordSearch;
+    expect((await fresh.keywordSearch("light synthesis", { book_codes: ["jesc1"] }))[0].id).toBe("jesc1-ch05-001");
+  });
+
+  it("asks the other model at once instead of waiting out a long rate limit", async () => {
+    const { QUICK_RETRY, withRetry } = await import("@/lib/gemini/client");
+    let calls = 0;
+    const limited = () => (calls++, Promise.reject(Object.assign(new Error('{"error":{"code":429},"retryDelay":"52s","quotaId":"PerMinutePerProject"}'), { status: 429 })));
+    const t0 = Date.now();
+    await expect(withRetry(limited, QUICK_RETRY)).rejects.toThrow("429");
+    expect(calls).toBe(1);
+    expect(Date.now() - t0).toBeLessThan(500);
+  });
+
+  it("offers only real topic names", async () => {
+    const { isTopicName, tidyTitle } = await import("@/lib/syllabus/topics");
+    const no = ["+ Ich, Colo", "Chcl Ch,-n-ch Chc Ichnci", "7", "g molt = 0.0417 mol", "+ NULL = NULL because NULL is unknown hence", "has a repetitive column Ucode having exactly", "- Purpose", "• Consumers Forum Consumers Forum E"];
+    const yes = ["Ohm's Law", "pH of Salts", "nth Term of an AP", "p-n junction formation", "tRNA– the Adapter Molecule", "दहन", "try…except…else clause", "C++ and Python", "Sum of First n Terms of an AP"];
+    expect(no.filter(isTopicName)).toEqual([]);
+    expect(yes.filter((t) => !isTopicName(t))).toEqual([]);
+    expect(tidyTitle("NOMINAL AND REAL GDP")).toBe("Nominal and Real GDP");
+  });
+});

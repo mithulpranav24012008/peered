@@ -2,6 +2,22 @@
 
 Each entry notes the evaluation metric it moved, once the eval harness exists (Day 2+).
 
+## 30 Dec 2026 — Bug hunt with independent reviewers, in four rounds
+
+Each round was fixed and tested before the next. Right chapter on the 254 benchmark questions with a known chapter: 248 (252 questions, 236 right, before). Tests: `tests/unit/subagent-hunt.test.ts`, `tests/e2e/regressions.spec.ts`.
+
+- **Work is not lost:** a note, a recording or a half-made test stays while other pages are open (it was dropped after three), and is cleared on sign-out; a finished kit, plan, homework or test is shown even if saving it to History fails; Back keeps the kit on the page.
+- **Microphone:** it no longer starts after the teacher has left Notes; the last dictated words are kept.
+- **Checking:** facts the check left out are asked of the other model or reported as unchecked; more wrong answer keys are caught; a second draft replaces the first only when it is no worse; a broken homework or test reply goes to the other model.
+- **Requests:** "Explain photosynthesis in Hindi" is a new question, not a follow-up; topic names in Tamil and Roman-script Hindi are put in the books' words; a subject named in the question is used; a lesson's length is not read as a chapter number.
+- **Safety:** someone in distress gets helpline numbers (Tele-MANAS, Childline, 112) in their language; requests to hurt or shame students, for weapons, drugs or hacking are refused; many ordinary lessons are no longer refused ("Why did India build a nuclear bomb?").
+- **Search:** rare words count for more than common ones; correct but rare words are no longer "corrected"; an unknown chapter number keeps the class and subject.
+- **Books:** Class 12 History chapters have their printed numbers and sections; 23 Hindi chapter titles corrected; Class 12 Geography chapter 3 is readable; arrows and maths signs show; book questions carry the numbers their answers use; "0.2x" no longer loses its "0.".
+- **Printing and copying:** "Print for students" prints only the homework; copied text is in the teacher's language; options such as "B.R. Ambedkar" keep their letters.
+- **Database:** a reply the pooler loses no longer blocks other requests.
+- **Screens:** pages fit at 200% text size and on 320 px phones; many Hindi and Tamil labels corrected.
+- Known: a few notes over the limit of 500 can be saved by requests sent at the same moment.
+
 ## 30 Dec 2026 — Search by meaning works on the live site
 
 - **Search:** the live site was missing half of a package the search model needs, so it quietly matched words only, and most Tamil questions found nothing. It is now deployed, `npm run check:bundle` loads the model from only the deployed files (CI runs it on every push), and `/api/health?search=1` reports it.

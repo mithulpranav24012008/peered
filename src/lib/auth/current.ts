@@ -1,7 +1,7 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
-import { getProfile } from "../profile";
+import { getProfile, teacherExists } from "../profile";
 import { SESSION_COOKIE, decodeSession, type Session } from "./session";
 
 /** The signed-in teacher in a Server Component, or null. */
@@ -15,7 +15,7 @@ export async function currentTeacher(): Promise<Session | null> {
 /** The signed-in teacher, or a redirect to the sign-in page. Does not require the welcome questions. */
 export async function requireSignedIn(): Promise<Session> {
   const s = await currentTeacher();
-  if (!s) redirect("/sign-in");
+  if (!s || !(await teacherExists(s.id))) redirect("/sign-in");
   return s;
 }
 

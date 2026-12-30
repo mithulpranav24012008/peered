@@ -21,7 +21,7 @@ export async function GET(request: Request) {
     chapters: mine,
     chapter: chapter && mine.includes(chapter) ? chapter : undefined,
     kind: kind === "exercise" || kind === "example" ? kind : undefined,
-    offset: Math.max(0, Math.min(5000, Number(sp.get("offset")) || 0)),
+    offset: Math.max(0, Math.min(5000, Math.trunc(Number(sp.get("offset"))) || 0)),
     limit: 20,
   });
   const solutions = await readySolutions(items, lang);

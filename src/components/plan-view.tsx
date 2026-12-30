@@ -1,5 +1,7 @@
 "use client";
 
+import { jump } from "@/lib/client/jump";
+import { printSheet } from "@/lib/client/print-sheet";
 import { pick, lbl } from "@/lib/ui-text";
 import { uiFor } from "@/lib/lang";
 import { motion } from "motion/react";
@@ -57,27 +59,28 @@ const L = (ui: UiLang, en: string, hi: string, ta?: string) => pick(ui, en, hi, 
 /** Plain text of the whole plan, for the copy button. */
 export function planText(res: PlanResponse): string {
   const p = res.plan;
+  const T = (en: string, hi: string) => pick(p.language, en, hi);
   return [
-    `${p.title} (${res.meta.minutes} min)`,
+    `${p.title} (${res.meta.minutes} ${T("min", "मिनट")})`,
     "",
     ...p.learning_outcomes.map((o) => `• ${o}`),
     "",
-    `Materials: ${p.materials.length ? p.materials.join(", ") : "blackboard and chalk only"}`,
-    `Board: ${p.board_plan}`,
+    `${T("Materials", "सामग्री")}: ${p.materials.length ? p.materials.join(", ") : T("blackboard and chalk only", "केवल श्यामपट्ट और चॉक")}`,
+    `${T("Board", "श्यामपट्ट")}: ${p.board_plan}`,
     "",
     ...p.segments.flatMap((s) => [
-      `${s.start_minute}–${s.end_minute} min · ${s.phase} · ${s.title}`,
-      `  Teacher: ${s.teacher_does}`,
-      ...s.say_this.map((l) => `  Say: “${l.text}”`),
-      `  Students: ${s.students_do}`,
-      ...(s.if_no_materials?.trim() ? [`  No materials: ${s.if_no_materials}`] : []),
-      `  Check: ${s.check}`,
-      `  Watch for: ${s.watch_for.risk} → ${s.watch_for.prevent}`,
+      `${s.start_minute}–${s.end_minute} ${T("min", "मिनट")} · ${lbl(PHASE[s.phase], p.language)} · ${s.title}`,
+      `  ${T("Teacher", "शिक्षक")}: ${s.teacher_does}`,
+      ...s.say_this.map((l) => `  ${T("Say", "कहें")}: “${l.text}”`),
+      `  ${T("Students", "विद्यार्थी")}: ${s.students_do}`,
+      ...(s.if_no_materials?.trim() ? [`  ${T("No materials", "सामग्री न हो तो")}: ${s.if_no_materials}`] : []),
+      `  ${T("Check", "जाँच")}: ${s.check}`,
+      `  ${T("Watch for", "ध्यान दें")}: ${s.watch_for.risk} → ${s.watch_for.prevent}`,
     ]),
     "",
-    `Exit ticket: ${p.exit_ticket.join(" / ")}`,
-    `Homework: ${p.homework}`,
-    `Next class: ${p.next_class_hook}`,
+    `${T("Exit ticket", "एग्ज़िट टिकट")}: ${p.exit_ticket.join(" / ")}`,
+    `${T("Homework", "गृहकार्य")}: ${p.homework}`,
+    `${T("Next class", "अगली कक्षा")}: ${p.next_class_hook}`,
   ].join("\n");
 }
 
@@ -94,7 +97,8 @@ function Timeline({ segments, total, ui }: { segments: PlanSegment[]; total: num
               key={i}
               role="listitem"
               href={`#part-${i + 1}`}
-              title={`${s.start_minute}–${s.end_minute} min · ${lbl(ph, ui)} · ${s.title}`}
+              onClick={jump}
+              title={`${s.start_minute}–${s.end_minute} ${L(ui, "min", "मिनट")} · ${lbl(ph, ui)} · ${s.title}`}
               className="flex min-w-0 flex-col justify-center px-2 text-[0.8125rem] font-semibold leading-tight no-underline transition-[filter] hover:brightness-110 active:brightness-90 sm:px-3"
               style={{ width: `${(len / total) * 100}%`, backgroundColor: ph.tone.bg, color: ph.tone.fg }}
               initial={{ opacity: 0 }}
@@ -119,7 +123,7 @@ function Timeline({ segments, total, ui }: { segments: PlanSegment[]; total: num
 function SegmentCard({ s, n, index, ui }: { s: PlanSegment; n: number; index: Map<string, number>; ui: UiLang }) {
   const ph = PHASE[s.phase];
   return (
-    <li id={`part-${n}`} className="card scroll-mt-16 p-5 sm:p-7">
+    <li id={`part-${n}`} className="card scroll-mt-16 p-5 outline-none sm:p-7">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
         <span className="num rounded-full px-3 py-1 text-sm font-semibold" style={{ backgroundColor: ph.tone.bg, color: ph.tone.fg }}>
           {s.start_minute}–{s.end_minute}′ · {lbl(ph, ui)}
@@ -219,7 +223,7 @@ export function PlanView({ res }: { res: PlanResponse }) {
           <button type="button" onClick={copy} className="btn btn-gray btn-sm">
             {copied ? L(ui, "Copied", "कॉपी हो गया") : L(ui, "Copy plan", "योजना कॉपी करें")}
           </button>
-          <button type="button" onClick={() => window.print()} className="btn btn-gray btn-sm">
+          <button type="button" onClick={(e) => printSheet(e.currentTarget)} className="btn btn-gray btn-sm">
             {L(ui, "Print", "प्रिंट")}
           </button>
         </div>
@@ -230,7 +234,7 @@ export function PlanView({ res }: { res: PlanResponse }) {
 
       <section className="card grid gap-x-10 gap-y-6 p-5 sm:p-7 md:grid-cols-2">
         <div>
-          <h3 className="title-sm">{L(ui, "By the end, students will be able to", "कक्षा के अंत तक विद्यार्थी")}</h3>
+          <h3 className="title-sm">{L(ui, "By the end, students will be able to", "कक्षा के अंत तक विद्यार्थी यह कर सकेंगे")}</h3>
           <ul className="mt-2 list-disc space-y-1.5 pl-5 marker:text-muted">{p.learning_outcomes.map((o, i) => <li key={i}>{o}</li>)}</ul>
         </div>
         <div>

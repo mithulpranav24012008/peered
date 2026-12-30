@@ -36,4 +36,18 @@ describe("nothing waits forever", () => {
     await expect(many("UPDATE x SET y = 1")).rejects.toThrow("did not reply in time");
     expect(connections - before).toBeLessThanOrEqual(1); // one try only
   }, 20_000);
+
+  it("does not let writes that got no reply fill the pool", async () => {
+    // Answers nothing on the first connections; a pool made after the lost write gets fresh ones.
+    let connections = 0;
+    server = net.createServer((s) => (connections++, s.on("error", () => {})));
+    await new Promise<void>((r) => server!.listen(0, "127.0.0.1", r));
+    process.env.DATABASE_URL = `postgres://u:p@127.0.0.1:${(server.address() as net.AddressInfo).port}/db`;
+    process.env.DATABASE_REPLY_MS = "150";
+    process.env.DATABASE_POOL_MAX = "1";
+    await closeDb();
+    await expect(many("UPDATE x SET y = 1")).rejects.toThrow("did not reply in time");
+    await expect(many("UPDATE x SET y = 1")).rejects.toThrow("did not reply in time");
+    expect(connections).toBe(2); // with one shared pool the second write would still be waiting for the first
+  }, 20_000);
 });

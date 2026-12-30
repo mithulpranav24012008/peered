@@ -103,9 +103,9 @@ describe("plan request and message", () => {
     expect(msg).toContain('<SOURCE id="jesc1-ch11-002">');
   });
 
-  it("checks every line the teacher will say", () => {
+  it("checks every fact the teacher will say, but not a question to the class", () => {
     const p = plan([seg(0, 20), seg(20, 30, { say_this: [] }), seg(30, 40, { say_this: [{ text: "What do you think happens?", source_ids: [] }, { text: " ", source_ids: [] }] })]);
-    expect(planClaims(p).map((c) => c.text)).toEqual(["Current is the rate of flow of charge.", "What do you think happens?"]);
+    expect(planClaims(p).map((c) => c.text)).toEqual(["Current is the rate of flow of charge."]);
   });
 });
 

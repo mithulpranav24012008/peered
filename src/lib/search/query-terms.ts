@@ -49,6 +49,8 @@ export function queryTerms(text: string): string[] {
     seen.add(t);
     out.push(t);
   }
+  // "What is mean?" asks about the average.
+  if (!out.length && /\bmean\b/i.test(text) && !/\b(does|do|did|it|this|that)\b/i.test(text)) return ["mean"];
   return out;
 }
 
@@ -76,15 +78,20 @@ export function ftsMatch(text: string): string | null {
  * terms of 5+ letters also match as prefixes, "ohms" also finds "ohm", and two-word phrases match as phrases.
  */
 export function tsQuery(text: string): string | null {
+  const parts = tsParts(text);
+  return parts.length ? parts.map((p) => p.query).join(" | ") : null;
+}
+
+/** The parts of that tsquery, each with the words it looks for, so that rare words can count for more. */
+export function tsParts(text: string): { query: string; words: string[] }[] {
   const terms = queryTerms(text);
-  if (terms.length === 0) return null;
   const quote = (w: string) => `'${w.replace(/['\\]/g, "")}'`;
   const parts = terms.map((t) => {
     const q = /^[a-z]{5,}$/.test(t) ? `${quote(t)}:*` : quote(t);
-    return /^[a-z]{3,4}s$/.test(t) && !/ss$/.test(t) ? `${q} | ${quote(t.slice(0, -1))}` : q;
+    return { query: /^[a-z]{3,4}s$/.test(t) && !/ss$/.test(t) ? `${q} | ${quote(t.slice(0, -1))}` : q, words: [t] };
   });
-  for (const p of queryPhrases(text)) parts.push(`(${p.split(" ").map(quote).join(" <-> ")})`);
-  return parts.join(" | ");
+  for (const p of queryPhrases(text)) parts.push({ query: `(${p.split(" ").map(quote).join(" <-> ")})`, words: p.split(" ") });
+  return parts;
 }
 
 /**

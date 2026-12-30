@@ -35,8 +35,3 @@ export function lbl(o: { en: string; hi: string; ta?: string }, lang: string | u
 export function uiOf(lang: string | undefined | null): UiLang {
   return lang === "hi" || lang === "ta" ? lang : "en";
 }
-
-/** English text, in Tamil when the language is Tamil (for messages that have no Hindi version). */
-export function taIf(lang: string | undefined | null, en: string): string {
-  return lang === "ta" ? taOf(en) : en;
-}

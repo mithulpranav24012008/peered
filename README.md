@@ -205,7 +205,7 @@ Full reports: [agent](eval/results/agent.md) · [search](eval/results/retrieval-
 | Search | `multilingual-e5-small` through Transformers.js, Postgres full-text search, pgvector | Finds passages by keyword and by meaning. The model runs on our own server |
 | Database | Supabase Postgres when hosted, PGlite on your computer | Textbook passages, vectors, book questions, and teachers' kits and notes |
 | Validation | Zod | Checks requests and every model response |
-| Checks | Vitest, Playwright, ESLint, TypeScript, GitHub Actions | 210 unit tests on every push, and 15 browser tests run by hand |
+| Checks | Vitest, Playwright, ESLint, TypeScript, GitHub Actions | 286 unit tests on every push, and 27 browser tests run by hand |
 
 The look follows Apple's interface principles, with colours from two of Figma's published combinations: [docs/design-tokens.md](docs/design-tokens.md).
 

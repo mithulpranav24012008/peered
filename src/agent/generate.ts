@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { ThinkingLevel } from "@google/genai";
-import { errorStatus, gemini, models, withRetry } from "../lib/gemini/client";
+import { errorStatus, gemini, models, withRetry, QUICK_RETRY } from "../lib/gemini/client";
 import type { SearchHit } from "../lib/search/types";
 import { kitJsonSchema, kitSchemaFor, type Kit, type SectionName } from "./schema";
 import { sourceBlocks } from "./retrieve";
@@ -192,7 +192,7 @@ async function callModel(model: string, userMessage: string, sections: SectionNa
             ...(model.includes("lite") ? {} : { thinkingConfig: { thinkingLevel: ThinkingLevel.LOW } }),
           },
         }),
-      { retries: 1, baseDelayMs: 1500 },
+      QUICK_RETRY,
     );
     return res.text ?? "";
   } finally {

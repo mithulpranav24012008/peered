@@ -1,4 +1,5 @@
 import { many } from "../db";
+import { pairedChapter } from "./editions";
 import type { BookEntry, Medium } from "./types";
 
 export interface CatalogChapter {
@@ -53,7 +54,8 @@ export async function bothEditions(keys: string[]): Promise<{ key: string; title
     out.set(key, chapter.title);
     const pair = books.find((b) => b.book_code === book.pair_book_code);
     // The topic names the ticked edition's title, so the pair goes by that title too.
-    if (pair?.chapters.some((c) => c.chapter === Number(n))) out.set(`${pair.book_code}:${n}`, chapter.title);
+    const other = pairedChapter(code, Number(n));
+    if (pair?.chapters.some((c) => c.chapter === other)) out.set(`${pair.book_code}:${other}`, chapter.title);
   }
   return [...out].map(([key, title]) => ({ key, title }));
 }
@@ -77,13 +79,19 @@ async function load(): Promise<{ catalog: Catalog; books: BookEntry[] }> {
     typeof r.entry === "string" ? (JSON.parse(r.entry) as BookEntry) : r.entry,
   );
   if (!books.length) throw new Error("The book catalog is empty: run `npm run db:load`.");
+  // The stored title is that of the same number in the other edition; a few chapters have another number there.
+  const pairTitle = (b: BookEntry, chapter: number, stored: string | null) => {
+    const other = pairedChapter(b.book_code, chapter);
+    if (other === chapter) return stored;
+    return books.find((x) => x.book_code === b.pair_book_code)?.chapters.find((c) => c.chapter === other && c.part === "chapter")?.title ?? null;
+  };
   const catalog: Catalog = { "10": [], "12": [] };
   for (const cls of ["10", "12"] as const) {
     const subjects = new Map<string, CatalogBook[]>();
     for (const b of books.filter((x) => String(x.class) === cls)) {
       const chapters = b.chapters
         .filter((c) => c.part === "chapter" && c.chapter != null)
-        .map((c) => ({ chapter: c.chapter!, title: c.title, pair_title: c.pair_title }))
+        .map((c) => ({ chapter: c.chapter!, title: c.title, pair_title: pairTitle(b, c.chapter!, c.pair_title) }))
         .sort((a, z) => a.chapter - z.chapter);
       if (!chapters.length) continue;
       const list = subjects.get(b.subject) ?? [];

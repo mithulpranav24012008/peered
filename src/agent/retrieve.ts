@@ -7,6 +7,8 @@ import type { SearchFilters, SearchHit } from "../lib/search/types";
 import { CRAFT_WORDS, type Understanding } from "./understand";
 import type { SourceRef } from "./types";
 import { chapterPdfUrl } from "../lib/syllabus/pdf";
+import { pairedChapter } from "../lib/syllabus/editions";
+import { cleanBookText } from "../lib/text/clean";
 
 export interface Retrieved {
   hits: SearchHit[];
@@ -21,9 +23,21 @@ export async function retrieve(query: string, u: Understanding, base: SearchFilt
   // "My students get bored in X, how do I hook them?": the sentence is mostly about the lesson, which pulls
   // the meaning-based search off the topic. Search with the topic words only.
   if (CRAFT_WORDS.test(query) && u.terms.length) query = u.terms.join(" ");
+  // The books have no Tamil edition and Tamil material is written from the English one: a Tamil question is matched by
+  // meaning, which the scanned Hindi pages confuse.
+  if (u.language === "ta" && !filters.media && !filters.book_codes?.length && !filters.chapter_keys?.length) filters.media = ["en"];
   let hits = await search(query, { filters, limit, withText: true });
+  // "Class 10 probability" with both classes in scope: when the class named has it, keep to that class.
+  const named = u.hints.classes.length === 1 ? u.hints.classes[0] : null;
+  if (named != null && (filters.classes?.length ?? 2) > 1 && hits.some((h) => h.class === named) && hits.some((h) => h.class !== named)) {
+    hits = await search(query, { filters: { ...filters, classes: [named] }, limit, withText: true });
+  }
+  // A chapter number the book does not have ("Chemistry chapter 14"): keep the class and subject.
+  if (hits.length === 0 && u.hints.chapter != null && !base.chapter_keys?.length) {
+    hits = await search(query, { filters: hintsToFilters({ ...u.hints, chapter: null }, base, await listBooks()), limit, withText: true });
+  }
   // If the subject/chapter hint was too narrow (e.g. a wrong guess), retry with the teacher's picks only.
-  if (hits.length === 0 && (filters.subjects || filters.chapter != null || filters.chapter_keys)) {
+  if (hits.length === 0 && (filters.subjects || filters.media || filters.chapter != null || filters.chapter_keys)) {
     hits = await search(query, { filters: base, limit, withText: true });
   }
   return { hits, filters, mode: hits.some((h) => h.ranks.vector) ? "hybrid" : "keyword" };
@@ -63,9 +77,10 @@ export async function spreadChunks(book_code: string, chapter: number, limit = 6
  */
 export async function addPairLanguage(hits: SearchHit[], target: "en" | "hi", max = 3): Promise<SearchHit[]> {
   const top = hits.find((h) => h.chapter != null);
-  if (!top || !top.pair_book_code) return hits;
+  const other = top?.pair_book_code ? pairedChapter(top.book_code, top.chapter!) : null;
+  if (!top?.pair_book_code || other == null) return hits;
   const have = new Set(hits.map((h) => h.id));
-  const extra = (await chapterChunks(top.pair_book_code, top.chapter!, max)).filter((h) => !have.has(h.id));
+  const extra = (await chapterChunks(top.pair_book_code, other, max)).filter((h) => !have.has(h.id));
   const all = [...hits, ...extra];
   return [...all.filter((h) => h.medium === target), ...all.filter((h) => h.medium !== target)];
 }
@@ -76,7 +91,8 @@ export function chaptersOf(hits: SearchHit[]): { book_code: string; chapter: num
   for (const h of hits) {
     if (h.chapter == null) continue;
     // Treat the two language editions of a chapter as one.
-    const key = [h.book_code, h.pair_book_code ?? h.book_code].sort()[0] + ":" + h.chapter;
+    const other = h.pair_book_code ? pairedChapter(h.book_code, h.chapter) : null;
+    const key = [`${h.book_code}:${h.chapter}`, ...(other != null ? [`${h.pair_book_code}:${other}`] : [])].sort()[0];
     const e = map.get(key) ?? { book_code: h.book_code, chapter: h.chapter, title: h.chapter_title, class: h.class, subject: h.subject, count: 0 };
     e.count++;
     map.set(key, e);
@@ -113,7 +129,7 @@ export function sourceBlocks(hits: SearchHit[]): string {
   return hits
     .map((h) => {
       const pages = h.page_start == null ? "" : ` · pages ${h.page_start}${h.page_end && h.page_end !== h.page_start ? `–${h.page_end}` : ""}`;
-      return `<SOURCE id="${h.id}">\nClass ${h.class} · ${h.subject} · ${bookTitle(h.book_code)} · ${h.chapter_title}${pages}\n${(h.text ?? "").trim()}\n</SOURCE>`;
+      return `<SOURCE id="${h.id}">\nClass ${h.class} · ${h.subject} · ${bookTitle(h.book_code)} · ${h.chapter_title}${pages}\n${cleanBookText(h.text ?? "").trim()}\n</SOURCE>`;
     })
     .join("\n\n");
 }

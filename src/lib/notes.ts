@@ -112,15 +112,12 @@ export async function createNote(
 
 /** Change a note's title or text (the kind and any audio stay). Returns null if it is not the teacher's. */
 export async function updateNote(teacherId: string, id: string, patch: { title?: string; body?: string }): Promise<Note | null> {
-  const current = await getNote(teacherId, id);
-  if (!current) return null;
-  await many("UPDATE notes SET title = $1, body = $2, updated_at = public.utc_now_text() WHERE teacher_id = $3 AND id = $4", [
-    patch.title === undefined ? current.title : clean(patch.title, NOTE_LIMITS.title),
-    patch.body === undefined ? current.body : clean(patch.body, NOTE_LIMITS.body),
-    teacherId,
-    id,
-  ]);
-  return await getNote(teacherId, id);
+  const [r] = await many<NoteRow>(
+    `UPDATE notes SET title = COALESCE($1, title), body = COALESCE($2, body), updated_at = public.utc_now_text()
+     WHERE teacher_id = $3 AND id = $4 RETURNING ${COLUMNS}`,
+    [patch.title === undefined ? null : clean(patch.title, NOTE_LIMITS.title), patch.body === undefined ? null : clean(patch.body, NOTE_LIMITS.body), teacherId, id],
+  );
+  return r ? row(r) : null;
 }
 
 export async function deleteNote(teacherId: string, id: string): Promise<boolean> {

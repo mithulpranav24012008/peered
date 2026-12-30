@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { z } from "zod";
-import { gemini, models, withRetry } from "../lib/gemini/client";
+import { gemini, models, withRetry, QUICK_RETRY } from "../lib/gemini/client";
 import type { SearchHit } from "../lib/search/types";
 import { claimsOf, type Claim, type Kit } from "./schema";
 import { sourceBlocks } from "./retrieve";
@@ -13,8 +13,20 @@ export interface Verification {
   unsupported: { claim: Claim; reason: string }[];
   /** Share of factual claims that are unsupported (0 when there are none). */
   unsupportedRatio: number;
-  /** True when the grounding check itself could not run (e.g. quota), so the result is unknown. */
+  /** True when the grounding check could not run for some claims (e.g. quota), so the result is not complete. */
   skipped: boolean;
+}
+
+/** The result of `work`, or an error once `ms` have passed (the caller then keeps what it has). */
+export async function within<T>(ms: number, work: () => Promise<T>): Promise<T> {
+  let timer: NodeJS.Timeout;
+  const late = new Promise<never>((_, reject) => (timer = setTimeout(() => reject(new Error("no time left for a second draft")), Math.max(0, ms))));
+  return Promise.race([work(), late]).finally(() => clearTimeout(timer));
+}
+
+/** Is a second draft worth showing instead of the first? It must be about the topic, checked, and no worse. */
+export function noWorse(first: Verification, again: Verification, againInSyllabus: boolean): boolean {
+  return againInSyllabus && !again.skipped && again.unsupportedRatio <= first.unsupportedRatio;
 }
 
 /** Fix an id that differs from a retrieved one only by zero-padding ("jesc1-ch09-31" → "jesc1-ch09-031"). */
@@ -80,7 +92,7 @@ async function checkClaims(claims: Claim[], sources: SearchHit[], model: string,
             abortSignal: controller.signal,
           },
         }),
-      { retries: 1, baseDelayMs: 1000 },
+      QUICK_RETRY,
     );
     return VerdictSchema.parse(JSON.parse(res.text ?? "{}")).results;
   } finally {
@@ -88,10 +100,22 @@ async function checkClaims(claims: Claim[], sources: SearchHit[], model: string,
   }
 }
 
+/** Positions of the cited claims that got no verdict. */
+function unjudged(claims: Claim[], verdicts: { index: number }[]): number[] {
+  const done = new Set(verdicts.map((v) => v.index));
+  return claims.flatMap((c, i) => (c.source_ids.length && !done.has(i) ? [i] : []));
+}
+
 /** Check claims with the fast model, then with the fallback model if the first is overloaded. */
 async function checkWithFallback(claims: Claim[], sources: SearchHit[]) {
   try {
-    return await checkClaims(claims, sources, models.fast, FIRST_TRY_MS);
+    const first = await checkClaims(claims, sources, models.fast, FIRST_TRY_MS);
+    // A reply that leaves claims out says nothing about them: ask the other model about those.
+    const left = unjudged(claims, first);
+    if (!left.length || models.fallback === models.fast) return first;
+    console.warn(`[verify] ${models.fast} left out ${left.length} of ${claims.length} claims; asking ${models.fallback}`);
+    const rest = await checkClaims(left.map((i) => claims[i]), sources, models.fallback, Number(process.env.VERIFY_TIMEOUT_MS ?? 30_000)).catch(() => []);
+    return [...first, ...rest.filter((v) => left[v.index] !== undefined).map((v) => ({ ...v, index: left[v.index] }))];
   } catch (err) {
     if (models.fallback === models.fast) throw err;
     console.warn(`[verify] ${models.fast} did not answer (${(err as Error)?.name}); asking ${models.fallback}`);
@@ -100,8 +124,13 @@ async function checkWithFallback(claims: Claim[], sources: SearchHit[]) {
 }
 
 export async function verifyKit(kit: Kit, sources: SearchHit[]): Promise<Verification> {
+  const hook = kit.engagement?.hook;
+  const hookCited = Boolean(hook?.source_ids.length);
   const badIds = dropBadIds(kit, new Set(sources.map((s) => s.id)));
-  return checkGrounding(claimsOf(kit), sources, badIds);
+  const claims = claimsOf(kit);
+  // A hook needs no source, but one that named only made-up sources is not to be trusted.
+  if (hook && hookCited && !hook.source_ids.length) claims.push({ section: "engagement", text: hook.text, source_ids: [] });
+  return checkGrounding(claims, sources, badIds);
 }
 
 /** Check a list of cited claims against the sources (used for kits and session plans). */
@@ -120,13 +149,15 @@ export async function checkGrounding(claims: Claim[], sources: SearchHit[], badI
     .filter((v) => !v.supported && claims[v.index])
     .map((v) => ({ claim: claims[v.index], reason: v.reason }));
   for (const c of uncited) if (!unsupported.some((u) => u.claim === c)) unsupported.push({ claim: c, reason: "no valid source cited" });
-  return { badIds, claims, unsupported, unsupportedRatio: unsupported.length / claims.length, skipped: false };
+  return { badIds, claims, unsupported, unsupportedRatio: unsupported.length / claims.length, skipped: unjudged(claims, verdicts).length > 0 };
 }
 
 /** Numbers that appear in a text: Latin and Devanagari digits, decimals. Single digits are ignored (list markers, "one"). */
 export function numbersIn(text: string): string[] {
   const ascii = text.replace(/[०-९]/g, (d) => String("०१२३४५६७८९".indexOf(d)));
-  return (ascii.match(/\d+(?:\.\d+)?/g) ?? []).filter((n) => n.length > 1 || n.includes("."));
+  // 1,00,000 and 100,000 are one number.
+  const plain = ascii.replace(/\b\d{1,3}(?:,\d{2,3})*,\d{3}\b/g, (n) => n.replaceAll(",", ""));
+  return (plain.match(/\d+(?:\.\d+)?/g) ?? []).filter((n) => n.length > 1 || n.includes("."));
 }
 
 /** Numbers that appear in one language's kit but not the other's (for "both" mode). */

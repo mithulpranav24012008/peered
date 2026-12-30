@@ -79,14 +79,19 @@ export function ChapterPicker({
                       aria-expanded={isOpen}
                       onClick={() => setTopicsOpen(isOpen ? null : k)}
                       className="btn btn-sm bg-card text-tint"
-                      aria-label={`${pick(lang, "Choose topics", "विषय चुनें")}: ${titleOf(k)}`}
+                      aria-label={`${pick(lang, "Choose topics", "टॉपिक चुनें")}: ${titleOf(k)}`}
                     >
-                      {chosen.length ? pick(lang, `${chosen.length} topic${chosen.length > 1 ? "s" : ""}`, `${chosen.length} विषय`) : pick(lang, "Whole chapter", "पूरा अध्याय")}
+                      {chosen.length ? pick(lang, `${chosen.length} topic${chosen.length > 1 ? "s" : ""}`, `${chosen.length} टॉपिक`) : pick(lang, "Whole chapter", "पूरा अध्याय")}
                       <Turn open={isOpen} />
                     </button>
                   )}
-                  {Array.isArray(list) && list.length === 0 && <span className="text-sm text-muted">{pick(lang, "No separate topics in this chapter", "इस अध्याय में अलग विषय नहीं हैं")}</span>}
-                  {list === "loading" && <span className="text-sm text-muted">{pick(lang, "Loading topics…", "विषय लोड हो रहे हैं…")}</span>}
+                  {Array.isArray(list) && list.length === 0 && <span className="text-sm text-muted">{pick(lang, "No separate topics in this chapter", "इस अध्याय में अलग टॉपिक नहीं हैं")}</span>}
+                  {list === "loading" && <span className="text-sm text-muted">{pick(lang, "Loading topics…", "टॉपिक लोड हो रहे हैं…")}</span>}
+                  {list === "error" && (
+                    <button type="button" onClick={() => setLists(({ [k]: _gone, ...rest }) => (void _gone, rest))} className="btn btn-sm bg-card text-tint">
+                      {pick(lang, "Topics did not load. Try again", "टॉपिक लोड नहीं हुए। फिर से कोशिश करें")}
+                    </button>
+                  )}
                   <button type="button" onClick={() => toggleChapter(k)} className="btn -mr-2 ml-auto h-9 min-h-9 w-9 p-0 text-muted hover:text-danger" aria-label={`${pick(lang, "Remove", "हटाएँ")} ${titleOf(k)}`}>
                     <Icon name="close" size={15} />
                   </button>
@@ -140,7 +145,7 @@ export function ChapterPicker({
           </div>
         ))}
       </div>
-      <p className="text-sm text-muted">{pick(lang, `Up to ${max} chapters. For each one you can pick specific topics.`, `अधिकतम ${max} अध्याय। हर अध्याय में चाहें तो विशेष विषय चुनें।`)}</p>
+      <p className="text-sm text-muted">{pick(lang, `Up to ${max} chapters. For each one you can pick specific topics.`, `अधिकतम ${max} अध्याय। हर अध्याय में चाहें तो विशेष टॉपिक चुनें।`)}</p>
     </div>
   );
 }

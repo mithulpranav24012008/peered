@@ -1,5 +1,6 @@
 "use client";
 
+import { forgetWork } from "@/lib/client/keep";
 import { AnimatePresence, motion } from "motion/react";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
@@ -19,7 +20,7 @@ const LESSON = [
   { en: "Hook", hi: "जिज्ञासा", min: 5, bg: "#fdb813", fg: "#2b1d00" },
   { en: "Explain", hi: "व्याख्या", min: 12, bg: "#0047ab", fg: "#ffffff" },
   { en: "Activity", hi: "गतिविधि", min: 14, bg: "#56697c", fg: "#ffffff" },
-  { en: "Check", hi: "जाँच", ta: "சோதி", min: 9, bg: "#82c8e5", fg: "#06222e" },
+  { en: "Check", hi: "जाँच", ta: "சரிபார்ப்பு", min: 9, bg: "#82c8e5", fg: "#06222e" },
 ];
 
 /** The sign-in page: what the app makes, shown in the language the teacher picks, and the sign-in form. */
@@ -30,6 +31,7 @@ export function SignIn() {
   const [error, setError] = useState<string | null>(null);
   // The kit language; the card's own text follows it.
   const [language, setLanguage] = useState<Lang>("en");
+  const [picked, setPicked] = useState(false);
   const L = (en: string, hi: string) => pick(language, en, hi);
 
   const submit = async (e: FormEvent) => {
@@ -37,8 +39,9 @@ export function SignIn() {
     setBusy(true);
     setError(null);
     try {
-      const r = await fetch("/api/auth/demo", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name, language }) });
+      const r = await fetch("/api/auth/demo", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name, language, language_picked: picked }) });
       if (!r.ok) throw new Error(failureText(language, r.status, await r.json().catch(() => null)));
+      forgetWork();
       router.replace("/");
       router.refresh();
     } catch (err) {
@@ -55,7 +58,7 @@ export function SignIn() {
           <p className="mt-5 max-w-[58ch] text-lg leading-relaxed text-muted">
             {L(
               "Ask for any CBSE Class 10 or 12 topic and get an explanation, examples, an activity, questions with answers and a lesson plan. Every fact links to its page in the book.",
-              "CBSE कक्षा 10 या 12 का कोई भी विषय पूछें और पाएँ व्याख्या, उदाहरण, गतिविधि, उत्तर सहित प्रश्न और पाठ योजना। हर तथ्य पुस्तक के अपने पृष्ठ से जुड़ा है।",
+              "CBSE कक्षा 10 या 12 का कोई भी टॉपिक पूछें और पाएँ व्याख्या, उदाहरण, गतिविधि, उत्तर सहित प्रश्न और पाठ योजना। हर तथ्य पुस्तक के अपने पृष्ठ से जुड़ा है।",
             )}
           </p>
         </div>
@@ -70,7 +73,7 @@ export function SignIn() {
           </div>
           <div className="flex flex-col gap-1.5">
             <span className="label">{L("Language", "भाषा")}</span>
-            <Segmented fill label={L("Language", "भाषा")} options={LANGS} value={language} onChange={setLanguage} />
+            <Segmented fill label={L("Language", "भाषा")} options={LANGS} value={language} onChange={(l) => (setLanguage(l), setPicked(true))} />
             <span className="text-sm text-muted">{L("You can change it any time in Settings.", "इसे कभी भी सेटिंग्स में बदल सकते हैं।")}</span>
           </div>
           <label htmlFor="teacher-name" className="flex flex-col gap-1.5">

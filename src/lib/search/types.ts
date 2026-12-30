@@ -3,6 +3,8 @@ import type { Medium, PartKind, TextQuality } from "../syllabus/types";
 export interface SearchFilters {
   classes?: number[];
   subjects?: string[];
+  /** "10:Science", "12:Mathematics": only these class and subject pairs. */
+  pairs?: string[];
   media?: Medium[];
   book_codes?: string[];
   /** Restrict to one chapter (with book_codes). */

@@ -23,6 +23,6 @@ export async function PUT(request: Request) {
   if (!parsed.success) return Response.json({ error: "bad_request", message: parsed.error.issues[0]?.message ?? "Invalid profile." }, { status: 400 });
   const unknown = await unknownSubjects(parsed.data);
   if (unknown.length) return Response.json({ error: "bad_request", message: `Not in the books: ${unknown.join(", ")}` }, { status: 400 });
-  await saveProfile(s.id, parsed.data);
+  if (!(await saveProfile(s.id, parsed.data))) return Response.json({ error: "unauthorized", message: "Please sign in again." }, { status: 401 });
   return Response.json({ ok: true, profile: await getProfile(s.id) });
 }

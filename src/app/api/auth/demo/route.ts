@@ -14,7 +14,7 @@ import {
   validDeviceId,
 } from "@/lib/auth/session";
 
-const Body = z.object({ name: z.string().max(60).optional(), language: z.enum(["en", "hi", "ta", "both"]).optional() }).strict();
+const Body = z.object({ name: z.string().max(60).optional(), language: z.enum(["en", "hi", "ta", "both"]).optional(), language_picked: z.boolean().optional() }).strict();
 
 /** POST /api/auth/demo — sign in as a demo teacher (for local use and judges). Disabled when DEMO_LOGIN=false. */
 export async function POST(request: Request) {
@@ -38,13 +38,14 @@ export async function POST(request: Request) {
   }
   const session = await createTeacherSession(parsed.data.name ?? "", device);
   store.set(SESSION_COOKIE, encodeSession(session), cookieOptions);
-  // The language picked on the sign-in page: a returning teacher's profile takes it at once; a new teacher
-  // sees it already chosen on the first-sign-in question.
+  // The language picked on the sign-in page: a returning teacher's profile takes it if they picked it (not the
+  // page's starting choice); a new teacher sees it already chosen on the first-sign-in question.
   const language = parsed.data.language;
   if (language) {
     const profile = await getProfile(session.id);
-    if (profile) await saveProfile(session.id, { ...profile, language });
-    else store.set(LANG_COOKIE, language, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: 86_400 });
+    if (profile) {
+      if (parsed.data.language_picked !== false) await saveProfile(session.id, { ...profile, language });
+    } else store.set(LANG_COOKIE, language, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: 86_400 });
   }
   return Response.json({ ok: true, name: session.name });
 }

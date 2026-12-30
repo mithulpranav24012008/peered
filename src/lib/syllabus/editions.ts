@@ -9,6 +9,18 @@ export function editionMedium(language: string | undefined | null): "en" | "hi" 
   return language === "hi" ? "hi" : "en";
 }
 
+/** Chapters whose number differs between the two editions: the Hindi Accountancy II has no "Financial Statements" split, so it runs one behind. */
+const OTHER_NUMBER: Record<string, Record<number, number | null>> = {
+  lhac2: { 4: 5, 5: 6 },
+  leac2: { 4: null, 5: 4, 6: 5 },
+};
+
+/** The same chapter's number in the other-language edition, or null when that edition does not have it. */
+export function pairedChapter(bookCode: string, chapter: number): number | null {
+  const n = OTHER_NUMBER[bookCode]?.[chapter];
+  return n === undefined ? chapter : n;
+}
+
 export function booksForLanguage<B extends { book_code: string; medium: string; pair_book_code: string | null }>(books: B[], language: string | undefined | null): B[] {
   const want = editionMedium(language);
   const codes = new Set(books.map((b) => b.book_code));

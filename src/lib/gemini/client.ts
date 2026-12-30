@@ -51,12 +51,17 @@ export function suggestedDelayMs(err: unknown): number | null {
   return m ? Math.ceil(Number(m[1]) * 1000) : null;
 }
 
+/** For a request a teacher is waiting for: one quick retry, then the other model. */
+export const QUICK_RETRY = { retries: 1, baseDelayMs: 1000, maxWaitMs: 4000 } as const;
+
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 export interface RetryOptions {
   retries?: number;
   baseDelayMs?: number;
   maxDelayMs?: number;
+  /** Give up instead of waiting longer than this for the next try, so the caller can ask another model (each has its own limit). */
+  maxWaitMs?: number;
   onRetry?: (attempt: number, delayMs: number, status: number | null, err: unknown) => void;
 }
 
@@ -65,7 +70,7 @@ export interface RetryOptions {
  * A 429 that says the daily quota is used up becomes a QuotaExhaustedError, so callers can show a clear message.
  */
 export async function withRetry<T>(fn: () => Promise<T>, opts: RetryOptions = {}): Promise<T> {
-  const { retries = 6, baseDelayMs = 2000, maxDelayMs = 90_000, onRetry } = opts;
+  const { retries = 6, baseDelayMs = 2000, maxDelayMs = 90_000, maxWaitMs = Infinity, onRetry } = opts;
   for (let attempt = 0; ; attempt++) {
     try {
       return await fn();
@@ -78,6 +83,7 @@ export async function withRetry<T>(fn: () => Promise<T>, opts: RetryOptions = {}
       if (!retryable || attempt >= retries) throw err;
       const backoff = Math.min(maxDelayMs, baseDelayMs * 2 ** attempt) * (0.75 + Math.random() * 0.5);
       const delay = Math.max(suggestedDelayMs(err) ?? 0, backoff);
+      if (delay > maxWaitMs) throw err;
       onRetry?.(attempt + 1, delay, status, err);
       await sleep(delay);
     }

@@ -191,6 +191,13 @@ export interface Claim {
   source_ids: string[];
 }
 
+/** Said to the class, but stating nothing to check: only questions ("What do you think happens?") or instructions ("Write it down."). */
+export function asksOnly(text: string): boolean {
+  const parts = text.match(/[^.!?।]+[.!?।]*/g)?.map((s) => s.trim()).filter((s) => /\p{L}/u.test(s)) ?? [];
+  const order = /^(now,? |then,? |so,? |okay,? |ok,? |students,? |everyone,? |please )*(let['’]?s|let us|(write|look|turn|discuss|think|raise|tell|open|close|take|stand|sit|draw|talk|show|predict|imagine|try|work|listen|vote|share|copy|guess|count|hold|watch|explain|ask|answer|solve|compare|choose|pick|point|clap|read|say|check|swap|come)( (it|this|that|these|them|down|up|out|at|to|with|in|about|on your|for|your|the|a|an|one|two|each|and|what|how|why|which|me|if|as|carefully|again|together|aloud|quietly))\b)/i;
+  return parts.length > 0 && parts.every((s) => /\?["”’']?$/.test(s) || (order.test(s) && !/\b(because|that|means|equals?|is|are|was|were|has|have|carry|carries|can|gives?|makes?|becomes?|contains?|flows?)\b|[=:]/i.test(s)) || /((िए|िये|इए|ओ|(?<![हम])ें)|(யுங்கள்|ருங்கள்|டுங்கள்|துங்கள்|லுங்கள்|ளுங்கள்|ணுங்கள்|க்குங்கள்|சியுங்கள்))["”’']?[।!.]?$/.test(s));
+}
+
 /** Every cited claim in a kit, flattened for the verifier. */
 export function claimsOf(kit: Kit): Claim[] {
   const out: Claim[] = [];
@@ -205,7 +212,7 @@ export function claimsOf(kit: Kit): Claim[] {
   kit.misconceptions?.forEach((m) => push("misconceptions", m.correct, m.source_ids));
   if (kit.engagement) {
     if (kit.engagement.hook.source_ids.length) push("engagement", kit.engagement.hook.text, kit.engagement.hook.source_ids);
-    kit.engagement.teacher_talk.forEach((l) => push("engagement", l.text, l.source_ids));
+    kit.engagement.teacher_talk.filter((l) => l.source_ids.length || !asksOnly(l.text)).forEach((l) => push("engagement", l.text, l.source_ids));
   }
   kit.summary?.forEach((s) => push("summary", s.text, s.source_ids));
   if (kit.diagram) push("diagram", `${kit.diagram.name}: ${kit.diagram.labels.join(", ")}`, kit.diagram.source_ids);

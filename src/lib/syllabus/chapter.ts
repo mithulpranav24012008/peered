@@ -1,3 +1,4 @@
+import { pairedChapter } from "./editions";
 import { many } from "../db";
 import { loadCatalog, type CatalogBook } from "./catalog";
 import { chapterPdfUrl, publisherOf } from "./pdf";
@@ -21,7 +22,7 @@ export interface ChapterView {
   prev: number | null;
   next: number | null;
   /** The same chapter in the other-language edition, if there is one. */
-  pair: { book_code: string; title: string; medium: string } | null;
+  pair: { book_code: string; chapter: number; title: string; medium: string } | null;
   pdfUrl: string;
   publisher: "NCERT" | "CBSE";
 }
@@ -40,7 +41,7 @@ export async function loadChapter(bookCode: string, chapter: number): Promise<Ch
         [bookCode, chapter],
       );
       const pairBook = book.pair_book_code ? s.books.find((b) => b.book_code === book.pair_book_code) : undefined;
-      const pairChapter = pairBook?.chapters.find((c) => c.chapter === chapter);
+      const pairChapter = pairBook?.chapters.find((c) => c.chapter === pairedChapter(bookCode, chapter));
       return {
         cls: Number(cls),
         subject: s.name,
@@ -51,7 +52,7 @@ export async function loadChapter(bookCode: string, chapter: number): Promise<Ch
         passages: rows.map((r) => ({ page_start: r.page_start, page_end: r.page_end, text: r.text.slice(r.overlap_chars).trim() })),
         prev: idx > 0 ? book.chapters[idx - 1].chapter : null,
         next: idx < book.chapters.length - 1 ? book.chapters[idx + 1].chapter : null,
-        pair: pairBook && pairChapter ? { book_code: pairBook.book_code, title: pairChapter.title, medium: pairBook.medium } : null,
+        pair: pairBook && pairChapter ? { book_code: pairBook.book_code, chapter: pairChapter.chapter, title: pairChapter.title, medium: pairBook.medium } : null,
         pdfUrl: chapterPdfUrl(bookCode, chapter, publisherOf(bookCode) === "CBSE" ? rows[0]?.page_start : null),
         publisher: publisherOf(bookCode),
       };

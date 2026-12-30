@@ -3,6 +3,7 @@ import { many } from "../db";
 import { embedQuery } from "./embed-query";
 import { keywordSearch, type RankedId } from "./keyword";
 import { expansionTerms } from "./spell";
+import { inBookWords } from "./glossary";
 import type { SearchFilters, SearchHit } from "./types";
 import { hasVectors, vectorSearch } from "./vector";
 
@@ -37,7 +38,8 @@ export interface SearchOptions {
 }
 
 /** Search the syllabus. Falls back to keyword-only when embeddings are not built yet. */
-export async function search(query: string, opts: SearchOptions = {}): Promise<SearchHit[]> {
+export async function search(question: string, opts: SearchOptions = {}): Promise<SearchHit[]> {
+  const query = inBookWords(question);
   const { limit = 8, withText = false } = opts;
   // A question typed in Urdu (Arabic script) also searches the Urdu-medium books.
   const letters = query.match(/\p{L}/gu) ?? [];

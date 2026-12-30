@@ -5,7 +5,7 @@ import { rateLimit } from "@/lib/api/rate-limit";
 import { crossSiteBlocked } from "@/lib/api/same-origin";
 import { QuotaExhaustedError } from "@/lib/gemini/client";
 import { sessionFromRequest } from "@/lib/auth/session";
-import { savePlan } from "@/lib/history";
+import { saveOrWarn, savePlan } from "@/lib/history";
 
 /** POST /api/plan — plan a whole class session. Body: { topics, minutes, cls, subject?, language }. */
 export async function POST(request: Request) {
@@ -32,9 +32,8 @@ export async function POST(request: Request) {
 
   try {
     const res = await runPlanner(parsed.data);
-    const historyId = res.kind === "plan" ? await savePlan(session.id, res) : null;
     console.log(`[plan ${requestId}] ${res.kind} in ${Date.now() - t0} ms`);
-    return Response.json(historyId ? { ...res, history_id: historyId } : res, { headers: { "X-Request-Id": requestId } });
+    return Response.json(res.kind === "plan" ? await saveOrWarn(res, parsed.data.language, () => savePlan(session.id, res)) : res, { headers: { "X-Request-Id": requestId } });
   } catch (err) {
     if (err instanceof QuotaExhaustedError) {
       return Response.json({ error: "quota", message: "The AI service has reached today's free limit. Please try again tomorrow." }, { status: 503 });

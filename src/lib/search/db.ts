@@ -28,6 +28,7 @@ export function filterSql(f: SearchFilters = {}, first = 1): { where: string; pa
   };
   if (f.classes?.length) add((n) => `c.class = ANY(${n}::int[])`, f.classes);
   if (f.subjects?.length) add((n) => `c.subject = ANY(${n}::text[])`, f.subjects);
+  if (f.pairs?.length) add((n) => `(c.class || ':' || c.subject) = ANY(${n}::text[])`, f.pairs);
   if (f.media?.length) add((n) => `c.medium = ANY(${n}::text[])`, f.media);
   if (f.book_codes?.length) add((n) => `c.book_code = ANY(${n}::text[])`, f.book_codes);
   if (f.chapter != null) add((n) => `c.chapter = ${n}`, f.chapter);

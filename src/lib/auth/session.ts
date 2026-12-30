@@ -77,8 +77,10 @@ export function validDeviceId(v: string | undefined): v is string {
 export async function createTeacherSession(name: string, device: string): Promise<Session> {
   const clean = name.replace(/\s+/g, " ").trim().slice(0, 60) || "Demo Teacher";
   const existing = await one<{ id: string }>("SELECT id FROM teachers WHERE name = $1 AND device = $2 ORDER BY created_at LIMIT 1", [clean, device]);
-  const id = existing?.id ?? crypto.randomUUID();
-  if (!existing) await many("INSERT INTO teachers (id, name, device) VALUES ($1, $2, $3)", [id, clean, device]);
+  // The id follows from the browser and the name, so two sign-ins at the same moment make one teacher.
+  const h = crypto.createHash("sha256").update(`${device}\n${clean}`).digest("hex");
+  const id = existing?.id ?? `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20, 32)}`;
+  if (!existing) await many("INSERT INTO teachers (id, name, device) VALUES ($1, $2, $3) ON CONFLICT (id) DO NOTHING", [id, clean, device]);
   return { id, name: clean, role: "teacher", exp: Date.now() + SESSION_DAYS * 86_400_000 };
 }
 

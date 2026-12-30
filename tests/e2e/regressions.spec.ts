@@ -7,7 +7,9 @@ import { expect, test, type Browser, type Page, type Route } from "@playwright/t
 const reply = (r: Route, body: unknown, status = 200) => r.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
 
 async function teacher(browser: Browser, subjects: string[], language: "en" | "hi" | "ta" = "en"): Promise<Page> {
-  const page = await (await browser.newContext()).newPage();
+  // Each test comes from its own address, or together they pass the limit of 10 sign-ins a minute.
+  const address = `10.${[1, 2, 3].map(() => Math.floor(Math.random() * 250)).join(".")}`;
+  const page = await (await browser.newContext({ extraHTTPHeaders: { "x-forwarded-for": address } })).newPage();
   await page.goto("/sign-in");
   // From the page itself, so the browser sends its cookies and the same-site headers.
   await page.evaluate(
@@ -175,4 +177,49 @@ test("a used-up AI limit is explained in the teacher's language", async ({ brows
   await page.locator("#query").fill("lens");
   await page.locator("main button[type=submit]").click();
   await expect(page.getByText("இன்றைய இலவச AI வரம்பு முடிந்துவிட்டது.")).toBeVisible();
+});
+
+test("a kit that is ready while the teacher is elsewhere is there on return", async ({ browser }) => {
+  const page = await teacher(browser, ["12:Physics"]);
+  await page.route("**/api/query", async (r) => {
+    await new Promise((done) => setTimeout(done, 2500));
+    await reply(r, kit("en", "Ready while away"));
+  });
+  await page.goto("/");
+  await page.fill("#query", "light");
+  await page.keyboard.press("Enter");
+  for (const href of ["/history", "/syllabus", "/questions", "/plan", "/test"]) {
+    await page.locator(`a[href='${href}']:visible`).first().click();
+    await page.waitForURL((u) => u.pathname === href);
+  }
+  await page.waitForTimeout(2500);
+  await page.locator("a[href='/']:visible").first().click();
+  await expect(page.getByRole("heading", { name: "Ready while away" }).first()).toBeVisible();
+});
+
+test("unsaved work is still there after opening many other pages, and another teacher never sees it", async ({ browser }) => {
+  const page = await teacher(browser, ["10:Science"]);
+  const open = async (href: string) => {
+    await page.locator(`a[href='${href}']:visible`).first().click();
+    await page.waitForURL((u) => u.pathname === href);
+  };
+  await page.goto("/notes");
+  await page.locator("main:visible textarea").first().fill("half a thought");
+  await open("/test");
+  await page.locator("main:visible input[type=checkbox]").first().check();
+  for (const href of ["/history", "/syllabus", "/questions", "/plan", "/"]) await open(href);
+  await open("/notes");
+  await expect(page.locator("main:visible textarea").first()).toHaveValue("half a thought");
+  await open("/test");
+  await expect(page.locator("main:visible input[type=checkbox]:checked").first()).toBeVisible();
+
+  await page.getByRole("button", { name: "Sign out" }).first().click();
+  await page.waitForURL("**/sign-in");
+  await page.getByLabel(/Your name/).fill("zz someone else");
+  await page.getByRole("button", { name: "Continue as demo teacher" }).click();
+  await page.waitForURL((u) => u.pathname !== "/sign-in");
+  await page.evaluate(() => fetch("/api/profile", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ classes: [10], subjects: ["10:Science"], language: "en" }) }));
+  await page.goto("/");
+  await open("/notes");
+  await expect(page.locator("main:visible textarea").first()).toHaveValue("");
 });

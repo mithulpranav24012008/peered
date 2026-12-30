@@ -5,7 +5,7 @@ import { rateLimit } from "@/lib/api/rate-limit";
 import { crossSiteBlocked } from "@/lib/api/same-origin";
 import { QuotaExhaustedError } from "@/lib/gemini/client";
 import { sessionFromRequest } from "@/lib/auth/session";
-import { saveKit } from "@/lib/history";
+import { saveKit, saveOrWarn } from "@/lib/history";
 
 /** POST /api/query — ask the agent. Body: { query, language?, filters?, previous? }. */
 export async function POST(request: Request) {
@@ -41,10 +41,9 @@ export async function POST(request: Request) {
 
   try {
     const res = await runAgent(parsed.data);
-    const historyId = res.kind === "kit" ? await saveKit(session.id, parsed.data.query, res) : null;
     // Log without the question text or anything personal.
     console.log(`[query ${requestId}] ${res.kind} in ${Date.now() - t0} ms`);
-    const body = res.kind === "kit" ? { ...res, query: parsed.data.query, ...(historyId ? { history_id: historyId } : {}) } : res;
+    const body = res.kind === "kit" ? { ...(await saveOrWarn(res, parsed.data.language, () => saveKit(session.id, parsed.data.query, res))), query: parsed.data.query } : res;
     return Response.json(body, { headers: { "X-Request-Id": requestId } });
   } catch (err) {
     if (err instanceof QuotaExhaustedError) {

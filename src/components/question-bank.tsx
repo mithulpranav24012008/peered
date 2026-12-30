@@ -1,5 +1,6 @@
 "use client";
 
+import { useKept } from "@/lib/client/keep";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { apiFetch } from "@/lib/client/api";
@@ -8,7 +9,7 @@ import { chapterPdfUrl } from "@/lib/syllabus/pdf";
 import { printedChapter } from "@/lib/syllabus/printed-chapter";
 import type { ChapterGroup } from "@/lib/profile";
 import type { BookQuestion, Solution } from "@/lib/questions/store";
-import { questionParagraphs } from "@/lib/questions/text";
+import { questionNumber, questionParagraphs } from "@/lib/questions/text";
 import { MathText } from "./math-text";
 import { Icon } from "./ui/icon";
 import { Segmented } from "./ui/segmented";
@@ -20,13 +21,14 @@ type Lang = "en" | "hi" | "ta";
 export function QuestionBank({ groups, language, initial }: { groups: ChapterGroup[]; language: Lang; initial: { total: number; items: Item[] } }) {
   const router = useRouter();
   const L = (en: string, hi: string) => pick(language, en, hi);
-  const [q, setQ] = useState("");
-  const [chapter, setChapter] = useState("");
-  const [kind, setKind] = useState<"" | "exercise" | "example">("");
+  const [q, setQ] = useKept(`questions:q:${language}`, "");
+  const [chapter, setChapter] = useKept(`questions:chapter:${language}`, "");
+  const [kind, setKind] = useKept<"" | "exercise" | "example">(`questions:kind:${language}`, "");
   const [data, setData] = useState(initial);
   const [loading, setLoading] = useState(false);
   const [failed, setFailed] = useState(false);
-  const first = useRef(true);
+  /** The search now on screen. The page is kept while another is open, and coming back must not load it again. */
+  const showing = useRef("||");
   const latest = useRef(0);
 
   const load = async (offset = 0) => {
@@ -45,11 +47,12 @@ export function QuestionBank({ groups, language, initial }: { groups: ChapterGro
 
   // Search as the teacher types (after a short pause), and when a filter changes.
   useEffect(() => {
-    if (first.current) {
-      first.current = false;
-      return;
-    }
-    const t = setTimeout(() => void load(0), 300);
+    const search = `${q}|${chapter}|${kind}`;
+    if (showing.current === search) return;
+    const t = setTimeout(() => {
+      showing.current = search;
+      void load(0);
+    }, 300);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [q, chapter, kind]);
@@ -65,7 +68,7 @@ export function QuestionBank({ groups, language, initial }: { groups: ChapterGro
             aria-label={L("Search the book questions", "पुस्तक के प्रश्न खोजें")}
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder={L("e.g. resistors in parallel, quadratic zeroes, Exercise 2.2", "जैसे समांतर क्रम में प्रतिरोधक, द्विघात बहुपद")}
+            placeholder={L("e.g. resistors in parallel, quadratic zeroes, Exercise 2.2", "जैसे समांतर क्रम में प्रतिरोधक, द्विघात बहुपद के शून्यक, प्रश्नावली 2.2")}
             className="field min-h-12 rounded-full pl-12"
           />
         </div>
@@ -94,7 +97,7 @@ export function QuestionBank({ groups, language, initial }: { groups: ChapterGro
             ))}
           </select>
           <p className="num text-[0.9375rem] text-muted sm:ml-auto" aria-live="polite" data-total={data.total}>
-            {loading ? L("Searching…", "खोज रहे हैं…") : pick(language, `${data.total} questions`, `${data.total} प्रश्न`)}
+            {loading ? L("Searching…", "खोज रहे हैं…") : pick(language, `${data.total} question${data.total === 1 ? "" : "s"}`, `${data.total} प्रश्न`)}
           </p>
         </div>
       </div>
@@ -133,7 +136,8 @@ function QuestionCard({ item, language }: { item: Item; language: Lang }) {
   // numbered chapter.question ("Example 9.7"). Some books store "9.7"; the part after the dot is the question.
   const chapterNo = printedChapter(item.book_code, item.chapter);
   const exampleNo = `${chapterNo}.${item.number.split(".").pop()}`;
-  const label = item.kind === "example" ? pick(language, `Example ${exampleNo}`, `उदाहरण ${exampleNo}`) : `${item.exercise} · ${pick(language, `Q${item.number}`, `प्रश्न ${item.number}`)}`;
+  const number = questionNumber(item.number, solution?.steps);
+  const label = item.kind === "example" ? pick(language, `Example ${exampleNo}`, `उदाहरण ${exampleNo}`) : `${item.exercise} · ${pick(language, `Q${number}`, `प्रश्न ${number}`)}`;
 
   return (
     <li className="card p-5 sm:p-7" aria-label={label} data-question-id={item.id}>
@@ -194,7 +198,7 @@ function SolutionView({ solution, language }: { solution: Solution; language: La
           <ol className="list-decimal space-y-1.5 pl-6 marker:font-semibold marker:text-tint">
             {part.lines.map((line, j) => (
               <li key={j} className="pl-1">
-                <MathText text={line.replace(/^\d+[.)]\s*/, "")} />
+                <MathText text={line.replace(/^\d+[.)]\s+/, "")} />
               </li>
             ))}
           </ol>

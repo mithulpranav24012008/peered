@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import { errorStatus, gemini, models, withRetry } from "../lib/gemini/client";
+import { errorStatus, gemini, models, withRetry, QUICK_RETRY } from "../lib/gemini/client";
 import { misconceptionsFor, researchBlock } from "../lib/pedagogy/misconceptions";
 import type { Finding } from "../lib/pedagogy/research-library";
 import { findingsBlock, findingsFor } from "../lib/pedagogy/research-search";
@@ -10,11 +10,11 @@ import { fixTimeline, planClaims, planJsonSchema, SessionPlanSchema, type Sessio
 import { addPairLanguage, retrieve, sourceBlocks, spreadChunks, toSourceRef } from "./retrieve";
 import { bothEditions } from "../lib/syllabus/catalog";
 import { editionFor, outputLanguageLine, uiFor } from "../lib/lang";
-import { pick, taIf } from "../lib/ui-text";
+import { pick } from "../lib/ui-text";
 import { preCheck, refusal } from "./router";
 import type { RefusalResponse, SourceRef, Warning } from "./types";
 import { understand } from "./understand";
-import { checkGrounding, dropBadIds } from "./verify";
+import { checkGrounding, dropBadIds, noWorse, within } from "./verify";
 
 /**
  * The session planner: "I have 40 minutes for Ohm's law and resistors in series" → a minute-by-minute
@@ -72,6 +72,10 @@ export interface PlanNotFound {
 }
 
 const MAX_UNSUPPORTED = 0.25;
+/** No second draft when the first took this long: the teacher's page stops waiting. */
+const SECOND_DRAFT_MS = 60_000;
+/** ...and the first is shown if the second is not ready by now (the page waits 200 s). */
+const GIVE_UP_MS = 130_000;
 const PRIMARY_TIMEOUT_MS = Number(process.env.PLAN_TIMEOUT_MS ?? 45_000);
 const FALLBACK_TIMEOUT_MS = 75_000;
 
@@ -113,7 +117,7 @@ async function callModel(model: string, message: string, timeoutMs: number): Pro
             abortSignal: controller.signal,
           },
         }),
-      { retries: 1, baseDelayMs: 1500 },
+      QUICK_RETRY,
     );
     return res.text ?? "";
   } finally {
@@ -186,7 +190,7 @@ export async function runPlanner(req: PlanRequest): Promise<PlanResponse | Refus
         pick(
           msg,
           `These topics were not found in the Class ${req.cls} NCERT books: ${missing.join(", ")}. Check the names or the class and subject.`,
-          `ये विषय कक्षा ${req.cls} की NCERT पुस्तकों में नहीं मिले: ${missing.join(", ")}। नाम या कक्षा/विषय जाँचें।`,
+          `ये टॉपिक कक्षा ${req.cls} की NCERT पुस्तकों में नहीं मिले: ${missing.join(", ")}। नाम या कक्षा/विषय जाँचें।`,
           `இந்தத் தலைப்புகள் வகுப்பு ${req.cls} NCERT நூல்களில் கிடைக்கவில்லை: ${missing.join(", ")}. பெயர்களையோ வகுப்பு, பாடத்தையோ சரிபாருங்கள்.`,
         ),
     };
@@ -211,14 +215,19 @@ export async function runPlanner(req: PlanRequest): Promise<PlanResponse | Refus
   let gen = await generate(req, sources, findings);
   const badIds = dropBadIds(gen.plan, new Set(sources.map((s) => s.id)));
   let check = await checkGrounding(planClaims(gen.plan), sources, badIds);
-  if (check.unsupportedRatio > MAX_UNSUPPORTED && gen.plan.in_syllabus) {
+  if (check.unsupportedRatio > MAX_UNSUPPORTED && gen.plan.in_syllabus && Date.now() - t0 < SECOND_DRAFT_MS) {
     const feedback = check.unsupported.slice(0, 8).map((x) => `"${x.claim.text.slice(0, 160)}" — ${x.reason}`);
     // If the second attempt fails, the first plan is kept, with its warnings.
     try {
-      const again = await generate(req, sources, findings, feedback);
-      const badAgain = dropBadIds(again.plan, new Set(sources.map((s) => s.id)));
-      check = await checkGrounding(planClaims(again.plan), sources, badAgain);
-      gen = again;
+      const { again, checkAgain } = await within(GIVE_UP_MS - (Date.now() - t0), async () => {
+        const again = await generate(req, sources, findings, feedback);
+        const badAgain = dropBadIds(again.plan, new Set(sources.map((s) => s.id)));
+        return { again, checkAgain: await checkGrounding(planClaims(again.plan), sources, badAgain) };
+      });
+      if (noWorse(check, checkAgain, again.plan.in_syllabus)) {
+        check = checkAgain;
+        gen = again;
+      }
     } catch (err) {
       console.warn(`[plan] second attempt failed, keeping the first: ${(err as Error)?.message?.slice(0, 100)}`);
     }
@@ -232,21 +241,21 @@ export async function runPlanner(req: PlanRequest): Promise<PlanResponse | Refus
       message:
         pick(
           lang,
-          `${check.unsupported.length} statement(s) are not fully supported by the textbook sources. Check them before class.`,
-          `${check.unsupported.length} कथन पुस्तक के स्रोतों से पूरी तरह समर्थित नहीं हैं। कक्षा से पहले इन्हें जाँच लें।`,
-          `${check.unsupported.length} கூற்றுகள் நூலின் ஆதாரங்களால் முழுமையாக உறுதிப்படுத்தப்படவில்லை. வகுப்புக்கு முன் சரிபாருங்கள்.`,
+          `Statements not fully supported by the textbook: ${check.unsupported.length}. Check them before class.`,
+          `पुस्तक से पूरी तरह पुष्ट न होने वाले कथन: ${check.unsupported.length}। कक्षा से पहले जाँच लें।`,
+          `நூலால் முழுமையாக உறுதிப்படுத்தப்படாத கூற்றுகள்: ${check.unsupported.length}. வகுப்புக்கு முன் சரிபாருங்கள்.`,
         ),
       details: check.unsupported.map((x) => `${x.claim.text.slice(0, 200)} — ${x.reason}`),
     });
   }
-  if (check.skipped) warnings.push({ code: "partial", message: taIf(lang, "The grounding check could not run (busy or quota), so this plan was not fully checked.") });
+  if (check.skipped) warnings.push({ code: "partial", message: pick(lang, "The grounding check could not run (busy or quota), so this plan was not fully checked.", "पुस्तक से जाँच नहीं हो सकी (सेवा व्यस्त या सीमा पूरी), इसलिए यह योजना पूरी तरह जाँची नहीं गई।") });
   if (lang === "ta") {
     warnings.push({ code: "translated_from_english", message: "NCERT தமிழ்ப் பதிப்பு இல்லை. எனவே இந்தத் திட்டம் ஆங்கிலப் பதிப்பின் பக்கங்களிலிருந்து தமிழில் எழுதப்பட்டது. தமிழ்ச் சொற்களை உங்கள் மாநிலப் பாடநூலுடன் ஒப்பிட்டுப் பாருங்கள்." });
   }
   if (lang === "hi" && !sources.some((s) => s.medium === "hi")) {
-    warnings.push({ code: "translated_from_english", message: "इन विषयों की हिंदी माध्यम पुस्तक उपलब्ध नहीं है; योजना अंग्रेज़ी पुस्तक के आधार पर हिंदी में लिखी गई है।" });
+    warnings.push({ code: "translated_from_english", message: "इन विषयों की हिन्दी माध्यम पुस्तक उपलब्ध नहीं है; योजना अंग्रेज़ी पुस्तक के आधार पर हिन्दी में लिखी गई है।" });
   }
-  if (gen.moved > 2) warnings.push({ code: "partial", message: pick(lang, `The timings were adjusted by up to ${gen.moved} minutes so the plan fits exactly ${req.minutes} minutes.`, `The timings were adjusted by up to ${gen.moved} minutes so the plan fits exactly ${req.minutes} minutes.`, `திட்டம் சரியாக ${req.minutes} நிமிடங்களுக்குப் பொருந்த, நேரங்கள் ${gen.moved} நிமிடம் வரை சரிசெய்யப்பட்டன.`) });
+  if (gen.moved > 2) warnings.push({ code: "partial", message: pick(lang, `The timings were adjusted by up to ${gen.moved} minutes so the plan fits exactly ${req.minutes} minutes.`, `योजना ठीक ${req.minutes} मिनट की रहे, इसलिए समय में ${gen.moved} मिनट तक का बदलाव किया गया।`, `திட்டம் சரியாக ${req.minutes} நிமிடங்களுக்குப் பொருந்த, நேரங்கள் ${gen.moved} நிமிடம் வரை சரிசெய்யப்பட்டன.`) });
 
   const cited = new Set(gen.plan.segments.flatMap((s) => s.say_this.flatMap((l) => l.source_ids)));
   const ordered = [...sources.filter((s) => cited.has(s.id)), ...sources.filter((s) => !cited.has(s.id))].slice(0, 10);

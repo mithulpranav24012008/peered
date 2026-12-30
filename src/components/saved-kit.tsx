@@ -18,6 +18,7 @@ import type { KitRating } from "@/lib/pedagogy/rubric";
 export function SavedKit({ id, res, rating, query, pageLang = "en" }: { /** The teacher's language, for this page's own buttons (the kit keeps its language). */ pageLang?: UiLang; id: string; res: KitResponse | PlanResponse | HomeworkResponse | TestResponse; rating?: KitRating | null; query?: string }) {
   const router = useRouter();
   const [confirming, setConfirming] = useState(false);
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const ui = uiFor(res.kind === "plan" ? res.plan.language : res.kind === "homework" ? res.homework.language : res.kind === "test" ? res.test.language : res.kits.en ? "en" : res.kits.hi ? "hi" : "ta");
 
@@ -25,12 +26,15 @@ export function SavedKit({ id, res, rating, query, pageLang = "en" }: { /** The 
 
   const remove = async () => {
     setError(null);
+    setBusy(true);
     const r = await fetch(`/api/history/${id}`, { method: "DELETE" }).catch(() => null);
     if (r?.ok) {
       router.replace("/history");
       router.refresh();
+    } else {
+      setBusy(false);
+      setError(L("Could not delete this. Please try again.", "हटाया नहीं जा सका। फिर से कोशिश करें।"));
     }
-    else setError(L("Could not delete this. Please try again.", "हटाया नहीं जा सका। फिर से कोशिश करें।"));
   };
 
   return (
@@ -55,7 +59,7 @@ export function SavedKit({ id, res, rating, query, pageLang = "en" }: { /** The 
         {confirming ? (
           <>
             <span className="text-ink">{L("Delete this from your history?", "इसे इतिहास से हटाएँ?")}</span>
-            <button type="button" onClick={remove} className="btn btn-danger btn-sm">{L("Delete", "हटाएँ")}</button>
+            <button type="button" onClick={remove} disabled={busy} className="btn btn-danger btn-sm">{L("Delete", "हटाएँ")}</button>
             <button type="button" onClick={() => setConfirming(false)} className="btn btn-gray btn-sm">{L("Keep", "रखें")}</button>
           </>
         ) : (

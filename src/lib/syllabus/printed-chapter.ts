@@ -1,5 +1,5 @@
 /**
- * Class 12 Part II science and maths books carry on the chapter numbering of Part I, but the app
+ * Class 12 later parts (science, maths, history) carry on the chapter numbering of Part I, but the app
  * numbers each book's chapters from 1. These offsets turn the app's number into the printed one
  * (Physics Part II chapter 1 is printed as chapter 9).
  */
@@ -10,6 +10,10 @@ const PRINTED_OFFSET: Record<string, number> = {
   lhph2: 8,
   lech2: 5, // Chemistry Part II starts at chapter 6, Haloalkanes and Haloarenes
   lhch2: 5,
+  lehs2: 4, // History Part II has themes 5 to 8, Part III 9 to 12
+  lhhs2: 4,
+  lehs3: 8,
+  lhhs3: 8,
 };
 
 /** Does this book print other chapter numbers than the app's? */
