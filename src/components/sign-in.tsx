@@ -19,7 +19,7 @@ const LESSON = [
   { en: "Hook", hi: "जिज्ञासा", min: 5, bg: "#fdb813", fg: "#2b1d00" },
   { en: "Explain", hi: "व्याख्या", min: 12, bg: "#0047ab", fg: "#ffffff" },
   { en: "Activity", hi: "गतिविधि", min: 14, bg: "#56697c", fg: "#ffffff" },
-  { en: "Check", hi: "जाँच", ta: "சோதனை", min: 9, bg: "#82c8e5", fg: "#06222e" },
+  { en: "Check", hi: "जाँच", ta: "சோதி", min: 9, bg: "#82c8e5", fg: "#06222e" },
 ];
 
 /** The sign-in page: what the app makes, shown in the language the teacher picks, and the sign-in form. */
@@ -115,7 +115,7 @@ function Sample({ language }: { language: Lang }) {
           </p>
           <div className="mt-6 flex h-14 gap-0.5 overflow-hidden rounded-2xl">
             {LESSON.map((p) => (
-              <span key={p.en} className="flex min-w-16 flex-col justify-center px-1.5 text-[0.8125rem] font-semibold leading-tight sm:px-4" style={{ width: `${(p.min / 40) * 100}%`, background: p.bg, color: p.fg }}>
+              <span key={p.en} className="flex min-w-[4.25rem] flex-col justify-center px-1 text-[0.6875rem] sm:text-[0.8125rem] font-semibold leading-tight sm:px-4" style={{ width: `${(p.min / 40) * 100}%`, background: p.bg, color: p.fg }}>
                 <span className="truncate">{pick(language, p.en, p.hi, "ta" in p ? p.ta : undefined)}</span>
                 <span className="num font-medium">{p.min}′</span>
               </span>
